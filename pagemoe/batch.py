@@ -2,7 +2,7 @@
 
 import time
 
-from .bench import timing
+from .bench import process_usage, timing
 
 
 def schedule(prompts, reuse=True):
@@ -59,7 +59,7 @@ def verify(expected, actual):
 
 def run(args):
     from .adapters import MODELS
-    from .qwen import Decoder, prepare, session
+    from .qwen import Decoder, prepare
 
     prompts = getattr(args, "prompts", [])
     if getattr(args, "document", None):
@@ -71,14 +71,86 @@ def run(args):
     if args.cache:
         root = args.cache / args.model
         prepare(root, spec)
-    model = Decoder(root, spec, tile=args.tile)
+    model = Decoder(root, spec, tile=args.tile, window_mib=args.window_mib)
+    try:
+        return _run(args, model, prompts, start)
+    finally:
+        model.close()
+
+
+def _run(args, model, prompts, start):
+    spec = model.spec
     if args.cmd == "chat":
-        return session(model, args.tokens)
+        from .qwen import session
+
+        return session(model, args.tokens, stats=args.stats)
     load = time.perf_counter() - start
-    result = batch(model, prompts, args.tokens)
+    result = (batch(model, prompts, args.tokens) if args.lanes == 1
+              else parallel_batch(model, prompts, args.tokens, args.lanes))
+    if model.window:
+        result["window"] = model.window.stats()
+    result.update(process_usage())
     if args.verify:
         model.tile = 0
         baseline = batch(model, prompts, args.tokens, reuse=False)
         verify(baseline, result)
         result.update(identical=True, independent_ms=baseline["elapsed_ms"])
     return dict(model=spec.name, revision=spec.revision, tile=args.tile, load_seconds=load, **result)
+
+
+def parallel_batch(model, prompts, count, lanes):
+    """Share each decode projection across independent requests. Bound live KV by lane count."""
+    t0 = time.perf_counter()
+    sequences = [model.ids(p) for p in prompts]
+    if not sequences or count < 1 or any(not s or len(s) + count > 1024 for s in sequences):
+        raise ValueError("need at least one prompt and 1–1024 tokens per request including output")
+    if not 2 <= lanes <= model.tile:
+        raise ValueError("need 2 to tile width lanes")
+    order = [i for i, _ in schedule(sequences)]
+    rows = [None] * len(order)
+    peak = scans = 0
+    for offset in range(0, len(order), lanes):
+        group = order[offset:offset+lanes]
+        caches = [model.allocate(len(sequences[i]) + count) for i in group]
+        peak = max(peak, sum(c.nbytes for c in caches))
+        stamps = [[] for _ in group]
+        tokens = [[] for _ in group]
+        begin = time.perf_counter()
+        reused = []
+        for j, (_, start) in enumerate(schedule([sequences[i] for i in group])):
+            ids = sequences[group[j]]
+            # The last prompt position is deferred until all lanes are ready.
+            # A shorter previous prompt can only donate its computed prefix.
+            if j:
+                start = min(start, len(sequences[group[j-1]]) - 1)
+                caches[j][:, :, :start] = caches[j-1][:, :, :start]
+            reused.append(start)
+            for pos in range(start, len(ids)-1, model.tile):
+                model._chunk(ids[pos:min(pos+model.tile, len(ids)-1)], pos, caches[j], False)
+                scans += 1
+        active = list(range(len(group)))
+        for step in range(count):
+            inputs = [tokens[j][-1] if step else sequences[group[j]][-1] for j in active]
+            pos = [len(sequences[group[j]])-1+step for j in active]
+            logits = model.step_many(inputs, pos, [caches[j] for j in active])
+            scans += 1
+            following = []
+            for j, token in zip(active, logits.argmax(axis=1).tolist()):
+                elapsed = 1000 * (time.perf_counter()-begin)
+                if token not in model.spec.eos:
+                    tokens[j].append(token)
+                    stamps[j].append(elapsed)
+                    if step+1 < count:
+                        following.append(j)
+                        continue
+                i = group[j]
+                rows[i] = dict(order=offset+j, prompt_tokens=len(sequences[i]), reused=reused[j],
+                               generated=tokens[j], text=model.tokenizer.decode(tokens[j]),
+                               **timing(stamps[j], elapsed))
+            active = following
+            if not active:
+                break
+        del caches
+    return dict(elapsed_ms=1000*(time.perf_counter()-t0), kv_bytes=peak, lanes=lanes,
+                scans=scans, prompt_tokens=sum(map(len, sequences)), reused=sum(r["reused"] for r in rows),
+                responses=rows)

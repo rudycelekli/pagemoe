@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Run a sparse language model in your browser. Check every skipped channel against dense math and explore real Amazon Ergo measurements.">
 <title>PageMoE · Gradia Labs</title>
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css?v=5">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css?v=6">
 </head>
 <body>
 <header><a class="brand" href="./"><img src="mark.svg" alt="" width="36" height="36">PageMoE</a>
@@ -14,7 +14,8 @@
 <div id="live">
 <div class="intro"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Live CPU experiment</div>
 <h1>See what the model skips.</h1>
-<p>Write a story one token at a time. Watch five layers choose which weights to use. Run both calculations to check the result yourself.</p></div>
+<p>Write a story one token at a time. Watch five layers choose which weights to use. Run both calculations to check the result yourself.</p>
+<p><a href="#memory">See how much RAM five local models use →</a></p></div>
 <div class="grid">
 <section class="paper">
 <div class="line"><h2>Start a story</h2><button class="plain" id="example">Try another ↻</button></div>
@@ -43,10 +44,54 @@
 <div class="detail"><h3>What just ran?</h3><p><a href="https://huggingface.co/AntonKorznikov/SparseTransformer">SparseTransformer</a> is a small model trained on TinyStories. Its architecture keeps up to eight positive channels per layer. This demo loads the model into memory and skips multiplications in the second feed-forward matrix. With checking enabled, it also runs the full matrix and compares every output. The percentage describes the sparse calculation alone.</p>
 <p><a href="#models">Compare five local CPU models →</a></p><p><a href="#direct">See the new Amazon Ergo CPU benchmark →</a></p></div>
 </div>
+<div id="memory" hidden>
+<div class="intro">
+<div class="eyebrow">Gradia Labs &nbsp; / &nbsp; CPU benchmark &nbsp; / &nbsp; Apple M4 Pro</div>
+<h1>How much RAM can you save?</h1>
+<p>Compare two ways of running the same model. One maps the whole checkpoint. The other reads just enough rows to fill an 8 MiB buffer, then reuses it. See the memory savings and the cost in seconds.</p>
+</div>
+<div id="memory-models" role="group" aria-label="Model for memory comparison"></div>
+<div class="grid">
+<section class="paper">
+<div class="line"><h2>Peak process memory</h2><b>Lower is better</b></div>
+<div id="memory-plot"></div>
+<small>Median peak resident memory across two fresh processes per mode, including load and verification. The OS may cache file data outside this process.</small>
+</section>
+<section class="display" aria-live="polite">
+<div class="line"><h2 id="memory-key"></h2><b class="badge">Recorded</b></div>
+<div class="stats"><div><strong id="memory-less"></strong><small>lower peak RSS</small></div><div><strong id="memory-saved"></strong><small>saved at peak</small></div></div>
+<div class="metrics" id="memory-metrics"></div>
+<small id="memory-equal"></small>
+</section>
+</div>
+<section class="stream">
+<div class="line"><h2>Inspect a paired run</h2><select id="memory-trial" aria-label="Prompt and round"></select></div>
+<p id="memory-prompt"></p>
+<div class="timings" id="memory-trace"></div>
+<small id="memory-stop"></small>
+<p id="memory-traffic"></p>
+</section>
+<section class="decode">
+<div class="eyebrow">Separate experiment &nbsp; / &nbsp; 4 coding prompts</div>
+<h2>Can four answers share one weight read?</h2>
+<p>When four questions are ready, PageMoE can decode the next token for all four in a single pass. Each question keeps its own attention history. Both modes reuse prompt prefixes and have the same 8 MiB weight buffer.</p>
+<div id="lane-summary" class="timings" aria-live="polite"></div>
+<small id="lane-note"></small>
+<p>Timing covers the entire batch of four short continuations. Each result is limited to eight tokens. Compare the individual runs before choosing a mode. Extra attention memory grows with prompt length.</p>
+<p><a href="lanes.json">Prompts, timings and outputs</a></p>
+</section>
+<div class="detail">
+<h3>Try this model locally</h3>
+<pre id="memory-command"></pre>
+<p>Use this after <a href="https://github.com/rudycelekli/pagemoe#quick-start">installing PageMoE</a>. The first run downloads verified files to your computer. Omit <code>--window-mib 8</code> to use the default memory mapping. The 8 MiB limit applies only to the packed matrix buffer. Tokenization, KV state, normalization, and other runtime allocations need additional memory.</p>
+<p>Each process ran two prompts with up to 16 new tokens. The table shows medians. First token and total generation exclude loading. Decode rate excludes the first token. A matching output can still be wrong or incomplete. These are dense models, including a Qwen-based DeepSeek distillation.</p>
+<p><a href="memory.json">All timings and token IDs</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/memory.md">Methods and limitations ↗</a> &nbsp; / &nbsp; <a href="#speed">Token replay →</a></p>
+</div>
+</div>
 <div id="models" hidden>
 <div class="intro"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Recorded on Apple M4 Pro</div>
 <h1>Read once. Ask three times.</h1>
-<p>Five small models read the same note. Compare the time each took with and without prefix reuse, then see exactly what it answered.</p></div>
+<p>Five small models read the same note. Compare the time each took with and without prefix reuse, then see exactly what it answered.</p><p><a href="#memory">Compare memory use and speed →</a></p></div>
 <div id="choices" aria-label="Select a model" role="group"></div>
 <div class="grid">
 <section class="paper">
@@ -140,7 +185,7 @@
 <div id="perf" hidden>
 <div class="intro"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; CPU benchmark &nbsp; / &nbsp; Apple M4 Pro</div>
 <h1>How soon does it answer?</h1>
-<p>Replay the first twelve tokens at their recorded speed. The new engine reads a block of weights once for up to eight prompt positions. The original kernel handles one position at a time.</p></div>
+<p>Replay the first twelve tokens at their recorded speed. The new engine reads a block of weights once for up to eight prompt positions. The original kernel handles one position at a time.</p><p><a href="#memory">Measure the cost of using less RAM →</a></p></div>
 <div id="fast-models" role="group" aria-label="Select a CPU benchmark"></div>
 <div class="grid" id="race">
 <section class="paper">
@@ -193,4 +238,4 @@
 <p><a href="response.json">All token timings</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/README.md">Read the Gradia Labs research log ↗</a></p></div></details></div>
 </main>
 <footer><span>PageMoE by <a href="https://gradiahq.com">Gradia Labs ↗</a></span><a href="https://github.com/rudycelekli/pagemoe">Get the CPU runtime ↗</a></footer>
-<script src="lab.js?v=5" defer></script></body></html>
+<script src="lab.js?v=6" defer></script></body></html>

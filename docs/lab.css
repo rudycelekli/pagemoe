@@ -11,9 +11,9 @@ pre{font:15px/1.4 var(--mono);white-space:pre-wrap}select,label{font-size:13px}s
 @media(max-width:400px){.settings,.line{flex-wrap:wrap;gap:5px}.stats{gap:16px}.grid>section{padding:15px}.key{gap:12px}.key span:last-child{margin-left:0}}
 .timings{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:26px 0 10px;padding:17px 0;border-block:1px solid var(--line)}.timings strong{font-size:clamp(20px,2.3vw,32px);letter-spacing:-.045em}.trial{display:grid;grid-template-columns:55px 1fr 90px;gap:10px;font:12px var(--mono);align-items:center;margin:10px 0}.trial div div{height:6px;background:#64847a}.trial div div+div{background:var(--mint);margin-top:2px}#trial-bars{margin:18px 0 24px}#first-plot,#rate-plot{margin-top:12px}#perf pre{min-height:0;overflow-wrap:anywhere}#perf .display .stats strong{font-size:clamp(30px,4vw,52px)}
 @media(max-width:740px){.timings{grid-template-columns:1fr 1fr}nav{justify-content:space-between;gap:4px}nav a{font-size:13px}.trial{font-size:11px;gap:6px;grid-template-columns:50px 1fr 78px}}
-:is(#choices,#fast-models){display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
-:is(#choices,#fast-models) button{padding:10px 15px;border:1px solid var(--line);border-radius:8px;font-size:14px;color:var(--ink)}
-:is(#choices,#fast-models) button[aria-pressed=true]{background:var(--ink);color:var(--mint)}
+:is(#choices,#fast-models,#memory-models){display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+:is(#choices,#fast-models,#memory-models) button{padding:10px 15px;border:1px solid var(--line);border-radius:8px;font-size:14px;color:var(--ink)}
+:is(#choices,#fast-models,#memory-models) button[aria-pressed=true]{background:var(--ink);color:var(--mint)}
 #models .quote{font:18px/1.45 Georgia,serif;margin:17px 0;padding-left:14px;border-left:3px solid var(--line);white-space:pre-line}
 #answers>div{border-top:1px solid var(--line);padding:9px 0;font-size:14px}
 #answers b{display:block;color:var(--green);font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -25,7 +25,7 @@ pre{font:15px/1.4 var(--mono);white-space:pre-wrap}select,label{font-size:13px}s
 #comparisons .shared{margin-bottom:18px}
 #models .cap{border-top:1px solid #456259;padding:13px 0;flex-wrap:wrap}
 #command,#selected{overflow-wrap:anywhere}
-@media(max-width:440px){nav a{font-size:12px}:is(#choices,#fast-models) button{padding:7px 9px;font-size:13px}#models .stats strong{font-size:32px}}
+@media(max-width:440px){nav a{font-size:12px}:is(#choices,#fast-models,#memory-models) button{padding:7px 9px;font-size:13px}#models .stats strong{font-size:32px}}
 @media(max-width:355px){nav{flex-wrap:wrap}nav a{font-size:11px}}
 #race .line{flex-wrap:wrap}
 #race-prompt{font:17px/1.38 Georgia,serif;min-height:72px;margin:16px 0}
@@ -66,3 +66,23 @@ summary{cursor:pointer;font-weight:600}
 #budgets button{border:1px solid var(--line);font:14px var(--mono);border-radius:6px;padding:10px 16px}
 #budgets [aria-pressed=true]{background:var(--ink);color:var(--mint)}
 #pass-range{margin-bottom:20px}
+#memory .line{flex-wrap:wrap}
+#memory .stats strong{font-size:clamp(29px,3.3vw,47px)}
+#memory .stats{gap:clamp(16px,3vw,45px)}
+#memory .stats>div{min-width:0}
+#memory .stats strong{overflow-wrap:anywhere}
+#memory-plot{margin:32px 0 26px}
+#memory-plot .track{margin:8px 0 24px;height:32px;border-radius:4px;overflow:hidden}
+#memory-plot .track:last-child div{background:var(--green)}
+#memory-plot span{font-weight:550}
+#memory-plot b{font-size:14px}
+#memory-metrics{display:grid;grid-template-columns:1.3fr 1fr 1fr;font:13px/1.5 var(--mono);margin:10px 0 16px}
+#memory-metrics span{padding:8px 0;border-bottom:1px solid #38574e;text-align:right}
+#memory-metrics span:nth-child(3n+1){color:#c0d6ca;text-align:left}
+#memory-metrics span:nth-child(3n),#memory-equal{color:var(--mint)}
+#memory-command{min-height:0;font:14px/1.6 var(--mono)}
+#memory-prompt{font:19px/1.45 Georgia,serif}
+@media(max-width:460px){#memory .stats strong{font-size:24px}#memory-metrics{font-size:11px}#memory .line{gap:6px}}
+#memory .decode{margin:30px 0 40px}
+#memory .decode h2{font-size:clamp(26px,3vw,38px);margin:8px 0;line-height:1.2}
+#lane-note{margin-bottom:16px}

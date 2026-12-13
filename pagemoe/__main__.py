@@ -153,6 +153,8 @@ def main():
     ask.add_argument("prompts", nargs="+")
     ask.add_argument("--document", type=Path, help="prepend a local UTF-8 document to each question")
     ask.add_argument("--verify", action="store_true", help="compare IDs against independent prompts using the original kernel")
+    ask.add_argument("--lanes", type=int, choices=range(1, 9), default=1,
+                     help="decode this many independent answers per weight scan, with separate KV buffers")
     ask.add_argument("--tokens", type=int, default=48)
     chat = commands.add_parser("chat", help="stream replies to independent prompts until /quit")
     chat.add_argument("model", choices=MODELS)
@@ -165,9 +167,16 @@ def main():
     qwen = commands.add_parser("qwen", help="native 4-bit Qwen3-0.6B CPU inference")
     for command in (ask, chat, qwen):
         command.add_argument(
+            "--window-mib", type=int, default=0,
+            help="stream packed matrices through this many MiB (local files only, 0 maps all)",
+        )
+        command.add_argument(
             "--tile", type=int, choices=range(9), default=8,
             help="prompt positions per packed weight scan (default 8, 0 uses the original kernel)",
         )
+    for command in (chat, qwen):
+        command.add_argument("--stats", action="store_true",
+                             help="show first token, decode speed and peak memory after each interactive reply")
     qwen.add_argument("prompt", nargs="?")
     qwen.add_argument(
         "--interactive",
@@ -187,6 +196,8 @@ def main():
     for cmd in (run, local):
         cmd.add_argument("--tokens", type=int, default=8)
     args = p.parse_args()
+    if getattr(args, "window_mib", 0) and (args.window_mib < 0 or args.fetch):
+        p.error("use a positive --window-mib with --directory or --cache")
     try:
         if getattr(args, "tokens", 1) < 1 or getattr(args, "page_mib", 0) < 0:
             p.error("tokens must be positive and page budget nonnegative")
@@ -199,6 +210,8 @@ def main():
         elif args.cmd in ("ask", "chat"):
             from .batch import run as run_batch
 
+            if args.cmd == "ask" and args.lanes > (args.tile or 1):
+                p.error("--lanes cannot exceed the active prompt tile width")
             if args.tokens >= 1024:
                 p.error("output must leave space for prompt tokens")
             result = run_batch(args)

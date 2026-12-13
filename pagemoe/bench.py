@@ -18,6 +18,17 @@ PROMPTS = [
 ]
 
 
+def process_usage():
+    """Process lifetime high-water mark, including startup and checkpoint verification."""
+    if sys.platform not in ("darwin", "linux"):
+        return {}
+    import resource
+
+    r = resource.getrusage(resource.RUSAGE_SELF)
+    return dict(peak_rss_bytes=r.ru_maxrss * (1 if sys.platform == "darwin" else 1024),
+                minor_faults=r.ru_minflt, major_faults=r.ru_majflt)
+
+
 def timing(stamps, elapsed):
     intervals = np.diff(stamps)
     if len(intervals) and np.any(intervals <= 0):
@@ -86,12 +97,7 @@ def main():
     m = Qwen(a.directory, tile=0)  # Reproduce the original dispatch study.
     load = time.perf_counter() - t
     report = run(m, a.rounds, a.tokens)
-    if sys.platform in ("darwin", "linux"):
-        import resource
-
-        report["peak_rss_bytes"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (
-            1 if sys.platform == "darwin" else 1024
-        )
+    report.update(process_usage())
     print(
         json.dumps(
             dict(

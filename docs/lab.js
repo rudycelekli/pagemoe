@@ -119,6 +119,12 @@ function chart(){
 async function page(){
   const ergo=location.hash==='#ergo',speed=location.hash==='#speed';
   const models=location.hash==='#models',direct=location.hash==='#direct';
+  const memory=location.hash==='#memory';
+  $('memory').hidden=!memory;
+  if(memory&&!$('memory-models').childElementCount&&!$('memory').hasAttribute('aria-busy')){
+    $('memory').setAttribute('aria-busy','true');
+    renderMemory().finally(()=>$('memory').removeAttribute('aria-busy'));
+  }
   $('direct').hidden=!direct;
   if(direct&&!$('direct-chart').childElementCount&&!$('direct').hasAttribute('aria-busy')){
     $('direct').setAttribute('aria-busy','true');
@@ -136,10 +142,11 @@ async function page(){
     if(!$('fast-models').childElementCount)renderReplay();
   }else $('nav-speed').removeAttribute('aria-current');
   for(const id of ['live','ergo']){
-    $(id).hidden=direct||models||speed||(id==='ergo')!==ergo;
+    $(id).hidden=memory||direct||models||speed||(id==='ergo')!==ergo;
     if($(id).hidden)$('nav-'+id).removeAttribute('aria-current');
     else $('nav-'+id).setAttribute('aria-current','page');
   }
+  if(memory)$('nav-speed').setAttribute('aria-current','page');
   if(direct)$('nav-ergo').setAttribute('aria-current','page');
   window.scrollTo(0,0);
   if(ergo&&!suite){
@@ -420,4 +427,77 @@ async function renderDirect(){
     }
     budget('direct');
   }catch{text('budgets','Could not load the replay. Please reload.');}
+}
+
+async function renderMemory(){
+  const names={smol:'SmolLM2 135M',qwen25:'Qwen2.5 0.5B',coder:'Qwen2.5 Coder',qwen3:'Qwen3 0.6B',deepseek:'DeepSeek R1 Distill 1.5B'};
+  const panel=$('memory-models'), select=$('memory-trial');
+  const mib=n=>(n/1048576).toFixed(1)+' MiB';
+  const secs=ms=>(ms/1000).toFixed(2)+' s';
+  const item=(tag,label)=>{
+    const el=document.createElement(tag);el.textContent=label;return el;
+  };
+  try{
+    const data=await (await fetch('./memory.json')).json();
+    const lanes=await (await fetch('./lanes.json')).json();
+    function choose(key){
+      for(const b of panel.children)b.setAttribute('aria-pressed',String(b.value===key));
+      const report=data.reports[key],a=report.mapped,b=report.streamed;
+      text('memory-key',names[key]);
+      text('memory-less',(100*(1-b.peak_rss_bytes/a.peak_rss_bytes)).toFixed(1)+'%');
+      text('memory-saved',mib(a.peak_rss_bytes-b.peak_rss_bytes));
+      const plot=$('memory-plot'), metrics=$('memory-metrics');
+      plot.replaceChildren();
+      for(const [name,r] of [['Whole file',a],['8 MiB window',b]]){
+        const row=document.createElement('div');row.className='line';
+        row.append(item('span',name),item('b',mib(r.peak_rss_bytes)));
+        const track=document.createElement('div'),fill=document.createElement('div');
+        track.className='track';fill.style.width=100*r.peak_rss_bytes/Math.max(a.peak_rss_bytes,b.peak_rss_bytes)+'%';
+        track.append(fill);plot.append(row,track);
+      }
+      metrics.replaceChildren(...['Median','Mapped','Window'].map(x=>item('span',x)));
+      for(const [name,field,fn] of [['Load','load_ms',secs],['First token','first_ms',secs],
+          ['Tokens/s','decode_tps',t=>t.toFixed(1)],['Generation','total_ms',secs]]){
+        metrics.append(item('span',name),item('span',fn(a[field])),item('span',fn(b[field])));
+      }
+      text('memory-equal',report.paired_ids+' / '+report.paired_ids+' generated token IDs matched across both rounds.');
+      const pairs=lanes.reports[key].trials, lanePlot=$('lane-summary');
+      const avg=(n,k)=>(pairs[0][n][k]+pairs[1][n][k])/2;
+      const savings=100*(1-avg(4,'payload_bytes')/avg(1,'payload_bytes'));
+      lanePlot.replaceChildren();
+      for(const [label,value] of [['Sequential',secs(avg(1,'ms'))],['Four lanes',secs(avg(4,'ms'))],
+        ['Fewer bytes read',savings.toFixed(1)+'%'],['Extra KV memory',mib(avg(4,'kv_bytes')-avg(1,'kv_bytes'))]]){
+        const d=document.createElement('div');d.append(item('small',label),item('strong',value));lanePlot.append(d);
+      }
+      text('lane-note',pairs.map((pair,i)=>'Round '+(i+1)+' · '+secs(pair[1].ms)+' → '+secs(pair[4].ms)).join('   /   '));
+      text('memory-command','pagemoe chat '+key+' --cache .cache --window-mib 8 --stats');
+      select.replaceChildren();
+      for(let r=0;r<data.rounds;r++){
+        for(const label of ['Parcel','Python'])select.add(new Option(label+' · Round '+(r+1)));
+      }
+      function inspect(){
+        const prompt=select.selectedIndex%2, start=2*Math.floor(select.selectedIndex/2);
+        const [base,candidate]=report.runs.slice(start,start+2).sort((x,y)=>x.window_mib-y.window_mib);
+        const [u,v]=[base,candidate].map(x=>x.trials.find(t=>t.prompt===prompt));
+        text('memory-prompt',data.prompts[prompt]);
+        const trace=$('memory-trace');trace.replaceChildren();
+        for(const [label,value] of [['Mapped peak',mib(base.peak_rss_bytes)],['Window peak',mib(candidate.peak_rss_bytes)],
+          ['Mapped time',secs(u.total_ms)],['Window time',secs(v.total_ms)]]){
+          const d=document.createElement('div');d.append(item('small',label),item('strong',value));trace.append(d);
+        }
+        const identical=JSON.stringify(u.ids)===JSON.stringify(v.ids)&&u.stop===v.stop;
+        text('memory-stop',(identical?u.ids.length+' matching tokens':'Different outputs')+
+          (u.stop==='eos'?' · Model reached its stop token.':' · Stopped at the output limit.')+
+          ' Peaks cover both prompts in each process.');
+        text('memory-traffic','Across both prompts the window requested '+
+          (candidate.window.payload_bytes/1e9).toFixed(2)+' GB in '+
+          candidate.window.read_calls.toLocaleString('en-US')+' reads. The OS can serve repeated reads from its cache. Physical disk traffic was not measured.');
+      }
+      select.onchange=inspect;inspect();
+    }
+    for(const key of Object.keys(data.reports)){
+      const button=item('button',names[key]);button.value=key;button.onclick=()=>choose(key);panel.append(button);
+    }
+    choose('deepseek');
+  }catch{text('memory-models','Could not load the memory study. Please reload.');}
 }

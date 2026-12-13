@@ -65,19 +65,33 @@ def rotate(x, cosine, sine):
 
 
 class Decoder:
-    def __init__(self, root=None, spec=DEFAULT, *, tile=8):
+    window = None
+
+    def close(self):
+        if self.window is not None:
+            self.window.close()
+
+    def __init__(self, root=None, spec=DEFAULT, *, tile=8, window_mib=0):
         from tokenizers import Tokenizer
 
         from . import _cpu
 
         if type(tile) is not int or not 0 <= tile <= 8:
             raise ValueError("use a prompt tile size from 1 to 8, or 0 for the original kernel")
+        if type(window_mib) is not int or window_mib < 0 or (window_mib and root is None):
+            raise ValueError("use a nonnegative weight window with a local directory or cache")
         self.tile = tile
         self.spec = spec
         self.fp16 = spec.arch != "qwen3"
         self.affine = _cpu.affine
         self.parallel = True
-        self.tokenizer = Tokenizer.from_str(bytes(checked("tokenizer.json", root, spec)).decode())
+        self.tokenizer = Tokenizer.from_buffer(bytes(checked("tokenizer.json", root, spec)))
+        if window_mib:
+            from .window import WeightWindow
+
+            self.window = WeightWindow(root, spec, window_mib)
+            self.w = self.window.vectors
+            return
         data = checked("model.safetensors", root, spec)
         base = int.from_bytes(data[:8], "little") + 8
         self.w = {}
@@ -103,11 +117,16 @@ class Decoder:
         rows = len(x) if x.ndim == 2 else 1
         if not 1 <= rows <= (self.tile or 1):
             raise ValueError("input exceeds the configured tile size")
-        data = self.affine(
-            np.ascontiguousarray(x, "f"), *self.tensors(name),
-            self.parallel, self.spec.bits, self.fp16, rows if self.tile else 0,
-        )
-        y = np.frombuffer(data, dtype="f")
+        value = np.ascontiguousarray(x, "f")
+
+        def apply(p, s, b):
+            return self.affine(value, p, s, b, self.parallel, self.spec.bits, self.fp16,
+                               rows if self.tile else 0)
+
+        if self.window is not None:
+            y = self.window.project(name, rows, apply)
+        else:
+            y = np.frombuffer(apply(*self.tensors(name)), dtype="f")
         if x.ndim == 2:
             y = y.reshape(rows, -1)
         bias = self.w.get(name + ".bias")
@@ -123,18 +142,34 @@ class Decoder:
     def step(self, token, pos, kv, predict):
         return self._chunk([token], pos, kv, predict)
 
-    def _chunk(self, tokens, start, kv, predict):
-        """Run one layer at a time across consecutive positions of a single prompt."""
+    def step_many(self, tokens, positions, caches):
+        """One token per request, with private attention and shared weight reads."""
+        if (len(tokens) != len(positions) or len(tokens) != len(caches)
+                or len({id(c) for c in caches}) != len(caches)):
+            raise ValueError("each request must have one position and its own KV")
+        return self._chunk(tokens, 0, None, True, lanes=list(zip(positions, caches)))
+
+    def _chunk(self, tokens, start, kv, predict, *, lanes=None):
+        """Project consecutive positions or one position per independent request."""
         c = self.spec
         n = len(tokens)
         end = start + n
-        if not 1 <= n <= (self.tile or 1) or start < 0 or end > kv.shape[2]:
-            raise ValueError("invalid token tile or KV bounds")
+        if not 1 <= n <= (self.tile or 1):
+            raise ValueError("invalid token tile")
+        if lanes is None:
+            if start < 0 or end > kv.shape[2]:
+                raise ValueError("invalid KV bounds")
+            positions = np.arange(start, end)
+        else:
+            if any(pos < 0 or pos >= cache.shape[2] for pos, cache in lanes):
+                raise ValueError("invalid lane KV bounds")
+            positions = np.array([pos for pos, _ in lanes])
         indices = np.asarray(tokens, dtype=np.intp)
-        rows = (t[indices] for t in self.tensors("model.embed_tokens"))
+        rows = (self.window.embeddings(indices) if self.window is not None else
+                (t[indices] for t in self.tensors("model.embed_tokens")))
         x = decode_rows(*rows, c.bits, self.fp16)
         # All layers and both Q/K projections use the same rotary frequencies.
-        positions = np.arange(start, end)[:, None, None]
+        positions = positions[:, None, None]
         angles = positions * c.theta ** (-np.arange(c.dim // 2) / (c.dim // 2))
         cosine, sine = np.cos(angles).astype("f"), np.sin(angles).astype("f")
         for i in range(c.layers):
@@ -149,13 +184,20 @@ class Decoder:
                 return rotate(u, cosine, sine)
 
             q = qk("q").reshape(n, c.kv, c.heads // c.kv, c.dim)
-            keys, values = kv[i]
-            keys[start:end] = qk("k")
-            values[start:end] = self.linear(h, att + "v_proj").reshape(n, c.kv, c.dim)
+            k = qk("k")
+            v = self.linear(h, att + "v_proj").reshape(n, c.kv, c.dim)
+            if lanes is None:
+                keys, values = kv[i]
+                keys[start:end], values[start:end] = k, v
             a = np.empty_like(q)
             for r in range(n):
-                # Projections for future positions are ready but must stay invisible.
-                prefix_end = start + r + 1
+                if lanes is None:
+                    prefix_end = start + r + 1
+                else:
+                    pos, cache = lanes[r]
+                    keys, values = cache[i]
+                    keys[pos], values[pos] = k[r], v[r]
+                    prefix_end = pos + 1
                 scores = np.einsum("hgd,thd->hgt", q[r], keys[:prefix_end]) * (c.dim**-0.5)
                 prob = np.exp(scores - scores.max(-1, keepdims=True))
                 prob /= prob.sum(-1, keepdims=True)
@@ -168,7 +210,8 @@ class Decoder:
             x = x + self.linear(act * self.linear(h, mlp + "up_proj"), mlp + "down_proj")
         if predict:
             head = "model.embed_tokens" if c.tied else "lm_head"
-            logits = self.linear(norm(x[-1], self.w["model.norm.weight"], c.eps), head)
+            final = x[-1] if lanes is None else x
+            logits = self.linear(norm(final, self.w["model.norm.weight"], c.eps), head)
             if not np.isfinite(logits).all():
                 raise ArithmeticError("nonfinite logits")
             return logits
@@ -230,7 +273,11 @@ def prepare(root, spec=DEFAULT):
             temp.unlink(missing_ok=True)
 
 
-def session(m, count, prompt=None):
+def session(m, count, prompt=None, *, stats=False):
+    import sys
+
+    from .bench import process_usage, timing
+
     print(f"{m.spec.name} · CPU · Independent prompts. Enter /quit to exit.")
     while True:
         if prompt is None:
@@ -245,13 +292,30 @@ def session(m, count, prompt=None):
             ids = []
             emitted = 0
             try:
+                start = time.perf_counter()
+                stamps = []
                 for tok in m.generate(prompt, count):
+                    if stats:
+                        stamps.append(1000 * (time.perf_counter() - start))
                     ids.append(tok)
                     decoded = m.tokenizer.decode(ids)
                     if not decoded.endswith("\ufffd"):
                         print(decoded[emitted:], end="", flush=True)
                         emitted = len(decoded)
-                print(m.tokenizer.decode(ids)[emitted:])
+                print(m.tokenizer.decode(ids)[emitted:], flush=True)
+                if stats:
+                    metrics = timing(stamps, 1000 * (time.perf_counter() - start))
+                    parts = [f"{len(ids)} tokens"]
+                    if stamps:
+                        parts.append(f"first token {metrics['first_ms']:.0f} ms")
+                    if metrics["decode_tps"] is not None:
+                        parts.append(f"{metrics['decode_tps']:.1f} tok/s")
+                    peak = process_usage().get("peak_rss_bytes")
+                    if peak:
+                        parts.append(f"peak RSS {peak / 2**20:.1f} MiB")
+                    if m.window:
+                        parts.append(f"weight window {m.window.capacity / 2**20:g} MiB")
+                    print(" · ".join(parts), file=sys.stderr)
             except ValueError as exc:
                 print(str(exc))
         prompt = None
@@ -266,9 +330,17 @@ def run(args):
     spec = DEFAULT
     if args.cache:
         prepare(args.cache, spec)
-    m = Decoder(args.directory or args.cache, spec, tile=args.tile)
+    m = Decoder(args.directory or args.cache, spec, tile=args.tile, window_mib=args.window_mib)
+    try:
+        return _run(args, m, start)
+    finally:
+        m.close()
+
+
+def _run(args, m, start):
+    spec = m.spec
     if args.interactive:
-        return session(m, args.tokens, args.prompt)
+        return session(m, args.tokens, args.prompt, stats=args.stats)
     loaded = time.perf_counter()
     ids = []
     first = None
@@ -278,7 +350,7 @@ def run(args):
         if first is None:
             first = time.perf_counter() - loaded
         ids.append(token)
-    from .bench import timing
+    from .bench import process_usage, timing
 
     metrics = timing(stamps, 1000 * (time.perf_counter() - loaded))
     return dict(
@@ -286,10 +358,12 @@ def run(args):
         p95_gap_ms=metrics["p95_gap_ms"],
         backend=f"native-affine{spec.bits}",
         tile=m.tile,
+        window=m.window.stats() if m.window else None,
         model=spec.name.removesuffix(f"-{spec.bits}bit"),
         text=m.tokenizer.decode(ids),
         generated=ids,
         load_seconds=loaded - start,
         first_token_seconds=first,
         inference_seconds=time.perf_counter() - loaded,
+        **process_usage(),
     )

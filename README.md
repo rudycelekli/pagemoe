@@ -9,6 +9,7 @@
 | Try | What runs | Evidence |
 | --- | --- | --- |
 | [Browser lab](https://rudycelekli.github.io/pagemoe/) | TinyStories SparseTransformer in a CPU worker, 131 MB first download | [112/112 generated IDs matched PyTorch](results/story.json) |
+| [Low-memory inference](https://rudycelekli.github.io/pagemoe/#memory) | Five dense CPU models, one reusable buffer for packed weights | [56–84% lower peak process RSS, slower decode, 228/228 paired token IDs matched](research/memory.md) |
 | [One document, three questions](https://rudycelekli.github.io/pagemoe/#models) | SmolLM2, Qwen2.5, Coder, Qwen3 and DeepSeek R1 Distill Qwen on CPU | [30/30 replies matched separate runs, 48/48 choices matched Transformers](research/batching.md) |
 | Native Qwen3-0.6B | Direct 4-bit inference in C and NumPy, 347 MB fetch, no GPU or daemon | [22/22 choices matched Transformers](results/qwen-reference.json) |
 | [Amazon Ergo](https://rudycelekli.github.io/pagemoe/#ergo) | First sparse layer, 5 prompts, 40 expert calls from the real 626 GB checkpoint | [All 40 normalized outputs checked](docs/benchmarks.md) |
@@ -33,6 +34,22 @@ pagemoe chat smol --cache .cache
 ```
 
 Enter `/quit` to exit the interactive prompt. Choose `smol` for a 147 MB download or `qwen3` for a 347 MB general assistant. Run `pagemoe chat coder --cache .cache` for code. All five run in the native CLI. The web comparison shows recorded results. The live browser model is TinyStories.
+
+### Trade speed for lower peak memory
+
+```sh
+pagemoe chat deepseek --cache .cache --window-mib 8 --stats
+```
+
+This downloads the 1.5B Qwen-based DeepSeek R1 distillation once (about 1 GB). The engine reads packed matrix rows through an 8 MiB buffer. On an M4 Pro, median peak process memory fell from 1,127 to 175 MiB in two short trials per mode. Decode slowed from 6.9 to 4.5 tokens/s. The OS may still cache the file. The buffer limit excludes the tokenizer, attention state and other allocations. Keep local files unchanged while running.
+
+Omit `--window-mib` for whole-file mapping. Use `--stats` in chat to see first-token time and decode speed after each reply, plus peak process RSS on macOS and Linux. [Compare all five models](https://rudycelekli.github.io/pagemoe/#memory) · [Reproduce both experiments](research/memory.md)
+
+For several prompts, use `--lanes` to let multiple answers share the same weight read. Each lane needs a separate attention cache. The default is one. The maximum is eight or your selected prompt tile width, whichever is smaller.
+
+```sh
+pagemoe ask qwen3 --cache .cache --window-mib 8 --lanes 3 --tokens 16 --verify "What is 2+2?" "What is 3+3?" "What is 4+4?"
+```
 
 ### Ask several questions about one document
 

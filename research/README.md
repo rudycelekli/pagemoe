@@ -4,6 +4,12 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## Can we lower peak memory without changing the tokens?
+
+[Weight streaming and shared decoding](memory.md) · [Interactive measurements](https://rudycelekli.github.io/pagemoe/#memory)
+
+An 8 MiB buffer lowered peak process RSS across five dense models. The cost was slower generation and repeated reads. We tested how much of that traffic four answers can share while keeping their attention histories independent.
+
 ## Can we skip zeros without a converted checkpoint?
 
 [Direct MXFP4 study](direct.md) · [Explore the 40 calls](https://rudycelekli.github.io/pagemoe/#direct)
