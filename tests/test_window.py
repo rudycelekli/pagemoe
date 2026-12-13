@@ -143,8 +143,16 @@ class LaneTests(unittest.TestCase):
         tokens = [seq[-1] for seq in prompts]
         positions = [len(seq)-1 for seq in prompts]
         scores = m.step_many(tokens, positions, actual)
-        np.testing.assert_array_equal(scores, logits)
-        np.testing.assert_array_equal(actual, expected)
+        # As in the prompt tiling test, batch-shaped floating-point operations
+        # can round differently across platforms. Decisions must match exactly.
+        np.testing.assert_allclose(scores, logits, rtol=1e-5, atol=2e-6)
+        np.testing.assert_array_equal(scores.argmax(axis=1), np.argmax(logits, axis=1))
+        np.testing.assert_array_equal(np.isnan(actual), np.isnan(expected))
+        np.testing.assert_allclose(actual, expected, rtol=1e-5, atol=2e-6, equal_nan=True)
+        # Changing a different lane must have no numerical effect at all.
+        rerun = m.step_many([tokens[0]+1, *tokens[1:]], positions, actual)
+        np.testing.assert_array_equal(rerun[1:], scores[1:])
+        self.assertFalse(np.array_equal(rerun[0], scores[0]))
         for invalid in ([0, 0, -1], [1, 5, 3], [0]):
             with self.assertRaises(ValueError):
                 m.step_many(tokens, invalid, actual)
