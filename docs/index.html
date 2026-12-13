@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Run a sparse language model in your browser. Check every skipped channel against dense math and explore real Amazon Ergo measurements.">
 <title>PageMoE · Gradia Labs</title>
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css?v=4">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css?v=5">
 </head>
 <body>
 <header><a class="brand" href="./"><img src="mark.svg" alt="" width="36" height="36">PageMoE</a>
@@ -41,7 +41,7 @@
 <div><small>p95 token gap</small><strong id="gap">—</strong></div></div>
 <small id="measure-note">Run locally for browser timings. First token includes prompt processing, excluding model load.</small>
 <div class="detail"><h3>What just ran?</h3><p><a href="https://huggingface.co/AntonKorznikov/SparseTransformer">SparseTransformer</a> is a small model trained on TinyStories. Its architecture keeps up to eight positive channels per layer. This demo loads the model into memory and skips multiplications in the second feed-forward matrix. With checking enabled, it also runs the full matrix and compares every output. The percentage describes the sparse calculation alone.</p>
-<p><a href="#models">Compare five local CPU models →</a></p><p>Curious about trillion-parameter models? <a href="#ergo">Explore the separate Amazon Ergo experiment →</a></p></div>
+<p><a href="#models">Compare five local CPU models →</a></p><p><a href="#direct">See the new Amazon Ergo CPU benchmark →</a></p></div>
 </div>
 <div id="models" hidden>
 <div class="intro"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Recorded on Apple M4 Pro</div>
@@ -74,9 +74,52 @@
 <p><a id="checkpoint">Model files ↗</a> &nbsp; / &nbsp; <a href="models.json">Raw results</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/batching.md">Methods &amp; limits ↗</a></p>
 <small>Transformers checks use two other prompts per model. These short tests measure implementation agreement. They cannot establish general model quality. DeepSeek is the Qwen-based R1 distillation.</small></div>
 </div>
+<div id="direct" hidden>
+<div class="intro">
+<div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Amazon Ergo &nbsp; / &nbsp; Recorded on Apple M4 Pro</div>
+<h1>Skip zeros. Keep the file.</h1>
+<p>PageMoE can now run a routed expert straight from the original 4-bit weights. See what changes when the CPU skips inactive channels and keeps the same file region open for the next call.</p>
+<p><a href="#ergo">← Explore channel reads</a></p>
+</div>
+<div class="grid">
+<section class="paper">
+<div class="line"><h2>Time per expert</h2><b>Lower is better</b></div>
+<div id="direct-chart"></div>
+<small>One input position, both projections and output normalization. Each bar uses six timed runs per call, after warm-up. The overview takes the median across all 40 calls.</small>
+</section>
+<section class="display">
+<div class="line"><h2 id="direct-focus">All 40 calls</h2><button id="all-calls" class="badge">Reset</button></div>
+<div class="stats"><div><strong id="direct-factor">—</strong><small>original / retained sparse</small></div><div><strong id="direct-time">—</strong><small>retained sparse</small></div></div>
+<div class="line cap"><span>Choose an expert</span><span>Layer 1 · ID</span></div>
+<div id="expert-choices"></div>
+<small id="direct-compare" role="status"></small>
+</section>
+</div>
+<section class="stream">
+<div class="eyebrow">Replay · 5 prompts × 8 experts</div>
+<h2>Does a bigger cache actually help?</h2>
+<p>Now run all 40 calls in prompt order. Pick a budget for keeping file regions mapped between calls. The five prompts need 35 different experts, so a small cache struggles to reuse them.</p>
+<div id="budgets" role="group" aria-label="Retained mapping budget"></div>
+<div class="timings" role="status">
+<div><small>Median pass</small><strong id="pass-ms">—</strong></div>
+<div><small>Original C</small><strong id="pass-base">—</strong></div>
+<div><small>Mapping hits</small><strong id="pass-hits">—</strong></div>
+<div><small>Speedup</small><strong id="pass-ratio">—</strong></div>
+</div>
+<small id="pass-range"></small>
+<p>The 1,190 MiB setting fits every expert in this replay. Repeating the same prompts gives it perfect reuse. The two smaller caches lost to reopening the files. All normalized outputs matched the original C path.</p>
+</section>
+<div class="detail">
+<h3>What does the speedup cover?</h3>
+<p>The original C path reads each matrix into a buffer. Direct mode maps original rows read-only and uses parallel CPU instructions. Retaining the mappings lets repeated calls avoid reopening those regions. Compare the two retained bars to isolate zero skipping.</p>
+<p>Retaining one expert’s two matrices costs 34 MiB of mapped payload. The paged comparison retains the up matrix and uses an already converted down matrix. Conversion time is excluded. All inputs and weights came from the first routed layer of the pinned checkpoint.</p>
+<p>The measurements cover individual expert calls on warm files. They do not show cold SSD traffic, cache hit rates in a real session or the time for a complete Ergo response.</p>
+<p><a href="direct.json">Expert timings</a> &nbsp; / &nbsp; <a href="stream.json">Replay timings</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/direct.md">Methods and reproduction ↗</a></p>
+</div>
+</div>
 <div id="ergo" hidden>
 <div class="intro"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Measured on Apple M4 Pro</div><h1>Inside eight Ergo experts.</h1>
-<p>Explore recorded results from Amazon’s MXFP4 weights. Each input reached the first sparse layer. Select a prompt to see which expert channels were active at its last position.</p></div>
+<p>Explore recorded results from Amazon’s MXFP4 weights. Each input reached the first sparse layer. Select a prompt to see which expert channels were active at its last position.</p><p><a href="#direct">Compare six ways to run an expert →</a></p></div>
 <div class="grid">
 <section class="paper">
 <div class="line"><h2>Measured reads</h2><select id="case" aria-label="Experiment prompt"></select></div>
@@ -150,4 +193,4 @@
 <p><a href="response.json">All token timings</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/README.md">Read the Gradia Labs research log ↗</a></p></div></details></div>
 </main>
 <footer><span>PageMoE by <a href="https://gradiahq.com">Gradia Labs ↗</a></span><a href="https://github.com/rudycelekli/pagemoe">Get the CPU runtime ↗</a></footer>
-<script src="lab.js?v=4" defer></script></body></html>
+<script src="lab.js?v=5" defer></script></body></html>

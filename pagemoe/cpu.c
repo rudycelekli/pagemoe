@@ -33,6 +33,8 @@ static void multiply(const float *x, const uint8_t *p, const uint8_t *s, float *
     }
 }
 
+#include "direct.h"
+
 static void gather(const float *x, const uint8_t *p, const uint8_t *s, float *y,
                    Py_ssize_t count, Py_ssize_t width, const float *powers) {
     for (Py_ssize_t j=0; j<count; ++j) {
@@ -231,6 +233,7 @@ done:
 }
 #include "ans.h"
 static PyMethodDef methods[]={
+    {"direct",direct,METH_VARARGS,"MXFP4 projection from original rows."},
     {"grouped",grouped,METH_VARARGS,"Gather from compact scale rows."},
     {"codec",codec,METH_VARARGS,"Encode or decode a scale row."},
     {"affine",affine,METH_VARARGS,"Packed affine matrix-vector product."},

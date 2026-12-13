@@ -4,6 +4,12 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## Can we skip zeros without a converted checkpoint?
+
+[Direct MXFP4 study](direct.md) · [Explore the 40 calls](https://rudycelekli.github.io/pagemoe/#direct)
+
+We measured a CPU kernel on Amazon Ergo’s packed rows, isolated the effect of skipping zeros and replayed the same routes under four mapping budgets. Keeping a small cache slowed this trace down. Direct mode therefore starts with no retained mappings.
+
 ## How much sooner can the CPU produce the first token?
 
 [Packed prompt processing, paired trials and replay](prefill.md) · [Interactive results](https://rudycelekli.github.io/pagemoe/#speed)

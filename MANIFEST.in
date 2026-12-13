@@ -1,2 +1,3 @@
 include pagemoe/ans.h
 include pagemoe/tile.h
+include pagemoe/direct.h

@@ -12,6 +12,7 @@
 | [One document, three questions](https://rudycelekli.github.io/pagemoe/#models) | SmolLM2, Qwen2.5, Coder, Qwen3 and DeepSeek R1 Distill Qwen on CPU | [30/30 replies matched separate runs, 48/48 choices matched Transformers](research/batching.md) |
 | Native Qwen3-0.6B | Direct 4-bit inference in C and NumPy, 347 MB fetch, no GPU or daemon | [22/22 choices matched Transformers](results/qwen-reference.json) |
 | [Amazon Ergo](https://rudycelekli.github.io/pagemoe/#ergo) | First sparse layer, 5 prompts, 40 expert calls from the real 626 GB checkpoint | [All 40 normalized outputs checked](docs/benchmarks.md) |
+| [Ergo direct mode](https://rudycelekli.github.io/pagemoe/#direct) | Run original 4-bit rows without converting the expert files | [899 → 129 ms for 40 routed calls on warm files, with zero mappings retained between calls](research/direct.md) |
 | Range-backed decoding | Fetch checkpoint slices on demand under a payload cap | [Six matching tokens on tiny random Ergo](results/range.json) |
 
 **Full-size Ergo generation is unverified.** The practical chat examples use dense models. The browser model is a story generator. The Ergo experiments investigate which weights can stay on disk.
@@ -81,6 +82,12 @@ Peak process RSS was 526 MiB. Fetch and load took 24.86 s once. Compare with [yo
 ```sh
 python -m pagemoe.bench --fetch > speed.json
 ```
+
+## Can the CPU skip work without rewriting the checkpoint?
+
+With local MXFP4 files, try `pagemoe run /models/Ergo --ids 2 42 123 --tokens 1 --direct`. This maps the two expert matrices on demand, computes the exact active channels and releases each mapping after use. Keep the files unchanged during execution. The [reproduction kit](research/direct.md) only needs selected slices for the experiment.
+
+On one M4 Pro, a replay of five final prompt positions through their eight selected experts per position ran **6.99× faster** than PageMoE’s original buffered C path. All 40 normalized outputs matched. Retaining 34 or 272 MiB of mappings made this replay slower. [Explore every call and cache setting](https://rudycelekli.github.io/pagemoe/#direct). This measures part of one layer on warm files. Whole-model throughput remains unknown.
 
 ## How much of a selected expert can stay on disk?
 

@@ -118,7 +118,12 @@ function chart(){
 }
 async function page(){
   const ergo=location.hash==='#ergo',speed=location.hash==='#speed';
-  const models=location.hash==='#models';
+  const models=location.hash==='#models',direct=location.hash==='#direct';
+  $('direct').hidden=!direct;
+  if(direct&&!$('direct-chart').childElementCount&&!$('direct').hasAttribute('aria-busy')){
+    $('direct').setAttribute('aria-busy','true');
+    renderDirect().finally(()=>$('direct').removeAttribute('aria-busy'));
+  }
   $('models').hidden=!models;
   if(models){
     $('nav-models').setAttribute('aria-current','page');
@@ -131,10 +136,11 @@ async function page(){
     if(!$('fast-models').childElementCount)renderReplay();
   }else $('nav-speed').removeAttribute('aria-current');
   for(const id of ['live','ergo']){
-    $(id).hidden=models||speed||(id==='ergo')!==ergo;
+    $(id).hidden=direct||models||speed||(id==='ergo')!==ergo;
     if($(id).hidden)$('nav-'+id).removeAttribute('aria-current');
     else $('nav-'+id).setAttribute('aria-current','page');
   }
+  if(direct)$('nav-ergo').setAttribute('aria-current','page');
   window.scrollTo(0,0);
   if(ergo&&!suite){
     try{
@@ -330,4 +336,88 @@ async function renderReplay(){
     };
     window.addEventListener('hashchange',pause);
   }catch{text('fast-models','Could not load the recorded responses. Please reload.');}
+}
+
+async function renderDirect(){
+  const labels={
+    native:'Original C · buffered',
+    mapped_dense:'Reopen · dense',
+    direct:'Reopen · skip zeros',
+    paged:'Converted pages · warm',
+    reuse_dense:'Retained · dense',
+    reuse:'Retained · skip zeros'
+  };
+  const median=values=>{
+    const a=values.slice().sort((x,y)=>x-y),i=Math.floor(a.length/2);
+    return a.length%2?a[i]:(a[i-1]+a[i])/2;
+  };
+  const time=(r,k)=>median(r.ms[k].map(([a,b])=>a+b));
+  const chart=$('direct-chart'),grid=$('expert-choices');
+  try{
+    const result=await (await fetch('./direct.json')).json();
+    grid.replaceChildren();
+    const buttons=new Map();
+    function choose(selected){
+      const rows=selected?[selected]:result.rows;
+      const durations=Object.keys(labels).map(k=>median(rows.map(r=>time(r,k))));
+      const max=Math.max(...durations);
+      const [original,,,,dense,sparse]=durations;
+      text('direct-focus',selected?'Expert '+selected.expert:'All '+rows.length+' calls');
+      text('direct-factor',(original/sparse).toFixed(2)+'×');
+      text('direct-time',sparse.toFixed(2)+' ms');
+      chart.replaceChildren();
+      Object.keys(labels).forEach((key,i)=>{
+        const row=document.createElement('div');row.className='line';
+        const name=document.createElement('b'),value=document.createElement('b');
+        name.textContent=labels[key];value.textContent=durations[i].toFixed(2)+' ms';
+        row.append(name,value);
+        const track=document.createElement('div'),bar=document.createElement('div');
+        track.className='track '+key;
+        bar.style.width=100*durations[i]/max+'%';track.append(bar);chart.append(row,track);
+      });
+      for(const [r,b] of buttons)b.setAttribute('aria-pressed',String(r===selected));
+      const wins=rows.filter(r=>time(r,'reuse')<time(r,'reuse_dense')).length;
+      const context=selected?selected.prompt+' · '+selected.active+' active channels. ':
+        'Skipping zeros won '+wins+' of '+rows.length+' comparisons. ';
+      text('direct-compare',context+'With both mappings retained, skipping zeros took '+
+        (100*Math.abs(1-sparse/dense)).toFixed(1)+'% '+(sparse<dense?'less':'more')+' time than dense math.');
+    }
+    for(const key of Object.keys(prompts)){
+      const group=document.createElement('div');
+      const label=document.createElement('span');label.textContent=key;group.append(label);
+      for(const r of result.rows.filter(r=>r.prompt===key)){
+        const b=document.createElement('button');
+        b.textContent=r.expert;
+        b.setAttribute('aria-label',key+' expert '+r.expert);
+        b.onclick=()=>choose(r);buttons.set(r,b);group.append(b);
+      }
+      grid.append(group);
+    }
+    $('all-calls').onclick=()=>choose(null);
+    choose(null);
+  }catch{text('direct-chart','Could not load the measurements. Please reload.');}
+  try{
+    const replay=await (await fetch('./stream.json')).json();
+    const panel=$('budgets');
+    const base=replay.median_pass_ms.native;
+    panel.replaceChildren();
+    text('pass-base',base.toFixed(1)+' ms');
+    function budget(key){
+      const rows=replay.rows.filter(r=>r.round>0&&r.mode===key);
+      const times=rows.map(r=>r.ms.reduce((a,b)=>a+b,0));
+      const ms=median(times),{hits,misses}=rows[0];
+      text('pass-ms',ms.toFixed(1)+' ms');
+      text('pass-hits',hits+' / '+(hits+misses));
+      text('pass-ratio',(base/ms).toFixed(2)+'×');
+      text('pass-range','Six warm passes in ms · '+times.map(t=>t.toFixed(1)).join(' · '));
+      for(const b of panel.children)b.setAttribute('aria-pressed',String(b.dataset.key===key));
+    }
+    for(const key of ['direct','one','eight','all']){
+      const b=document.createElement('button');
+      b.dataset.key=key;
+      b.textContent=replay.budgets_mib[key].toLocaleString('en-US')+' MiB';
+      b.onclick=()=>budget(key);panel.append(b);
+    }
+    budget('direct');
+  }catch{text('budgets','Could not load the replay. Please reload.');}
 }

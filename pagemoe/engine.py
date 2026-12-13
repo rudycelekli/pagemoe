@@ -3,12 +3,12 @@
 import numpy as np
 
 from .core import attend, norm, relu2, residual, route
-from .pages import PageCache, dense
+from .pages import ExpertMaps, PageCache, dense, direct
 from .storage import Weights
 
 
 class Ergo:
-    def __init__(self, root, page_mib=0, native=False):
+    def __init__(self, root, page_mib=0, native=False, *, direct_mx=False, map_mib=0):
         self.weights = root if isinstance(root, Weights) else Weights(root)
         c = self.weights.config
         if (
@@ -24,9 +24,17 @@ class Ergo:
             raise ValueError("unsupported Ergo configuration")
         self.c = c
         self.mx = c.get("quantization_config", {}).get("quant_method") == "mxfp4"
+        self.direct_mx = direct_mx or bool(map_mib)
+        self.maps = ExpertMaps(map_mib * (1 << 20))
+        if self.direct_mx and (not self.mx or page_mib or not hasattr(self.weights, "root")):
+            raise ValueError("direct mode needs local MXFP4 shards and no page cache")
         self.pages = PageCache(page_mib * (1 << 20), native=native)
         self.eps = c["rms_norm_eps"]
         self.reset()
+
+    def close(self):
+        self.maps.close()
+        self.pages.close()
 
     def reset(self):
         self.past = {}
@@ -69,7 +77,14 @@ class Ergo:
         out = norm(shared, get("shared_expert_output_norm.scale"), self.eps)
         for expert in np.unique(ids):
             rows, slots = np.nonzero(ids == expert)
-            if self.mx:
+            if self.direct_mx:
+                def project(v, suffix, skip):
+                    pair = self.maps.pair(prefix + suffix, expert, self.weights.shard)
+                    return direct(v, *pair, skip=skip)
+
+                h = relu2(project(x[rows], "up_proj", False))
+                y = project(h, "down_proj", True)
+            elif self.mx:
 
                 def pair(name):
                     return get(name, expert), get(name + "_scale", expert)

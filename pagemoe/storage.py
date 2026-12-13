@@ -50,6 +50,7 @@ class Shard:
         self.source = source
         self.remote = remote
         self.bytes = 0
+        self.mapped_bytes = 0
         self.digest = hashlib.sha256()
         head = self.read(0, 8)
         n = int.from_bytes(head, "little")
@@ -88,7 +89,7 @@ class Shard:
         self.bytes += size
         return data
 
-    def get(self, name, row=None, count=1):
+    def get(self, name, row=None, count=1, *, mapped=False):
         t = self.info[name]
         a, b = t["data_offsets"]
         shape = t["shape"]
@@ -100,6 +101,17 @@ class Shard:
             a += row * stride
             b = a + count * stride
             shape = ([count] if count != 1 else []) + shape[1:]
+        if mapped:
+            if self.remote or t["dtype"] != "U8" or row is None or count != 1:
+                raise ValueError("mapping requires a local U8 expert slice")
+            # Map only this expert. A read-only view keeps its mapping alive until
+            # the last array reference is released. No persistent shard mapping.
+            with open(self.source, "rb") as f:
+                if os.fstat(f.fileno()).st_size < self.base + b:
+                    raise ValueError("truncated mapped slice")
+                view = np.memmap(f, dtype="u1", mode="r", offset=self.base + a, shape=tuple(shape))
+            self.mapped_bytes += b - a
+            return view
         x = np.frombuffer(self.read(self.base + a, b - a), TYPES[t["dtype"]]).reshape(shape)
         if t["dtype"] == "BF16":
             return (x.astype("<u4") << 16).view("<f4")

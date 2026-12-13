@@ -115,6 +115,12 @@ def main():
     run.add_argument(
         "--native", action="store_true", help="use the optional CPU extension for MXFP4 decode"
     )
+    run.add_argument(
+        "--direct", action="store_true",
+        help="map local MXFP4 experts read-only and skip zeros in their original layout",
+    )
+    run.add_argument("--map-mib", type=int, default=0,
+                     help="retain original expert mappings up to this many MiB (implies --direct)")
     group = run.add_mutually_exclusive_group(required=True)
     group.add_argument("--ids", type=int, nargs="+")
     group.add_argument("--prompt")
@@ -215,7 +221,8 @@ def main():
             if not smoke and args.also_ids and not args.ids:
                 p.error("--also-ids requires --ids")
             root = tiny(args.dir) if smoke else args.root
-            m = Ergo(root, 0 if smoke else args.page_mib, native=not smoke and args.native)
+            m = Ergo(root, 0 if smoke else args.page_mib, native=not smoke and args.native,
+                     direct_mx=not smoke and args.direct, map_mib=0 if smoke else args.map_mib)
             tokenizer = None
             if not smoke and args.prompt is not None:
                 from tokenizers import Tokenizer
@@ -232,13 +239,18 @@ def main():
                 else:
                     output = list(m.generate(ids, 6 if smoke else args.tokens))
             finally:
-                m.pages.close()
+                m.close()
             result = dict(
-                backend="native",
+                backend="native-direct" if m.direct_mx else "native",
                 random_checkpoint=smoke or None,
                 generated=output,
                 seconds=time.perf_counter() - start,
                 shard_bytes=sum(s.bytes for s in m.weights.files.values()),
+                mapped_bytes=sum(s.mapped_bytes for s in m.weights.files.values()),
+                map_hits=m.maps.hits,
+                map_misses=m.maps.misses,
+                map_reused_bytes=m.maps.hit_bytes,
+                map_peak_retained_bytes=m.maps.peak,
                 page_hits=m.pages.hits,
                 page_bytes=m.pages.read,
                 page_writes=m.pages.written,
