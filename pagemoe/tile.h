@@ -87,10 +87,22 @@ static void tiled_rows(void *context, size_t index) {
     if (task->bits==4) {
         if (task->batch==8) tile_rows(task,lo,hi,8,4);
         else if (task->batch==1) tile_rows(task,lo,hi,1,4);
+        else if (task->batch==2) tile_rows(task,lo,hi,2,4);
+        else if (task->batch==3) tile_rows(task,lo,hi,3,4);
+        else if (task->batch==4) tile_rows(task,lo,hi,4,4);
+        else if (task->batch==5) tile_rows(task,lo,hi,5,4);
+        else if (task->batch==6) tile_rows(task,lo,hi,6,4);
+        else if (task->batch==7) tile_rows(task,lo,hi,7,4);
         else tile_rows(task,lo,hi,task->batch,4);
     } else {
         if (task->batch==8) tile_rows(task,lo,hi,8,8);
         else if (task->batch==1) tile_rows(task,lo,hi,1,8);
+        else if (task->batch==2) tile_rows(task,lo,hi,2,8);
+        else if (task->batch==3) tile_rows(task,lo,hi,3,8);
+        else if (task->batch==4) tile_rows(task,lo,hi,4,8);
+        else if (task->batch==5) tile_rows(task,lo,hi,5,8);
+        else if (task->batch==6) tile_rows(task,lo,hi,6,8);
+        else if (task->batch==7) tile_rows(task,lo,hi,7,8);
         else tile_rows(task,lo,hi,task->batch,8);
     }
 }

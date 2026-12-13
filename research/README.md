@@ -4,6 +4,12 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## Can a single response use fewer weight scans?
+
+[Verified prompt lookup](lookup.md) · [Step through every proposal](https://rudycelekli.github.io/pagemoe/#lookup)
+
+The CPU can verify a repeated phrase in one pass. We compared five models on extraction and storytelling, then checked the actual answers on six additional Qwen3 tasks. Token agreement and answer quality are reported separately.
+
 ## Can we lower peak memory without changing the tokens?
 
 [Weight streaming and shared decoding](memory.md) · [Interactive measurements](https://rudycelekli.github.io/pagemoe/#memory)

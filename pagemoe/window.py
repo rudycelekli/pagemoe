@@ -104,12 +104,31 @@ class WeightWindow:
                 array[i] = np.frombuffer(view, array.dtype)
         return result
 
-    def project(self, name, batch, apply):
+    def project(self, name, batch, apply, *, top1=False):
         parts = self._parts(name)
         rows = parts[0][1]
         block = len(self.buffer) // sum(p[2] for p in parts)
         if not block:
             raise ValueError("weight window too small for one row")
+        if top1:
+            # Keep only the best score and vocabulary index per proposal.
+            # Strict comparison preserves argmax's earliest index across blocks.
+            best = np.full(batch, -np.inf, "f")
+            ids = np.zeros(batch, dtype=np.intp)
+            lanes = np.arange(batch)
+            for start in range(0, rows, block):
+                n = min(block, rows-start)
+                data = apply(*self._read(parts, start, n))
+                scores = np.frombuffer(data, "f").reshape(batch, n)
+                if not np.isfinite(scores).all():
+                    raise ArithmeticError("nonfinite logits")
+                local = scores.argmax(axis=1)
+                values = scores[lanes, local]
+                update = values > best
+                ids[update] = start + local[update]
+                best[update] = values[update]
+                del scores, data
+            return ids
         if block >= rows:
             return np.frombuffer(apply(*self._read(parts, 0, rows)), "f")
         output = np.empty((batch, rows), "f")

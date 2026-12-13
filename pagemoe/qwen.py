@@ -66,12 +66,14 @@ def rotate(x, cosine, sine):
 
 class Decoder:
     window = None
+    lookup = False
+    lookup_stats = None
 
     def close(self):
         if self.window is not None:
             self.window.close()
 
-    def __init__(self, root=None, spec=DEFAULT, *, tile=8, window_mib=0):
+    def __init__(self, root=None, spec=DEFAULT, *, tile=8, window_mib=0, lookup=False):
         from tokenizers import Tokenizer
 
         from . import _cpu
@@ -80,6 +82,9 @@ class Decoder:
             raise ValueError("use a prompt tile size from 1 to 8, or 0 for the original kernel")
         if type(window_mib) is not int or window_mib < 0 or (window_mib and root is None):
             raise ValueError("use a nonnegative weight window with a local directory or cache")
+        if lookup and tile < 2:
+            raise ValueError("lookup needs a tile width of at least two")
+        self.lookup = lookup
         self.tile = tile
         self.spec = spec
         self.fp16 = spec.arch != "qwen3"
@@ -113,7 +118,7 @@ class Decoder:
     def tensors(self, name):
         return tuple(self.w[name + "." + s] for s in ("weight", "scales", "biases"))
 
-    def linear(self, x, name):
+    def linear(self, x, name, *, top1=False):
         rows = len(x) if x.ndim == 2 else 1
         if not 1 <= rows <= (self.tile or 1):
             raise ValueError("input exceeds the configured tile size")
@@ -124,13 +129,21 @@ class Decoder:
                                rows if self.tile else 0)
 
         if self.window is not None:
+            if top1 and name + ".bias" not in self.w:
+                return self.window.project(name, rows, apply, top1=True)
             y = self.window.project(name, rows, apply)
         else:
             y = np.frombuffer(apply(*self.tensors(name)), dtype="f")
         if x.ndim == 2:
             y = y.reshape(rows, -1)
         bias = self.w.get(name + ".bias")
-        return y if bias is None else y + bias
+        if bias is not None:
+            y = y + bias
+        if top1:
+            if not np.isfinite(y).all():
+                raise ArithmeticError("nonfinite logits")
+            return y.reshape(rows, -1).argmax(axis=1)
+        return y
 
     def ids(self, prompt):
         return self.tokenizer.encode(self.spec.chat(prompt), add_special_tokens=False).ids
@@ -149,7 +162,7 @@ class Decoder:
             raise ValueError("each request must have one position and its own KV")
         return self._chunk(tokens, 0, None, True, lanes=list(zip(positions, caches)))
 
-    def _chunk(self, tokens, start, kv, predict, *, lanes=None):
+    def _chunk(self, tokens, start, kv, predict, *, lanes=None, greedy_rows=False):
         """Project consecutive positions or one position per independent request."""
         c = self.spec
         n = len(tokens)
@@ -210,6 +223,8 @@ class Decoder:
             x = x + self.linear(act * self.linear(h, mlp + "up_proj"), mlp + "down_proj")
         if predict:
             head = "model.embed_tokens" if c.tied else "lm_head"
+            if greedy_rows:
+                return self.linear(norm(x, self.w["model.norm.weight"], c.eps), head, top1=True)
             final = x[-1] if lanes is None else x
             logits = self.linear(norm(final, self.w["model.norm.weight"], c.eps), head)
             if not np.isfinite(logits).all():
@@ -234,6 +249,13 @@ class Decoder:
                 logits = self.step(chunk[0], pos, kv, predict)
             else:
                 logits = self._chunk(chunk, pos, kv, predict)
+        self.lookup_stats = None
+        if self.lookup:
+            from .lookup import decode
+
+            self.lookup_stats = dict(passes=0, blocks=0, drafted=0, accepted=0, rejected=0, spans=[])
+            yield from decode(self, prompt_ids, count, kv, int(logits.argmax()), self.lookup_stats)
+            return
         for i in range(count):
             tok = int(logits.argmax())
             if tok in self.spec.eos:
@@ -313,6 +335,8 @@ def session(m, count, prompt=None, *, stats=False):
                     peak = process_usage().get("peak_rss_bytes")
                     if peak:
                         parts.append(f"peak RSS {peak / 2**20:.1f} MiB")
+                    if m.lookup_stats:
+                        parts.append(f"{m.lookup_stats['accepted']} lookup tokens accepted")
                     if m.window:
                         parts.append(f"weight window {m.window.capacity / 2**20:g} MiB")
                     print(" · ".join(parts), file=sys.stderr)
@@ -330,7 +354,7 @@ def run(args):
     spec = DEFAULT
     if args.cache:
         prepare(args.cache, spec)
-    m = Decoder(args.directory or args.cache, spec, tile=args.tile, window_mib=args.window_mib)
+    m = Decoder(args.directory or args.cache, spec, tile=args.tile, window_mib=args.window_mib, lookup=args.lookup)
     try:
         return _run(args, m, start)
     finally:
@@ -358,6 +382,7 @@ def _run(args, m, start):
         p95_gap_ms=metrics["p95_gap_ms"],
         backend=f"native-affine{spec.bits}",
         tile=m.tile,
+        lookup=m.lookup_stats,
         window=m.window.stats() if m.window else None,
         model=spec.name.removesuffix(f"-{spec.bits}bit"),
         text=m.tokenizer.decode(ids),

@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Run a sparse language model in your browser. Check every skipped channel against dense math and explore real Amazon Ergo measurements.">
 <title>PageMoE · Gradia Labs</title>
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css?v=6">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css?v=7">
 </head>
 <body>
 <header><a class="brand" href="./"><img src="mark.svg" alt="" width="36" height="36">PageMoE</a>
@@ -15,7 +15,7 @@
 <div class="intro"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Live CPU experiment</div>
 <h1>See what the model skips.</h1>
 <p>Write a story one token at a time. Watch five layers choose which weights to use. Run both calculations to check the result yourself.</p>
-<p><a href="#memory">See how much RAM five local models use →</a></p></div>
+<p><a href="#memory">See how much RAM five local models use →</a></p><p><a href="#lookup">Step through verified token guesses →</a></p></div>
 <div class="grid">
 <section class="paper">
 <div class="line"><h2>Start a story</h2><button class="plain" id="example">Try another ↻</button></div>
@@ -44,11 +44,59 @@
 <div class="detail"><h3>What just ran?</h3><p><a href="https://huggingface.co/AntonKorznikov/SparseTransformer">SparseTransformer</a> is a small model trained on TinyStories. Its architecture keeps up to eight positive channels per layer. This demo loads the model into memory and skips multiplications in the second feed-forward matrix. With checking enabled, it also runs the full matrix and compares every output. The percentage describes the sparse calculation alone.</p>
 <p><a href="#models">Compare five local CPU models →</a></p><p><a href="#direct">See the new Amazon Ergo CPU benchmark →</a></p></div>
 </div>
+<div id="lookup" hidden>
+<div class="intro">
+<div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Apple M4 Pro &nbsp; / &nbsp; Recorded CPU runs</div>
+<h1>One pass, several tokens.</h1>
+<p>When a phrase repeats, the model can check up to seven guesses at once. Step through an address extraction, then switch to a story to see what happens when there’s little to copy.</p>
+</div>
+<div id="lookup-models" role="group" aria-label="Model for prompt lookup"></div>
+<div class="grid">
+<section class="paper">
+<div class="line"><h2>Step through a reply</h2><select id="lookup-pair" aria-label="Task and round"></select></div>
+<p id="lookup-prompt"></p>
+<div class="line"><b>Generated text</b><small id="lookup-position"></small></div>
+<div id="lookup-output" class="snippet"></div>
+<div id="lookup-tokens" aria-hidden="true"></div>
+<small id="lookup-key">Green marks verified guesses. Gray marks ordinary predictions.</small>
+<div class="line" id="lookup-steps"><button id="lookup-start">Restart</button><input id="lookup-scan" type="range" min="0" max="1" aria-label="Decode pass after the first token"><button id="lookup-next">Next pass →</button></div>
+<small id="lookup-event" role="status"></small>
+</section>
+<section class="display">
+<div class="line"><h2>Full run</h2><b class="badge">8 MiB buffer</b></div>
+<div class="stats"><div><strong id="lookup-accepted"></strong><small>verified guesses</small></div><div><strong id="lookup-passes"></strong><small>decode passes</small></div></div>
+<div id="lookup-metrics"></div>
+<small id="lookup-match"></small>
+</section>
+</div>
+<section class="stream" id="answer-check">
+<div class="eyebrow">Separate check &nbsp; / &nbsp; Qwen3 0.6B &nbsp; / &nbsp; 6 tasks</div>
+<div class="line"><h2>Did it get the answer right?</h2><select id="check-task" aria-label="Exact answer task"></select></div>
+<p id="check-prompt"></p>
+<div id="check-results">
+<div><small>Expected</small><p id="expected-text"></p></div>
+<div><small>Generated in all three modes</small><p id="actual-text"></p></div>
+</div>
+<div class="timings" id="check-times"></div>
+<small id="check-summary"></small>
+<p>Each task ran once per mode. Timings include prompt processing and generation, with a 32-token limit. The mapped run uses the full weight file. Both other runs use the same 8 MiB buffer. All times exclude loading.</p>
+<p><a href="lookup-tasks.json">Inspect every task and output →</a></p>
+</section>
+<section class="detail">
+<h3>Where does the time go?</h3>
+<p>Both modes process the same prompt. After the first token, the standard path reads the weights again for every prediction. Lookup searches this request for a matching phrase. The CPU checks its continuation in one pass, keeps the matching tokens, and uses the model’s own prediction at the first disagreement.</p>
+<p>The table includes prompt processing and generation, excluding load. Decode passes start after the first token and include any stop prediction. Weight bytes include the embedding reads for rejected guesses. Physical disk traffic can differ. Matching token IDs measure agreement between modes, even when the answer is wrong or cut short.</p>
+<h3>Run the comparison yourself</h3>
+<pre id="lookup-command"></pre>
+<p>After <a href="https://github.com/rudycelekli/pagemoe#quick-start">installation</a>, the first command downloads the selected model if necessary. The second runs both modes locally.</p>
+<p><a href="lookup.json">Timing and token data</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/lookup.md">Methods and prior work ↗</a> &nbsp; / &nbsp; <a href="#memory">Memory study →</a></p>
+</section>
+</div>
 <div id="memory" hidden>
 <div class="intro">
 <div class="eyebrow">Gradia Labs &nbsp; / &nbsp; CPU benchmark &nbsp; / &nbsp; Apple M4 Pro</div>
 <h1>How much RAM can you save?</h1>
-<p>Compare two ways of running the same model. One maps the whole checkpoint. The other reads just enough rows to fill an 8 MiB buffer, then reuses it. See the memory savings and the cost in seconds.</p>
+<p>Compare two ways of running the same model. One maps the whole checkpoint. The other reads just enough rows to fill an 8 MiB buffer, then reuses it. See the memory savings and the cost in seconds.</p><p><a href="#lookup">Can the CPU skip repeated passes? →</a></p>
 </div>
 <div id="memory-models" role="group" aria-label="Model for memory comparison"></div>
 <div class="grid">
@@ -185,7 +233,7 @@
 <div id="perf" hidden>
 <div class="intro"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; CPU benchmark &nbsp; / &nbsp; Apple M4 Pro</div>
 <h1>How soon does it answer?</h1>
-<p>Replay the first twelve tokens at their recorded speed. The new engine reads a block of weights once for up to eight prompt positions. The original kernel handles one position at a time.</p><p><a href="#memory">Measure the cost of using less RAM →</a></p></div>
+<p>Replay the first twelve tokens at their recorded speed. The new engine reads a block of weights once for up to eight prompt positions. The original kernel handles one position at a time.</p><p><a href="#memory">Measure the cost of using less RAM →</a></p><p><a href="#lookup">Compare prompt lookup with ordinary decoding →</a></p></div>
 <div id="fast-models" role="group" aria-label="Select a CPU benchmark"></div>
 <div class="grid" id="race">
 <section class="paper">
@@ -238,4 +286,4 @@
 <p><a href="response.json">All token timings</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/README.md">Read the Gradia Labs research log ↗</a></p></div></details></div>
 </main>
 <footer><span>PageMoE by <a href="https://gradiahq.com">Gradia Labs ↗</a></span><a href="https://github.com/rudycelekli/pagemoe">Get the CPU runtime ↗</a></footer>
-<script src="lab.js?v=6" defer></script></body></html>
+<script src="lab.js?v=7" defer></script></body></html>

@@ -44,6 +44,8 @@ def batch(model, prompts, count, reuse=True):
             generated=tokens, text=model.tokenizer.decode(tokens),
             **timing(stamps, elapsed),
         )
+        if getattr(model, "lookup_stats", None):
+            rows[i]["lookup"] = model.lookup_stats
     return dict(
         elapsed_ms=1000 * (time.perf_counter() - t0), kv_bytes=kv.nbytes,
         prompt_tokens=sum(map(len, sequences)), reused=sum(r["reused"] for r in rows),
@@ -54,7 +56,7 @@ def batch(model, prompts, count, reuse=True):
 def verify(expected, actual):
     a, b = expected["responses"], actual["responses"]
     if len(a) != len(b) or any(x["generated"] != y["generated"] for x, y in zip(a, b)):
-        raise ValueError("prefix reuse changed generated tokens")
+        raise ValueError("batch changed generated tokens")
 
 
 def run(args):
@@ -71,7 +73,7 @@ def run(args):
     if args.cache:
         root = args.cache / args.model
         prepare(root, spec)
-    model = Decoder(root, spec, tile=args.tile, window_mib=args.window_mib)
+    model = Decoder(root, spec, tile=args.tile, window_mib=args.window_mib, lookup=args.lookup)
     try:
         return _run(args, model, prompts, start)
     finally:
@@ -91,6 +93,7 @@ def _run(args, model, prompts, start):
         result["window"] = model.window.stats()
     result.update(process_usage())
     if args.verify:
+        model.lookup = False
         model.tile = 0
         baseline = batch(model, prompts, args.tokens, reuse=False)
         verify(baseline, result)

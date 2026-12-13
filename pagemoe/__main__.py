@@ -166,6 +166,8 @@ def main():
         src.add_argument("--directory", type=Path, help="read verified files offline from this directory")
     qwen = commands.add_parser("qwen", help="native 4-bit Qwen3-0.6B CPU inference")
     for command in (ask, chat, qwen):
+        command.add_argument("--lookup", action="store_true",
+                             help="verify repeated text up to one tile at a time (single lane)")
         command.add_argument(
             "--window-mib", type=int, default=0,
             help="stream packed matrices through this many MiB (local files only, 0 maps all)",
@@ -196,6 +198,8 @@ def main():
     for cmd in (run, local):
         cmd.add_argument("--tokens", type=int, default=8)
     args = p.parse_args()
+    if getattr(args, "lookup", False) and (args.tile < 2 or getattr(args, "lanes", 1) != 1):
+        p.error("--lookup requires one lane and --tile 2 through 8")
     if getattr(args, "window_mib", 0) and (args.window_mib < 0 or args.fetch):
         p.error("use a positive --window-mib with --directory or --cache")
     try:

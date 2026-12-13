@@ -119,7 +119,12 @@ function chart(){
 async function page(){
   const ergo=location.hash==='#ergo',speed=location.hash==='#speed';
   const models=location.hash==='#models',direct=location.hash==='#direct';
-  const memory=location.hash==='#memory';
+  const memory=location.hash==='#memory',lookup=location.hash==='#lookup';
+  $('lookup').hidden=!lookup;
+  if(lookup&&!$('lookup-models').childElementCount&&!$('lookup').hasAttribute('aria-busy')){
+    $('lookup').setAttribute('aria-busy','true');
+    renderLookup().finally(()=>$('lookup').removeAttribute('aria-busy'));
+  }
   $('memory').hidden=!memory;
   if(memory&&!$('memory-models').childElementCount&&!$('memory').hasAttribute('aria-busy')){
     $('memory').setAttribute('aria-busy','true');
@@ -142,11 +147,11 @@ async function page(){
     if(!$('fast-models').childElementCount)renderReplay();
   }else $('nav-speed').removeAttribute('aria-current');
   for(const id of ['live','ergo']){
-    $(id).hidden=memory||direct||models||speed||(id==='ergo')!==ergo;
+    $(id).hidden=lookup||memory||direct||models||speed||(id==='ergo')!==ergo;
     if($(id).hidden)$('nav-'+id).removeAttribute('aria-current');
     else $('nav-'+id).setAttribute('aria-current','page');
   }
-  if(memory)$('nav-speed').setAttribute('aria-current','page');
+  if(memory||lookup)$('nav-speed').setAttribute('aria-current','page');
   if(direct)$('nav-ergo').setAttribute('aria-current','page');
   window.scrollTo(0,0);
   if(ergo&&!suite){
@@ -500,4 +505,104 @@ async function renderMemory(){
     }
     choose('deepseek');
   }catch{text('memory-models','Could not load the memory study. Please reload.');}
+}
+
+async function renderLookup(){
+  const names={smol:'SmolLM2 135M',qwen25:'Qwen2.5 0.5B',coder:'Qwen2.5 Coder',qwen3:'Qwen3 0.6B',deepseek:'DeepSeek R1 Distill 1.5B'};
+  const buttons=$('lookup-models'), select=$('lookup-pair'), slider=$('lookup-scan');
+  const next=$('lookup-next'), tokens=$('lookup-tokens');
+  const seconds=v=>(v/1000).toFixed(2)+' s';
+  try{
+    const data=await (await fetch('./lookup.json')).json();
+    let report;
+    function show(){
+      const pair=report.trials[select.selectedIndex], a=pair.greedy, b=pair.lookup;
+      const stats=b.stats, n=b.ids.length, base=n-1+Number(n<data.limit);
+      const accepted=new Set();
+      for(const s of stats.spans)for(let i=0;i<s.accepted;i++)accepted.add(s.at+i);
+      const steps=[{shown:1,event:'The first token comes from reading the prompt.'}];
+      for(let cursor=1;steps.length<=stats.passes;){
+        const span=stats.spans.find(s=>s.at===cursor);
+        const k=span?span.accepted:0;
+        cursor+=k+1;
+        const suffix=cursor>n?'Stop token.':span&&k<span.drafted?'The next guess was corrected.':'One model prediction.';
+        const event=(span?'Accepted '+k+' of '+span.drafted+' guesses. ':'')+suffix;
+        steps.push({shown:Math.min(n,cursor),event});
+      }
+      tokens.replaceChildren();
+      for(let i=0;i<n;i++){
+        const el=document.createElement('i');
+        if(accepted.has(i))el.className='accepted';
+        tokens.append(el);
+      }
+      function seek(i){
+        slider.value=i;
+        text('lookup-position','Pass '+i+' / '+stats.passes);
+        text('lookup-output',pair.prefixes[steps[i].shown-1]);
+        text('lookup-event',steps[i].event);
+        next.disabled=i>=stats.passes;
+        Array.from(tokens.children).forEach((el,j)=>el.classList.toggle('future',j>=steps[i].shown));
+      }
+      slider.max=stats.passes;
+      slider.oninput=()=>seek(Number(slider.value));
+      $('lookup-start').onclick=()=>seek(0);
+      next.onclick=()=>seek(Math.min(stats.passes,Number(slider.value)+1));
+      seek(stats.passes);
+      text('lookup-prompt',data.prompts[pair.task]);
+      text('lookup-accepted',stats.accepted+' / '+n);
+      text('lookup-passes',base+' → '+stats.passes);
+      const grid=$('lookup-metrics');
+      grid.replaceChildren();
+      function row(...items){
+        for(const s of items){
+          const el=document.createElement('span');el.textContent=s;grid.append(el);
+        }
+      }
+      row('','Standard','Lookup');
+      for(const [label,key,fmt] of [['First token','first_ms',seconds],['Total time','total_ms',seconds],
+          ['Tokens/s','decode_tps',v=>v==null?'—':v.toFixed(1)],['Weights','payload_bytes',v=>(v/1e9).toFixed(2)+' GB']]){
+        row(label,fmt(a[key]),fmt(b[key]));
+      }
+      const equal=JSON.stringify(a.ids)===JSON.stringify(b.ids);
+      text('lookup-match',(equal?n+' matching token IDs. ':'Output mismatch. ')+
+        (n===data.limit?'Output limit reached. ':'Model stopped. ')+stats.drafted+' guesses checked.');
+    }
+    function choose(key){
+      report=data.reports[key];
+      for(const button of buttons.children)button.setAttribute('aria-pressed',String(button.value===key));
+      const previous=select.selectedIndex;
+      select.replaceChildren();
+      for(const t of report.trials)select.add(new Option((t.task==='story'?'Story':'Address')+' · Round '+(t.round+1)));
+      select.selectedIndex=Math.max(0,previous);
+      text('lookup-command','pagemoe chat '+key+' --cache .cache --window-mib 8 --lookup --stats\n# Enter /quit, then run\npython -m research.lookup '+key);
+      show();
+    }
+    select.onchange=show;
+    for(const key of Object.keys(data.reports)){
+      const b=document.createElement('button');
+      b.textContent=names[key];b.value=key;b.onclick=()=>choose(key);buttons.append(b);
+    }
+    choose('qwen3');
+  }catch{text('lookup-models','Could not load the lookup study. Please reload.');}
+  try{
+    const check=await (await fetch('./lookup-tasks.json')).json();
+    const tasks=$('check-task'), times=$('check-times');
+    tasks.replaceChildren();
+    for(const r of check.rows)tasks.add(new Option(r.task[0].toUpperCase()+r.task.slice(1)));
+    function compare(){
+      const r=check.rows[tasks.selectedIndex];
+      text('check-prompt',r.prompt);
+      text('expected-text',r.expected);
+      text('actual-text',r.output||'Empty response');
+      times.replaceChildren();
+      for(const [name,value] of [['Exact answer',r.exact?'Yes':'No'],['Mapped',seconds(r.modes.mapped.total_ms)],
+        ['8 MiB',seconds(r.modes.window.total_ms)],['8 MiB + lookup',seconds(r.modes.lookup.total_ms)]]){
+        const d=document.createElement('div'),label=document.createElement('small'),v=document.createElement('strong');
+        label.textContent=name;v.textContent=value;d.append(label,v);times.append(d);
+      }
+      text('check-summary',r.modes.lookup.ids.length+' matching tokens · '+(r.stop==='eos'?'Model stopped':'Output limit reached')+
+        ' · '+check.rows.filter(t=>t.exact).length+' of '+check.rows.length+' exact answers after trimming outer spaces.');
+    }
+    tasks.onchange=compare;compare();
+  }catch{text('check-prompt','Could not load the answer check. Please reload.');}
 }

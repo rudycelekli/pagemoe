@@ -9,6 +9,7 @@
 | Try | What runs | Evidence |
 | --- | --- | --- |
 | [Browser lab](https://rudycelekli.github.io/pagemoe/) | TinyStories SparseTransformer in a CPU worker, 131 MB first download | [112/112 generated IDs matched PyTorch](results/story.json) |
+| [Verified prompt lookup](https://rudycelekli.github.io/pagemoe/#lookup) | Let one weight scan check several guesses for a single reply | [Qwen3 used 4 decode passes instead of 19 on one extraction task. Stories showed mixed results.](research/lookup.md) |
 | [Low-memory inference](https://rudycelekli.github.io/pagemoe/#memory) | Five dense CPU models, one reusable buffer for packed weights | [56–84% lower peak process RSS, slower decode, 228/228 paired token IDs matched](research/memory.md) |
 | [One document, three questions](https://rudycelekli.github.io/pagemoe/#models) | SmolLM2, Qwen2.5, Coder, Qwen3 and DeepSeek R1 Distill Qwen on CPU | [30/30 replies matched separate runs, 48/48 choices matched Transformers](research/batching.md) |
 | Native Qwen3-0.6B | Direct 4-bit inference in C and NumPy, 347 MB fetch, no GPU or daemon | [22/22 choices matched Transformers](results/qwen-reference.json) |
@@ -34,6 +35,16 @@ pagemoe chat smol --cache .cache
 ```
 
 Enter `/quit` to exit the interactive prompt. Choose `smol` for a 147 MB download or `qwen3` for a 347 MB general assistant. Run `pagemoe chat coder --cache .cache` for code. All five run in the native CLI. The web comparison shows recorded results. The live browser model is TinyStories.
+
+### Speed up repeated text in one reply
+
+```sh
+pagemoe ask qwen3 --cache .cache --window-mib 8 --lookup --verify --tokens 32 "Repeat exactly: An orange kite floated above the empty railway station."
+```
+
+`--lookup` proposes continuations from this request and uses the same model to verify up to seven token guesses at once. Try it on extraction, quotation and small edits. It can slow down original writing. It works with `chat`, `ask` or `qwen`, one lane and tile widths 2–8. Omit `--verify` to skip the separate baseline run. The model still checks each guess.
+
+On an M4 Pro, six short Qwen3 tasks took 9.27 seconds with an 8 MiB weight buffer, 7.27 seconds with lookup added and 7.14 seconds with whole-file mapping. All modes produced the same tokens. Three of six answers met the exact requirements. [Inspect each answer, including the three failures](https://rudycelekli.github.io/pagemoe/#lookup) · [Method and prior work](research/lookup.md)
 
 ### Trade speed for lower peak memory
 
