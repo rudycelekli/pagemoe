@@ -1,4 +1,4 @@
-// Single-token MXFP4 kernels. Accept only contiguous, aligned little-endian buffers.
+// CPU MXFP4 kernels. Accept only contiguous, aligned little-endian buffers.
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
 #include <stdint.h>
@@ -44,6 +44,52 @@ static void gather(const float *x, const uint8_t *p, const uint8_t *s, float *y,
     }
 }
 
+// Active channels share a compact table of exponent rows. Iterate in channel order
+// for each output, including when two independent requests touch the same group.
+static PyObject *grouped(PyObject *self, PyObject *args) {
+    Py_buffer x,p,s,ids;
+    Py_ssize_t width;
+    if (!PyArg_ParseTuple(args, "y*y*y*y*n", &x,&p,&s,&ids,&width)) return NULL;
+    PyObject *out=NULL;
+    Py_ssize_t n=ids.len/4;
+    if (width<=0 || width%2 || !aligned4(ids) || !aligned4(x) || !n || !x.len ||
+        n>PY_SSIZE_T_MAX/width || p.len!=n*width/2 || !s.len || s.len%width ||
+        (x.len/4)%n || x.len/n>PY_SSIZE_T_MAX/width || memchr(s.buf,255,s.len)) {
+        PyErr_SetString(PyExc_ValueError, "invalid grouped projection buffers");
+        goto done;
+    }
+    const uint32_t *order=ids.buf;
+    for (Py_ssize_t j=0; j<n; ++j) {
+        if (order[j] >= (size_t)(s.len/width)) {
+            PyErr_SetString(PyExc_ValueError, "invalid scale index");
+            goto done;
+        }
+    }
+    Py_ssize_t batch=x.len/4/n;
+    out=PyBytes_FromStringAndSize(NULL,batch*width*4);
+    if (!out) goto done;
+    float *y=(float*)PyBytes_AS_STRING(out);
+    memset(y,0,batch*width*4);
+    float powers[256];
+    for (int i=0; i<256; ++i) powers[i]=ldexpf(1.0f,i-127);
+    const float *input=x.buf;
+    const uint8_t *codes=p.buf, *scales=s.buf;
+    Py_BEGIN_ALLOW_THREADS
+    for (Py_ssize_t j=0; j<n; ++j) {
+        const uint8_t *scale=scales+order[j]*width;
+        for (Py_ssize_t r=0; r<batch; ++r) {
+            const float *value=input+r*n+j;
+            if (*value != 0) gather(value,codes,scale,y+r*width,1,width,powers);
+        }
+        codes+=width/2;
+    }
+    Py_END_ALLOW_THREADS
+done:
+    PyBuffer_Release(&x); PyBuffer_Release(&p);
+    PyBuffer_Release(&s); PyBuffer_Release(&ids);
+    return out;
+}
+
 static PyObject *project(PyObject *self, PyObject *args) {
     Py_buffer x,p,s;
     Py_ssize_t width; int sparse;
@@ -76,7 +122,23 @@ done:
     PyBuffer_Release(&s);
     return out;
 }
-// MLX groupwise affine uint4, 64 weights per BF16 scale and bias.
+// MLX affine groups, 64 codes per scale and bias. Avoid an expanded copy.
+static float half_value(const uint8_t *p) {
+    uint16_t bits = p[0] | ((uint16_t)p[1] << 8);
+#if defined(__FLT16_MANT_DIG__) && __FLT16_MANT_DIG__ == 11
+    _Float16 h;
+    memcpy(&h, &bits, sizeof(h));
+    return (float)h;
+#else
+    unsigned e=(bits>>10)&31, m=bits&1023;
+    if (!e) return (bits&32768 ? -1.0f : 1.0f)*m*0x1p-24f;
+    uint32_t u=((uint32_t)(bits&32768)<<16) | ((e==31 ? 255 : e+112)<<23) | (m<<13);
+    float v;
+    memcpy(&v, &u, sizeof(v));
+    return v;
+#endif
+}
+
 static float bf16(const uint8_t *p) {
     uint32_t u = ((uint32_t)p[0] << 16) | ((uint32_t)p[1] << 24);
     float v;
@@ -89,6 +151,7 @@ typedef struct {
     const uint8_t *packed, *scales, *biases;
     float *output;
     size_t n, rows, parts;
+    int bits, fp16;
 } AffineTask;
 
 // Independent output rows. Every partition retains the same FP32 sum order.
@@ -96,16 +159,24 @@ static void affine_rows(void *context, size_t index) {
     AffineTask *task=context;
     const size_t n=task->n, block=task->rows/task->parts;
     const size_t lo=index*block, hi=index+1==task->parts?task->rows:lo+block;
-    const uint8_t *q=task->packed+lo*(n/2), *sc=task->scales+lo*(n/32), *bs=task->biases+lo*(n/32);
+    const uint8_t *q=task->packed+lo*(task->bits==8?n:n/2), *sc=task->scales+lo*(n/32), *bs=task->biases+lo*(n/32);
     const float *input=task->input;
     float *y=task->output;
     for (size_t i=lo;i<hi;i++) {
         float sum=0;
         for (size_t j=0;j<n;j+=64) {
-            float scale=bf16(sc), bias=bf16(bs);
+            float scale=task->fp16?half_value(sc):bf16(sc);
+            float bias=task->fp16?half_value(bs):bf16(bs);
             sc+=2; bs+=2;
             float a=0,b0=0,c=0,d=0;
-            for (int k=0;k<64;k+=4) {
+            if (task->bits==8) {
+                for (int k=0;k<64;k+=4) {
+                    a += input[j+k]*(bias+scale*(*q++));
+                    b0+= input[j+k+1]*(bias+scale*(*q++));
+                    c += input[j+k+2]*(bias+scale*(*q++));
+                    d += input[j+k+3]*(bias+scale*(*q++));
+                }
+            } else for (int k=0;k<64;k+=4) {
                 uint8_t u=*q++,v=*q++;
                 a += input[j+k]*(bias+scale*(u&15));
                 b0+= input[j+k+1]*(bias+scale*(u>>4));
@@ -120,18 +191,20 @@ static void affine_rows(void *context, size_t index) {
 
 static PyObject *affine(PyObject *self, PyObject *args) {
     Py_buffer x, p, s, b;
-    int parallel=0;
-    if (!PyArg_ParseTuple(args, "y*y*y*y*|p", &x,&p,&s,&b,&parallel)) return NULL;
+    int parallel=0, bits=4, fp16=0;
+    if (!PyArg_ParseTuple(args, "y*y*y*y*|pip", &x,&p,&s,&b,&parallel,&bits,&fp16)) return NULL;
     PyObject *out=NULL;
     Py_ssize_t n=x.len/4;
-    if (!aligned4(x) || !n || n%64 || p.len%(n/2) || s.len!=p.len/16 || s.len!=b.len) {
+    Py_ssize_t stride = bits==8 ? n : n/2;
+    if ((bits!=4 && bits!=8) || !aligned4(x) || !n || n%64 || !p.len || p.len%stride ||
+        s.len!=p.len/(bits==8?32:16) || s.len!=b.len) {
         PyErr_SetString(PyExc_ValueError, "invalid affine buffers");
         goto done;
     }
-    Py_ssize_t rows=p.len/(n/2);
+    Py_ssize_t rows=p.len/stride;
     out=PyBytes_FromStringAndSize(NULL,rows*4);
     if (!out) goto done;
-    AffineTask task={x.buf,p.buf,s.buf,b.buf,(float*)PyBytes_AS_STRING(out),n,rows,1};
+    AffineTask task={x.buf,p.buf,s.buf,b.buf,(float*)PyBytes_AS_STRING(out),n,rows,1,bits,fp16};
     Py_BEGIN_ALLOW_THREADS
 #ifdef __APPLE__
     if (parallel && rows >= 512) {
@@ -149,6 +222,12 @@ done:
     return out;
 }
 #include "ans.h"
-static PyMethodDef methods[]={{"codec",codec,METH_VARARGS,"Encode or decode a scale row."},{"affine",affine,METH_VARARGS,"Packed Qwen3 matrix-vector product."},{"project",project,METH_VARARGS,"Packed matrix-vector product."},{NULL}};
+static PyMethodDef methods[]={
+    {"grouped",grouped,METH_VARARGS,"Gather from compact scale rows."},
+    {"codec",codec,METH_VARARGS,"Encode or decode a scale row."},
+    {"affine",affine,METH_VARARGS,"Packed affine matrix-vector product."},
+    {"project",project,METH_VARARGS,"Packed matrix-vector product."},
+    {NULL}
+};
 static struct PyModuleDef module={PyModuleDef_HEAD_INIT,"_cpu",NULL,-1,methods};
 PyMODINIT_FUNC PyInit__cpu(void) {return PyModule_Create(&module);}

@@ -57,3 +57,7 @@ Replay works offline. Study B reads the published frozen table from results/scal
 Our contribution is the executable design for Amazon's packed experts, joint channel and exponent access traces, and a falsifiable comparison of calibration across expert depth. We have not established first invention or a frontier-model speed record.
 
 **Open experiment.** Can a policy fitted on earlier traces choose among compressed scale caching, raw reads and contiguous gathers? Compare against LRU, zlib and a device-calibrated threshold. Freeze unrelated prompts and machines before selection. Report cold starts, read amplification, median and p95 response latency, peak RSS and token parity. Keep prompts and routing logs private unless contributors explicitly choose to share them.
+
+## How much work can independent questions share?
+
+[Five dense decoders, batched Ergo and a compact exponent table](batching.md) · [Explore the recorded answers](https://rudycelekli.github.io/pagemoe/#models)

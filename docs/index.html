@@ -4,11 +4,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Run a sparse language model in your browser. Check every skipped channel against dense math and explore real Amazon Ergo measurements.">
 <title>PageMoE · Gradia Labs</title>
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css?v=3">
 </head>
 <body>
 <header><a class="brand" href="./"><img src="mark.svg" alt="" width="36" height="36">PageMoE</a>
-<nav><a href="#live" id="nav-live">Live model</a><a id="nav-ergo" href="#ergo">Amazon Ergo</a><a id="nav-speed" href="#speed">Performance</a></nav>
+<nav><a href="#live" id="nav-live">Live model</a><a href="#models" id="nav-models">Models</a><a id="nav-ergo" href="#ergo">Amazon Ergo</a><a id="nav-speed" href="#speed">Performance</a></nav>
 <a class="repo" href="https://github.com/rudycelekli/pagemoe">GitHub ↗</a></header>
 <main>
 <div id="live">
@@ -41,7 +41,38 @@
 <div><small>p95 token gap</small><strong id="gap">—</strong></div></div>
 <small id="measure-note">Run locally for browser timings. First token includes prompt processing, excluding model load.</small>
 <div class="detail"><h3>What just ran?</h3><p><a href="https://huggingface.co/AntonKorznikov/SparseTransformer">SparseTransformer</a> is a small model trained on TinyStories. Its architecture keeps up to eight positive channels per layer. This demo loads the model into memory and skips multiplications in the second feed-forward matrix. With checking enabled, it also runs the full matrix and compares every output. The percentage describes the sparse calculation alone.</p>
-<p>Curious about trillion-parameter models? <a href="#ergo">Explore the separate Amazon Ergo experiment →</a></p></div>
+<p><a href="#models">Compare five local CPU models →</a></p><p>Curious about trillion-parameter models? <a href="#ergo">Explore the separate Amazon Ergo experiment →</a></p></div>
+</div>
+<div id="models" hidden>
+<div class="intro"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Recorded on Apple M4 Pro</div>
+<h1>Read once. Ask three times.</h1>
+<p>Five small models read the same note. Compare the time each took with and without prefix reuse, then see exactly what it answered.</p></div>
+<div id="choices" aria-label="Select a model" role="group"></div>
+<div class="grid">
+<section class="paper">
+<div class="line"><h2>Three questions</h2><b id="correct"></b></div>
+<p class="quote" id="document"></p>
+<div id="answers"></div>
+<small>Eight tokens per reply at most. Exact matches require the one-word answer, ignoring case and outer spaces. Longer replies can contain the right fact.</small>
+</section>
+<section class="display" aria-live="polite">
+<div class="line"><h2>Batch time</h2><b class="badge">Recorded</b></div>
+<div class="stats"><div><strong id="ratio">—</strong><small>speedup</small></div><div><strong id="omitted">—</strong><small>prompt steps reused</small></div></div>
+<div id="comparisons"></div>
+<div class="line cap"><span id="matching"></span><span id="refcheck"></span></div>
+<small>Mean of two batches per mode, excluding download and load. Speedup applies to the entire batch. Each answer still generates one token at a time.</small>
+</section></div>
+<div class="timings">
+<div><small>Verified download</small><strong id="file-size"></strong></div>
+<div><small>Peak process RSS</small><strong id="peak"></strong></div>
+<div><small>One KV buffer</small><strong id="allocation"></strong></div>
+<div><small>Shared batch time</small><strong id="batch-time"></strong></div></div>
+<div class="detail"><h3 id="selected"></h3>
+<p>PageMoE sorts tokenized prompts, keeps their matching beginning in one attention buffer and restores the original question order. Your document stays on your machine.</p>
+<p>After <a href="https://github.com/rudycelekli/pagemoe#quick-start">installation</a>, run this in a terminal. The first run saves weights locally. Put your own short note in note.txt.</p>
+<pre id="command"></pre>
+<p><a id="checkpoint">Model files ↗</a> &nbsp; / &nbsp; <a href="models.json">Raw results</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/batching.md">Methods &amp; limits ↗</a></p>
+<small>Transformers checks use two other prompts per model. These short tests measure implementation agreement. They cannot establish general model quality. DeepSeek is the Qwen-based R1 distillation.</small></div>
 </div>
 <div id="ergo" hidden>
 <div class="intro"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Measured on Apple M4 Pro</div><h1>Inside eight Ergo experts.</h1>
@@ -89,4 +120,4 @@
 <p><a href="response.json">All token timings</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/README.md">Read the Gradia Labs research log ↗</a></p></div></div>
 </main>
 <footer><span>PageMoE by <a href="https://gradiahq.com">Gradia Labs ↗</a></span><a href="https://github.com/rudycelekli/pagemoe">Get the CPU runtime ↗</a></footer>
-<script src="lab.js" defer></script></body></html>
+<script src="lab.js?v=3" defer></script></body></html>

@@ -11,3 +11,19 @@ pre{font:15px/1.4 var(--mono);white-space:pre-wrap}select,label{font-size:13px}s
 @media(max-width:400px){.settings,.line{flex-wrap:wrap;gap:5px}.stats{gap:16px}.grid>section{padding:15px}.key{gap:12px}.key span:last-child{margin-left:0}}
 .timings{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:26px 0 10px;padding:17px 0;border-block:1px solid var(--line)}.timings strong{font-size:clamp(20px,2.3vw,32px);letter-spacing:-.045em}.trial{display:grid;grid-template-columns:55px 1fr 90px;gap:10px;font:12px var(--mono);align-items:center;margin:10px 0}.trial div div{height:6px;background:#64847a}.trial div div+div{background:var(--mint);margin-top:2px}#trial-bars{margin:18px 0 24px}#first-plot,#rate-plot{margin-top:12px}#perf pre{min-height:0;overflow-wrap:anywhere}#perf .display .stats strong{font-size:clamp(30px,4vw,52px)}
 @media(max-width:740px){.timings{grid-template-columns:1fr 1fr}nav{justify-content:space-between;gap:4px}nav a{font-size:13px}.trial{font-size:11px;gap:6px;grid-template-columns:50px 1fr 78px}}
+#choices{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+#choices button{padding:10px 15px;border:1px solid var(--line);border-radius:8px;font-size:14px;color:var(--ink)}
+#choices button[aria-pressed=true]{background:var(--ink);color:var(--mint)}
+#models .quote{font:18px/1.45 Georgia,serif;margin:17px 0;padding-left:14px;border-left:3px solid var(--line);white-space:pre-line}
+#answers>div{border-top:1px solid var(--line);padding:9px 0;font-size:14px}
+#answers b{display:block;color:var(--green);font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+#answers,#comparisons{margin-bottom:18px}
+#comparisons .line{font:12px var(--mono)}
+#comparisons .track{background:#203f39;height:14px;margin:6px 0 10px}
+#comparisons .track div{background:#81998f}
+#comparisons .shared div{background:var(--mint)}
+#comparisons .shared{margin-bottom:18px}
+#models .cap{border-top:1px solid #456259;padding:13px 0;flex-wrap:wrap}
+#command,#selected{overflow-wrap:anywhere}
+@media(max-width:440px){nav a{font-size:12px}#choices button{padding:7px 9px;font-size:13px}#models .stats strong{font-size:32px}}
+@media(max-width:355px){nav{flex-wrap:wrap}nav a{font-size:11px}}

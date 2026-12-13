@@ -1,0 +1,365 @@
+{
+  "source": "docs/suite.json masks, simulated weights and unit activations",
+  "seed": 37,
+  "totals": {
+    "calls": 40,
+    "channels": 4584,
+    "groups": 2692,
+    "independent_bytes": 43229184,
+    "shared_bytes": 40828928,
+    "expanded_scale_bytes": 37552128,
+    "compact_scale_bytes": 22071200
+  },
+  "experts": [
+    {
+      "expert": 3,
+      "calls": 1,
+      "channels": 164,
+      "groups": 102,
+      "independent_bytes": 1507328,
+      "shared_bytes": 1507328,
+      "expanded_scale_bytes": 1343488,
+      "compact_scale_bytes": 836240
+    },
+    {
+      "expert": 15,
+      "calls": 1,
+      "channels": 66,
+      "groups": 56,
+      "independent_bytes": 729088,
+      "shared_bytes": 729088,
+      "expanded_scale_bytes": 540672,
+      "compact_scale_bytes": 459016
+    },
+    {
+      "expert": 40,
+      "calls": 2,
+      "channels": 161,
+      "groups": 93,
+      "independent_bytes": 1961984,
+      "shared_bytes": 1421312,
+      "expanded_scale_bytes": 1318912,
+      "compact_scale_bytes": 762500
+    },
+    {
+      "expert": 51,
+      "calls": 1,
+      "channels": 131,
+      "groups": 87,
+      "independent_bytes": 1249280,
+      "shared_bytes": 1249280,
+      "expanded_scale_bytes": 1073152,
+      "compact_scale_bytes": 713228
+    },
+    {
+      "expert": 59,
+      "calls": 1,
+      "channels": 184,
+      "groups": 103,
+      "independent_bytes": 1597440,
+      "shared_bytes": 1597440,
+      "expanded_scale_bytes": 1507328,
+      "compact_scale_bytes": 844512
+    },
+    {
+      "expert": 63,
+      "calls": 1,
+      "channels": 117,
+      "groups": 81,
+      "independent_bytes": 1142784,
+      "shared_bytes": 1142784,
+      "expanded_scale_bytes": 958464,
+      "compact_scale_bytes": 664020
+    },
+    {
+      "expert": 77,
+      "calls": 1,
+      "channels": 171,
+      "groups": 95,
+      "independent_bytes": 1478656,
+      "shared_bytes": 1478656,
+      "expanded_scale_bytes": 1400832,
+      "compact_scale_bytes": 778924
+    },
+    {
+      "expert": 91,
+      "calls": 1,
+      "channels": 71,
+      "groups": 55,
+      "independent_bytes": 741376,
+      "shared_bytes": 741376,
+      "expanded_scale_bytes": 581632,
+      "compact_scale_bytes": 450844
+    },
+    {
+      "expert": 92,
+      "calls": 1,
+      "channels": 81,
+      "groups": 63,
+      "independent_bytes": 847872,
+      "shared_bytes": 847872,
+      "expanded_scale_bytes": 663552,
+      "compact_scale_bytes": 516420
+    },
+    {
+      "expert": 95,
+      "calls": 1,
+      "channels": 67,
+      "groups": 51,
+      "independent_bytes": 692224,
+      "shared_bytes": 692224,
+      "expanded_scale_bytes": 548864,
+      "compact_scale_bytes": 418060
+    },
+    {
+      "expert": 97,
+      "calls": 2,
+      "channels": 147,
+      "groups": 90,
+      "independent_bytes": 1769472,
+      "shared_bytes": 1339392,
+      "expanded_scale_bytes": 1204224,
+      "compact_scale_bytes": 737868
+    },
+    {
+      "expert": 102,
+      "calls": 1,
+      "channels": 104,
+      "groups": 65,
+      "independent_bytes": 958464,
+      "shared_bytes": 958464,
+      "expanded_scale_bytes": 851968,
+      "compact_scale_bytes": 532896
+    },
+    {
+      "expert": 103,
+      "calls": 1,
+      "channels": 72,
+      "groups": 56,
+      "independent_bytes": 753664,
+      "shared_bytes": 753664,
+      "expanded_scale_bytes": 589824,
+      "compact_scale_bytes": 459040
+    },
+    {
+      "expert": 117,
+      "calls": 1,
+      "channels": 406,
+      "groups": 122,
+      "independent_bytes": 2662400,
+      "shared_bytes": 2662400,
+      "expanded_scale_bytes": 3325952,
+      "compact_scale_bytes": 1001048
+    },
+    {
+      "expert": 120,
+      "calls": 1,
+      "channels": 78,
+      "groups": 59,
+      "independent_bytes": 802816,
+      "shared_bytes": 802816,
+      "expanded_scale_bytes": 638976,
+      "compact_scale_bytes": 483640
+    },
+    {
+      "expert": 126,
+      "calls": 1,
+      "channels": 347,
+      "groups": 121,
+      "independent_bytes": 2412544,
+      "shared_bytes": 2412544,
+      "expanded_scale_bytes": 2842624,
+      "compact_scale_bytes": 992620
+    },
+    {
+      "expert": 130,
+      "calls": 1,
+      "channels": 61,
+      "groups": 48,
+      "independent_bytes": 643072,
+      "shared_bytes": 643072,
+      "expanded_scale_bytes": 499712,
+      "compact_scale_bytes": 393460
+    },
+    {
+      "expert": 136,
+      "calls": 1,
+      "channels": 111,
+      "groups": 73,
+      "independent_bytes": 1052672,
+      "shared_bytes": 1052672,
+      "expanded_scale_bytes": 909312,
+      "compact_scale_bytes": 598460
+    },
+    {
+      "expert": 146,
+      "calls": 1,
+      "channels": 194,
+      "groups": 97,
+      "independent_bytes": 1589248,
+      "shared_bytes": 1589248,
+      "expanded_scale_bytes": 1589248,
+      "compact_scale_bytes": 795400
+    },
+    {
+      "expert": 148,
+      "calls": 1,
+      "channels": 141,
+      "groups": 81,
+      "independent_bytes": 1241088,
+      "shared_bytes": 1241088,
+      "expanded_scale_bytes": 1155072,
+      "compact_scale_bytes": 664116
+    },
+    {
+      "expert": 162,
+      "calls": 2,
+      "channels": 144,
+      "groups": 89,
+      "independent_bytes": 1789952,
+      "shared_bytes": 1318912,
+      "expanded_scale_bytes": 1179648,
+      "compact_scale_bytes": 729664
+    },
+    {
+      "expert": 166,
+      "calls": 1,
+      "channels": 117,
+      "groups": 77,
+      "independent_bytes": 1110016,
+      "shared_bytes": 1110016,
+      "expanded_scale_bytes": 958464,
+      "compact_scale_bytes": 631252
+    },
+    {
+      "expert": 167,
+      "calls": 1,
+      "channels": 68,
+      "groups": 52,
+      "independent_bytes": 704512,
+      "shared_bytes": 704512,
+      "expanded_scale_bytes": 557056,
+      "compact_scale_bytes": 426256
+    },
+    {
+      "expert": 177,
+      "calls": 1,
+      "channels": 102,
+      "groups": 66,
+      "independent_bytes": 958464,
+      "shared_bytes": 958464,
+      "expanded_scale_bytes": 835584,
+      "compact_scale_bytes": 541080
+    },
+    {
+      "expert": 183,
+      "calls": 1,
+      "channels": 102,
+      "groups": 67,
+      "independent_bytes": 966656,
+      "shared_bytes": 966656,
+      "expanded_scale_bytes": 835584,
+      "compact_scale_bytes": 549272
+    },
+    {
+      "expert": 188,
+      "calls": 1,
+      "channels": 76,
+      "groups": 59,
+      "independent_bytes": 794624,
+      "shared_bytes": 794624,
+      "expanded_scale_bytes": 622592,
+      "compact_scale_bytes": 483632
+    },
+    {
+      "expert": 189,
+      "calls": 1,
+      "channels": 77,
+      "groups": 54,
+      "independent_bytes": 757760,
+      "shared_bytes": 757760,
+      "expanded_scale_bytes": 630784,
+      "compact_scale_bytes": 442676
+    },
+    {
+      "expert": 194,
+      "calls": 1,
+      "channels": 131,
+      "groups": 80,
+      "independent_bytes": 1191936,
+      "shared_bytes": 1191936,
+      "expanded_scale_bytes": 1073152,
+      "compact_scale_bytes": 655884
+    },
+    {
+      "expert": 201,
+      "calls": 2,
+      "channels": 115,
+      "groups": 78,
+      "independent_bytes": 1466368,
+      "shared_bytes": 1110016,
+      "expanded_scale_bytes": 942080,
+      "compact_scale_bytes": 639436
+    },
+    {
+      "expert": 223,
+      "calls": 1,
+      "channels": 199,
+      "groups": 99,
+      "independent_bytes": 1626112,
+      "shared_bytes": 1626112,
+      "expanded_scale_bytes": 1630208,
+      "compact_scale_bytes": 811804
+    },
+    {
+      "expert": 233,
+      "calls": 2,
+      "channels": 186,
+      "groups": 94,
+      "independent_bytes": 2134016,
+      "shared_bytes": 1531904,
+      "expanded_scale_bytes": 1523712,
+      "compact_scale_bytes": 770792
+    },
+    {
+      "expert": 238,
+      "calls": 1,
+      "channels": 63,
+      "groups": 47,
+      "independent_bytes": 643072,
+      "shared_bytes": 643072,
+      "expanded_scale_bytes": 516096,
+      "compact_scale_bytes": 385276
+    },
+    {
+      "expert": 239,
+      "calls": 1,
+      "channels": 97,
+      "groups": 72,
+      "independent_bytes": 987136,
+      "shared_bytes": 987136,
+      "expanded_scale_bytes": 794624,
+      "compact_scale_bytes": 590212
+    },
+    {
+      "expert": 246,
+      "calls": 1,
+      "channels": 127,
+      "groups": 86,
+      "independent_bytes": 1224704,
+      "shared_bytes": 1224704,
+      "expanded_scale_bytes": 1040384,
+      "compact_scale_bytes": 705020
+    },
+    {
+      "expert": 253,
+      "calls": 1,
+      "channels": 106,
+      "groups": 74,
+      "independent_bytes": 1040384,
+      "shared_bytes": 1040384,
+      "expanded_scale_bytes": 868352,
+      "compact_scale_bytes": 606632
+    }
+  ]
+}

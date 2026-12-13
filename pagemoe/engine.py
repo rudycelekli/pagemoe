@@ -1,4 +1,4 @@
-"""Single-sequence, incremental Ergo CPU inference with an optional MXFP4 page cache."""
+"""Incremental and batched Ergo CPU inference with an optional MXFP4 page cache."""
 
 import numpy as np
 
@@ -85,12 +85,25 @@ class Ergo:
 
     def forward(self, ids):
         """Consume a chunk and return last-position logits. Call reset between sequences."""
+        logits, states = self._forward([ids], [(self.position, self.past)])
+        self.position, self.past = states[0]
+        return logits[0]
+
+    def _forward(self, chunks, states):
+        """Read weights once per layer and expert. Split only the attention paths."""
         c = self.c
-        if not len(ids) or self.position + len(ids) > c["max_position_embeddings"]:
-            raise ValueError("empty input or context limit exceeded")
+        if not chunks or len(chunks) != len(states):
+            raise ValueError("one state per sequence required")
+        spans = []
+        end = 0
+        for ids, (pos, _) in zip(chunks, states):
+            if not len(ids) or pos + len(ids) > c["max_position_embeddings"]:
+                raise ValueError("empty input or context limit exceeded")
+            spans.append(slice(end, end + len(ids)))
+            end += len(ids)
         get = self.weights.get
-        x = np.stack([get("tok_embeddings.weight", int(i)) for i in ids])
-        next_cache = {}
+        x = np.stack([get("tok_embeddings.weight", int(t)) for ids in chunks for t in ids])
+        caches = [{} for _ in chunks]
         for i in range(c["num_hidden_layers"]):
 
             def layer(name):
@@ -105,18 +118,17 @@ class Ergo:
             theta = c.get("rope_theta") or c["rope_parameters"]["sliding_attention"]["rope_theta"]
             h = norm(x, layer("attention_norm.weight"), self.eps)
             qkv = self.project(h, f"layers.{i}.attention.wqkv.weight")
-            a, next_cache[i] = attend(
-                qkv,
-                layer("attention.q_norm.weight"),
-                layer("attention.k_norm.weight"),
-                c["num_attention_heads"],
-                c["num_key_value_heads"],
-                self.eps,
-                window,
-                theta,
-                self.past.get(i),
-                self.position,
-            )
+            q_scale = layer("attention.q_norm.weight")
+            k_scale = layer("attention.k_norm.weight")
+            attention = []
+            for span, (pos, past), cache in zip(spans, states, caches):
+                output, cache[i] = attend(
+                    qkv[span], q_scale, k_scale,
+                    c["num_attention_heads"], c["num_key_value_heads"],
+                    self.eps, window, theta, past.get(i), pos,
+                )
+                attention.append(output)
+            a = np.concatenate(attention) if len(attention) > 1 else attention[0]
             branch = self.project(a, f"layers.{i}.attention.wo.weight")
             x = residual(
                 x,
@@ -136,14 +148,37 @@ class Ergo:
                 norm(branch, layer("post_ffn_norm.weight"), self.eps),
                 layer("post_ffn_residual.scale"),
             )
-        last = norm(x[-1:], get("norm.weight"), self.eps)
+        last = norm(x[[s.stop - 1 for s in spans]], get("norm.weight"), self.eps)
         # A full Ergo output matrix alone has 2^31 entries.
-        logits = self.project(last, "output.weight")[0]
+        logits = self.project(last, "output.weight")
         if not np.isfinite(logits).all():
             raise ArithmeticError("nonfinite logits")
-        self.position += len(ids)
-        self.past = next_cache
-        return logits
+        return logits, [(p + len(ids), cache) for (p, _), ids, cache in zip(states, chunks, caches)]
+
+    def generate_many(self, prompts, tokens):
+        """Decode independent requests together. Remove finished rows after each step."""
+        chunks = [list(ids) for ids in prompts]
+        if not chunks or tokens < 1:
+            raise ValueError("provide prompts and a positive token count")
+        if any(not ids or len(ids) + tokens - 1 > self.c["max_position_embeddings"]
+               or any(t < 0 or t >= self.c["vocab_size"] for t in ids) for ids in chunks):
+            raise ValueError("invalid prompt, token ID or context limit")
+        outputs = [[] for _ in chunks]
+        active = list(range(len(chunks)))
+        states = [(0, {}) for _ in chunks]
+        for _ in range(tokens):
+            logits, updated = self._forward(chunks, states)
+            live, chunks, states = [], [], []
+            for i, token, state in zip(active, logits.argmax(-1).tolist(), updated):
+                outputs[i].append(token)
+                if token != self.c["eos_token_id"]:
+                    live.append(i)
+                    chunks.append([token])
+                    states.append(state)
+            if not live:
+                break
+            active = live
+        return outputs
 
     def generate(self, ids, tokens):
         self.reset()

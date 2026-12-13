@@ -145,15 +145,14 @@ class ResearchTests(unittest.TestCase):
         import hashlib
 
         from pagemoe import qwen
+        from types import SimpleNamespace
 
-        with (
-            tempfile.TemporaryDirectory() as d,
-            patch.object(qwen, "FILES", {"bin": (3, hashlib.sha256(b"abc").hexdigest())}),
-        ):
+        spec = SimpleNamespace(base="https://example.org/", files={"bin": (3, hashlib.sha256(b"abc").hexdigest())})
+        with tempfile.TemporaryDirectory() as d:
             with patch("urllib.request.urlopen") as req:
                 req.return_value.__enter__.return_value.read.return_value = b"abc"
-                qwen.prepare(Path(d))
-                qwen.prepare(Path(d))
+                qwen.prepare(Path(d), spec)
+                qwen.prepare(Path(d), spec)
                 req.assert_called_once()
-                with qwen.checked("bin", d) as data:
+                with qwen.checked("bin", d, spec) as data:
                     self.assertEqual(bytes(data), b"abc")

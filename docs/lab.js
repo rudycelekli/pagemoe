@@ -118,13 +118,19 @@ function chart(){
 }
 async function page(){
   const ergo=location.hash==='#ergo',speed=location.hash==='#speed';
+  const models=location.hash==='#models';
+  $('models').hidden=!models;
+  if(models){
+    $('nav-models').setAttribute('aria-current','page');
+    if(!$('choices').childElementCount)renderModels();
+  }else $('nav-models').removeAttribute('aria-current');
   $('perf').hidden=!speed;
   if(speed){
     $('nav-speed').setAttribute('aria-current','page');
     if(!$('first-plot').childElementCount)renderSpeed();
   }else $('nav-speed').removeAttribute('aria-current');
   for(const id of ['live','ergo']){
-    $(id).hidden=speed||(id==='ergo')!==ergo;
+    $(id).hidden=models||speed||(id==='ergo')!==ergo;
     if($(id).hidden)$('nav-'+id).removeAttribute('aria-current');
     else $('nav-'+id).setAttribute('aria-current','page');
   }
@@ -140,6 +146,7 @@ async function page(){
 }
 $('case').onchange=chart;$('both').onchange=chart;
 window.addEventListener('hashchange',page);page();
+window.addEventListener('load',()=>window.scrollTo(0,0),{once:true});
 
 async function renderSpeed(){
   try{
@@ -179,4 +186,65 @@ async function renderSpeed(){
     text('s-gap',Math.round(a.p95_gap_ms)+' ms');text('p-gap',Math.round(b.p95_gap_ms)+' ms');
     text('load-time',result.load_seconds.toFixed(1)+' s');text('rss',Math.round(result.peak_rss_bytes/1048576)+' MiB');
   }catch{text('first-plot','Could not load the results. Please reload.');}
+}
+
+async function renderModels(){
+  const names={smol:'SmolLM2 135M',qwen25:'Qwen2.5 0.5B',coder:'Qwen2.5 Coder',qwen3:'Qwen3 0.6B',deepseek:'DeepSeek R1 Distill'};
+  const seconds=ms=>(ms/1000).toFixed(2)+' s';
+  function choose(m){
+    for(const b of $('choices').children)b.setAttribute('aria-pressed',String(b.value===m.key));
+    text('selected',m.model);
+    $('checkpoint').href='https://huggingface.co/mlx-community/'+m.model+'/tree/'+m.revision;
+    text('document',m.document);
+    const sample=m.trials[0].shared;
+    let correct=0,matched=0;
+    $('answers').replaceChildren();
+    sample.responses.forEach((r,i)=>{
+      const row=document.createElement('div'),answer=document.createElement('b');
+      row.textContent=m.questions[i];
+      const exact=r.text.trim().toLowerCase()===m.expected[i].toLowerCase();
+      if(exact)correct++;
+      answer.textContent=(exact?'✓ ':'')+(r.text||'(empty)');
+      row.append(answer);$('answers').append(row);
+    });
+    text('correct',correct+'/3 exact');
+    const max=Math.max(...m.trials.flatMap(t=>[t.independent.elapsed_ms,t.shared.elapsed_ms]));
+    let base=0,shared=0;
+    $('comparisons').replaceChildren();
+    m.trials.forEach((t,i)=>{
+      base+=t.independent.elapsed_ms;shared+=t.shared.elapsed_ms;
+      t.shared.responses.forEach((r,j)=>{
+        if(JSON.stringify(r.generated)===JSON.stringify(t.independent.responses[j].generated))matched++;
+      });
+      for(const key of ['independent','shared']){
+        const ms=t[key].elapsed_ms;
+        const row=document.createElement('div');row.className='line';
+        const name=document.createElement('span'),time=document.createElement('span');
+        name.textContent='Run '+(i+1)+' · '+(key==='shared'?'Shared':'Independent');
+        time.textContent=seconds(ms);row.append(name,time);
+        const bar=document.createElement('div'),fill=document.createElement('div');
+        bar.className='track '+key;fill.style.width=100*ms/max+'%';bar.append(fill);
+        $('comparisons').append(row,bar);
+      }
+    });
+    text('ratio',(base/shared).toFixed(2)+'×');
+    text('omitted',sample.reused+'/'+sample.prompt_tokens);
+    text('matching',matched+'/6 replies identical');
+    const n=m.reference.results.reduce((s,r)=>s+r.tokens.length,0);
+    text('refcheck',n+' IDs checked vs Transformers');
+    text('file-size',Math.round(Object.values(m.checkpoint).reduce((s,f)=>s+f[0],0)/1e6)+' MB');
+    text('peak',Math.round(m.peak_rss_bytes/1048576)+' MiB');
+    text('allocation',(sample.kv_bytes/1048576).toFixed(1)+' MiB');
+    text('batch-time',seconds(shared/m.trials.length));
+    text('command','pagemoe ask '+m.key+' --cache .cache --document note.txt --verify --tokens 8 '+m.questions.map(q=>'"'+q+'"').join(' '));
+  }
+  try{
+    const reports=await (await fetch('./models.json')).json();
+    for(const m of reports){
+      const b=document.createElement('button');
+      b.textContent=names[m.key];b.value=m.key;b.onclick=()=>choose(m);
+      $('choices').append(b);
+    }
+    choose(reports.find(m=>m.key==='qwen3'));
+  }catch{text('choices','Could not load the measurements. Please reload.');}
 }

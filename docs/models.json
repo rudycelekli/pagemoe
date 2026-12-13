@@ -1,0 +1,1813 @@
+[
+  {
+    "model": "SmolLM2-135M-Instruct-8bit",
+    "key": "smol",
+    "revision": "0f0d9b8218915bc34d401e1a340b8c049d300d5e",
+    "checkpoint": {
+      "tokenizer.json": [
+        3522656,
+        "7d27c493c729a66ecefc837280b05d948b1ed50d130eebdbf911b1b36cf38ed7"
+      ],
+      "model.safetensors": [
+        143030401,
+        "ec569c771e56424636be99625aba9031abc525a68a5f4ab16d678eca96fef12c"
+      ]
+    },
+    "system": "Darwin",
+    "architecture": "arm64",
+    "python": "3.9.6",
+    "numpy": "1.26.4",
+    "source": "fetch",
+    "load_seconds": 8.965530625000001,
+    "peak_rss_bytes": 252280832,
+    "document": "Use only the note. Answer with one word.\nNote: Mira takes the blue train to Paris on Monday. She carries a red bag.",
+    "questions": [
+      "Where is Mira going?",
+      "What color is her bag?",
+      "Which day does she travel?"
+    ],
+    "expected": [
+      "Paris",
+      "red",
+      "Monday"
+    ],
+    "limit": 8,
+    "trials": [
+      {
+        "independent": {
+          "elapsed_ms": 6307.423834,
+          "kv_bytes": 3548160,
+          "prompt_tokens": 206,
+          "reused": 0,
+          "responses": [
+            {
+              "order": 0,
+              "prompt_tokens": 68,
+              "reused": 0,
+              "generated": [
+                61,
+                3792,
+                314,
+                2045,
+                288,
+                7042,
+                335,
+                12397
+              ],
+              "text": "Mira is going to Paris on Monday",
+              "first_ms": 2206.7748749999987,
+              "decode_tps": 36.6375376434343,
+              "p95_gap_ms": 28.815024900000434,
+              "total_ms": 2397.838457999999
+            },
+            {
+              "order": 1,
+              "prompt_tokens": 69,
+              "reused": 0,
+              "generated": [
+                504,
+                4109,
+                314,
+                253,
+                2382,
+                8727,
+                30
+              ],
+              "text": "The note is a red bag.",
+              "first_ms": 1759.892583000001,
+              "decode_tps": 35.13332235065674,
+              "p95_gap_ms": 30.10878174999999,
+              "total_ms": 1959.0479160000011
+            },
+            {
+              "order": 2,
+              "prompt_tokens": 69,
+              "reused": 0,
+              "generated": [
+                504,
+                4109,
+                314,
+                476,
+                32210,
+                1270
+              ],
+              "text": "The note is \"Monday.\"",
+              "first_ms": 1781.4108330000006,
+              "decode_tps": 35.615410466145406,
+              "p95_gap_ms": 30.421766200000636,
+              "total_ms": 1949.2368749999987
+            }
+          ]
+        },
+        "shared": {
+          "elapsed_ms": 2913.131917000001,
+          "kv_bytes": 3548160,
+          "prompt_tokens": 206,
+          "reused": 114,
+          "responses": [
+            {
+              "order": 1,
+              "prompt_tokens": 68,
+              "reused": 57,
+              "generated": [
+                61,
+                3792,
+                314,
+                2045,
+                288,
+                7042,
+                335,
+                12397
+              ],
+              "text": "Mira is going to Paris on Monday",
+              "first_ms": 291.8663750000014,
+              "decode_tps": 35.063318567885744,
+              "p95_gap_ms": 29.545549999998546,
+              "total_ms": 491.507041000002
+            },
+            {
+              "order": 0,
+              "prompt_tokens": 69,
+              "reused": 0,
+              "generated": [
+                504,
+                4109,
+                314,
+                253,
+                2382,
+                8727,
+                30
+              ],
+              "text": "The note is a red bag.",
+              "first_ms": 1756.5511669999978,
+              "decode_tps": 37.52437137562579,
+              "p95_gap_ms": 29.53684325000063,
+              "total_ms": 1949.8119169999982
+            },
+            {
+              "order": 2,
+              "prompt_tokens": 69,
+              "reused": 57,
+              "generated": [
+                504,
+                4109,
+                314,
+                476,
+                32210,
+                1270
+              ],
+              "text": "The note is \"Monday.\"",
+              "first_ms": 306.8160830000011,
+              "decode_tps": 36.72874223222898,
+              "p95_gap_ms": 28.156300000000535,
+              "total_ms": 470.99229200000184
+            }
+          ]
+        }
+      },
+      {
+        "shared": {
+          "elapsed_ms": 2751.8313749999984,
+          "kv_bytes": 3548160,
+          "prompt_tokens": 206,
+          "reused": 114,
+          "responses": [
+            {
+              "order": 1,
+              "prompt_tokens": 68,
+              "reused": 57,
+              "generated": [
+                61,
+                3792,
+                314,
+                2045,
+                288,
+                7042,
+                335,
+                12397
+              ],
+              "text": "Mira is going to Paris on Monday",
+              "first_ms": 260.6362910000008,
+              "decode_tps": 38.33979549673584,
+              "p95_gap_ms": 27.51097499999774,
+              "total_ms": 443.21625000000256
+            },
+            {
+              "order": 0,
+              "prompt_tokens": 69,
+              "reused": 0,
+              "generated": [
+                504,
+                4109,
+                314,
+                253,
+                2382,
+                8727,
+                30
+              ],
+              "text": "The note is a red bag.",
+              "first_ms": 1677.5722920000007,
+              "decode_tps": 40.12645397202849,
+              "p95_gap_ms": 25.351124999999456,
+              "total_ms": 1853.4025840000013
+            },
+            {
+              "order": 2,
+              "prompt_tokens": 69,
+              "reused": 57,
+              "generated": [
+                504,
+                4109,
+                314,
+                476,
+                32210,
+                1270
+              ],
+              "text": "The note is \"Monday.\"",
+              "first_ms": 288.85358300000166,
+              "decode_tps": 36.12629736217207,
+              "p95_gap_ms": 28.946608599999752,
+              "total_ms": 454.4575420000001
+            }
+          ]
+        },
+        "independent": {
+          "elapsed_ms": 5345.186957999999,
+          "kv_bytes": 3548160,
+          "prompt_tokens": 206,
+          "reused": 0,
+          "responses": [
+            {
+              "order": 0,
+              "prompt_tokens": 68,
+              "reused": 0,
+              "generated": [
+                61,
+                3792,
+                314,
+                2045,
+                288,
+                7042,
+                335,
+                12397
+              ],
+              "text": "Mira is going to Paris on Monday",
+              "first_ms": 1593.9316669999996,
+              "decode_tps": 42.08616097723313,
+              "p95_gap_ms": 25.74564140000075,
+              "total_ms": 1760.2590000000014
+            },
+            {
+              "order": 1,
+              "prompt_tokens": 69,
+              "reused": 0,
+              "generated": [
+                504,
+                4109,
+                314,
+                253,
+                2382,
+                8727,
+                30
+              ],
+              "text": "The note is a red bag.",
+              "first_ms": 1643.2170419999998,
+              "decode_tps": 38.63400884962234,
+              "p95_gap_ms": 26.981989499999543,
+              "total_ms": 1823.676542000001
+            },
+            {
+              "order": 2,
+              "prompt_tokens": 69,
+              "reused": 0,
+              "generated": [
+                504,
+                4109,
+                314,
+                476,
+                32210,
+                1270
+              ],
+              "text": "The note is \"Monday.\"",
+              "first_ms": 1605.3927909999998,
+              "decode_tps": 38.33710241999875,
+              "p95_gap_ms": 28.71350060000218,
+              "total_ms": 1760.5230000000026
+            }
+          ]
+        }
+      }
+    ],
+    "reference": {
+      "model": "SmolLM2-135M-Instruct-8bit",
+      "revision": "0f0d9b8218915bc34d401e1a340b8c049d300d5e",
+      "torch": "2.8.0",
+      "transformers": "4.57.3",
+      "results": [
+        {
+          "prompt": "What is the capital of France? Answer in one word.",
+          "input_ids": [
+            1,
+            9690,
+            198,
+            2683,
+            359,
+            253,
+            5356,
+            5646,
+            11173,
+            3365,
+            3511,
+            308,
+            34519,
+            28,
+            7018,
+            411,
+            407,
+            19712,
+            8182,
+            2,
+            198,
+            1,
+            4093,
+            198,
+            1780,
+            314,
+            260,
+            3575,
+            282,
+            4649,
+            47,
+            19842,
+            281,
+            582,
+            2229,
+            30,
+            2,
+            198,
+            1,
+            520,
+            9531,
+            198
+          ],
+          "tokens": [
+            504,
+            3575,
+            282,
+            4649,
+            314,
+            7042
+          ],
+          "max_logit_error": 8.96453857421875e-05
+        },
+        {
+          "prompt": "Write a Python function to add two numbers.",
+          "input_ids": [
+            1,
+            9690,
+            198,
+            2683,
+            359,
+            253,
+            5356,
+            5646,
+            11173,
+            3365,
+            3511,
+            308,
+            34519,
+            28,
+            7018,
+            411,
+            407,
+            19712,
+            8182,
+            2,
+            198,
+            1,
+            4093,
+            198,
+            19161,
+            253,
+            5905,
+            1517,
+            288,
+            803,
+            827,
+            2966,
+            30,
+            2,
+            198,
+            1,
+            520,
+            9531,
+            198
+          ],
+          "tokens": [
+            4590,
+            506,
+            253,
+            5905,
+            1517,
+            338
+          ],
+          "max_logit_error": 8.20159912109375e-05
+        }
+      ]
+    }
+  },
+  {
+    "model": "Qwen2.5-0.5B-Instruct-4bit",
+    "key": "qwen25",
+    "revision": "a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3",
+    "checkpoint": {
+      "tokenizer.json": [
+        7031673,
+        "a8506e7111b80c6d8635951a02eab0f4e1a8e4e5772da83846579e97b16f61bf"
+      ],
+      "model.safetensors": [
+        278064920,
+        "ddffab9cbc7bf6dde941c6724841eeca8981fcfa81ca20ff8efff1396326d153"
+      ]
+    },
+    "system": "Darwin",
+    "architecture": "arm64",
+    "python": "3.9.6",
+    "numpy": "1.26.4",
+    "source": "fetch",
+    "load_seconds": 83.630454541,
+    "peak_rss_bytes": 411549696,
+    "document": "Use only the note. Answer with one word.\nNote: Mira takes the blue train to Paris on Monday. She carries a red bag.",
+    "questions": [
+      "Where is Mira going?",
+      "What color is her bag?",
+      "Which day does she travel?"
+    ],
+    "expected": [
+      "Paris",
+      "red",
+      "Monday"
+    ],
+    "limit": 8,
+    "trials": [
+      {
+        "independent": {
+          "elapsed_ms": 10757.399792,
+          "kv_bytes": 1818624,
+          "prompt_tokens": 198,
+          "reused": 0,
+          "responses": [
+            {
+              "order": 0,
+              "prompt_tokens": 66,
+              "reused": 0,
+              "generated": [
+                44,
+                8832,
+                374,
+                2087,
+                311,
+                12095,
+                13
+              ],
+              "text": "Mira is going to Paris.",
+              "first_ms": 3954.170749999989,
+              "decode_tps": 14.56333800678126,
+              "p95_gap_ms": 72.55160450000301,
+              "total_ms": 4435.839291999997
+            },
+            {
+              "order": 1,
+              "prompt_tokens": 66,
+              "reused": 0,
+              "generated": [
+                6033,
+                13
+              ],
+              "text": "Red.",
+              "first_ms": 3677.408457999988,
+              "decode_tps": 24.47426225395066,
+              "p95_gap_ms": 40.85925000001089,
+              "total_ms": 3757.738207999992
+            },
+            {
+              "order": 2,
+              "prompt_tokens": 66,
+              "reused": 0,
+              "generated": [
+                35239,
+                13
+              ],
+              "text": "Monday.",
+              "first_ms": 2476.410666999996,
+              "decode_tps": 24.46478212655677,
+              "p95_gap_ms": 40.87508300000309,
+              "total_ms": 2561.6093329999926
+            }
+          ]
+        },
+        "shared": {
+          "elapsed_ms": 3330.876083000007,
+          "kv_bytes": 1818624,
+          "prompt_tokens": 198,
+          "reused": 110,
+          "responses": [
+            {
+              "order": 1,
+              "prompt_tokens": 66,
+              "reused": 55,
+              "generated": [
+                44,
+                8832,
+                374,
+                2087,
+                311,
+                12095,
+                13
+              ],
+              "text": "Mira is going to Paris.",
+              "first_ms": 373.9903749999911,
+              "decode_tps": 24.907013815089666,
+              "p95_gap_ms": 41.37577024999928,
+              "total_ms": 657.4548749999991
+            },
+            {
+              "order": 0,
+              "prompt_tokens": 66,
+              "reused": 0,
+              "generated": [
+                6033,
+                13
+              ],
+              "text": "Red.",
+              "first_ms": 2144.4038329999985,
+              "decode_tps": 26.598043713890846,
+              "p95_gap_ms": 37.596749999991516,
+              "total_ms": 2220.6216659999995
+            },
+            {
+              "order": 2,
+              "prompt_tokens": 66,
+              "reused": 55,
+              "generated": [
+                35239,
+                13
+              ],
+              "text": "Monday.",
+              "first_ms": 373.69375000000105,
+              "decode_tps": 26.88157012456328,
+              "p95_gap_ms": 37.200207999987356,
+              "total_ms": 451.9065409999996
+            }
+          ]
+        }
+      },
+      {
+        "shared": {
+          "elapsed_ms": 3309.758125000002,
+          "kv_bytes": 1818624,
+          "prompt_tokens": 198,
+          "reused": 110,
+          "responses": [
+            {
+              "order": 1,
+              "prompt_tokens": 66,
+              "reused": 55,
+              "generated": [
+                44,
+                8832,
+                374,
+                2087,
+                311,
+                12095,
+                13
+              ],
+              "text": "Mira is going to Paris.",
+              "first_ms": 364.46233300000586,
+              "decode_tps": 25.095646619701036,
+              "p95_gap_ms": 41.6303127499944,
+              "total_ms": 644.6645409999974
+            },
+            {
+              "order": 0,
+              "prompt_tokens": 66,
+              "reused": 0,
+              "generated": [
+                6033,
+                13
+              ],
+              "text": "Red.",
+              "first_ms": 2150.7440830000064,
+              "decode_tps": 26.417374707347708,
+              "p95_gap_ms": 37.85387499999615,
+              "total_ms": 2229.487000000006
+            },
+            {
+              "order": 2,
+              "prompt_tokens": 66,
+              "reused": 55,
+              "generated": [
+                35239,
+                13
+              ],
+              "text": "Monday.",
+              "first_ms": 362.5068340000013,
+              "decode_tps": 28.482083530491572,
+              "p95_gap_ms": 35.10979099999645,
+              "total_ms": 434.7042499999958
+            }
+          ]
+        },
+        "independent": {
+          "elapsed_ms": 7751.026791000001,
+          "kv_bytes": 1818624,
+          "prompt_tokens": 198,
+          "reused": 0,
+          "responses": [
+            {
+              "order": 0,
+              "prompt_tokens": 66,
+              "reused": 0,
+              "generated": [
+                44,
+                8832,
+                374,
+                2087,
+                311,
+                12095,
+                13
+              ],
+              "text": "Mira is going to Paris.",
+              "first_ms": 2559.420333999995,
+              "decode_tps": 22.816312522638356,
+              "p95_gap_ms": 46.01865574999658,
+              "total_ms": 2863.4095419999994
+            },
+            {
+              "order": 1,
+              "prompt_tokens": 66,
+              "reused": 0,
+              "generated": [
+                6033,
+                13
+              ],
+              "text": "Red.",
+              "first_ms": 2414.8277080000043,
+              "decode_tps": 29.249494532173586,
+              "p95_gap_ms": 34.188624999998865,
+              "total_ms": 2485.1797500000002
+            },
+            {
+              "order": 2,
+              "prompt_tokens": 66,
+              "reused": 0,
+              "generated": [
+                35239,
+                13
+              ],
+              "text": "Monday.",
+              "first_ms": 2323.0727500000085,
+              "decode_tps": 25.88555519752882,
+              "p95_gap_ms": 38.63158400000111,
+              "total_ms": 2401.5781250000005
+            }
+          ]
+        }
+      }
+    ],
+    "reference": {
+      "model": "Qwen2.5-0.5B-Instruct-4bit",
+      "revision": "a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3",
+      "torch": "2.8.0",
+      "transformers": "4.57.3",
+      "results": [
+        {
+          "prompt": "What is the capital of France? Answer in one word.",
+          "input_ids": [
+            151644,
+            8948,
+            198,
+            2610,
+            525,
+            1207,
+            16948,
+            11,
+            3465,
+            553,
+            54364,
+            14817,
+            13,
+            1446,
+            525,
+            264,
+            10950,
+            17847,
+            13,
+            151645,
+            198,
+            151644,
+            872,
+            198,
+            3838,
+            374,
+            279,
+            6722,
+            315,
+            9625,
+            30,
+            21806,
+            304,
+            825,
+            3409,
+            13,
+            151645,
+            198,
+            151644,
+            77091,
+            198
+          ],
+          "tokens": [
+            59604,
+            151645
+          ],
+          "max_logit_error": 0.0001125335693359375
+        },
+        {
+          "prompt": "Write a Python function to add two numbers.",
+          "input_ids": [
+            151644,
+            8948,
+            198,
+            2610,
+            525,
+            1207,
+            16948,
+            11,
+            3465,
+            553,
+            54364,
+            14817,
+            13,
+            1446,
+            525,
+            264,
+            10950,
+            17847,
+            13,
+            151645,
+            198,
+            151644,
+            872,
+            198,
+            7985,
+            264,
+            13027,
+            729,
+            311,
+            912,
+            1378,
+            5109,
+            13,
+            151645,
+            198,
+            151644,
+            77091,
+            198
+          ],
+          "tokens": [
+            95456,
+            0,
+            21193,
+            374,
+            264,
+            13027
+          ],
+          "max_logit_error": 0.00014984607696533203
+        }
+      ]
+    }
+  },
+  {
+    "model": "Qwen2.5-Coder-0.5B-Instruct-4bit",
+    "key": "coder",
+    "revision": "6b16732e5af5cd9bd600186ad59fa618867ef7a4",
+    "checkpoint": {
+      "tokenizer.json": [
+        7031673,
+        "a8506e7111b80c6d8635951a02eab0f4e1a8e4e5772da83846579e97b16f61bf"
+      ],
+      "model.safetensors": [
+        278064920,
+        "162e6341bc937d1880cc7f76fbb80831f4fb30684345c59a7b055a5c716d25bd"
+      ]
+    },
+    "system": "Darwin",
+    "architecture": "arm64",
+    "python": "3.9.6",
+    "numpy": "1.26.4",
+    "source": "fetch",
+    "load_seconds": 18.431348417000002,
+    "peak_rss_bytes": 418398208,
+    "document": "Use only the note. Answer with one word.\nNote: Mira takes the blue train to Paris on Monday. She carries a red bag.",
+    "questions": [
+      "Where is Mira going?",
+      "What color is her bag?",
+      "Which day does she travel?"
+    ],
+    "expected": [
+      "Paris",
+      "red",
+      "Monday"
+    ],
+    "limit": 8,
+    "trials": [
+      {
+        "independent": {
+          "elapsed_ms": 7149.9098749999985,
+          "kv_bytes": 1818624,
+          "prompt_tokens": 198,
+          "reused": 0,
+          "responses": [
+            {
+              "order": 0,
+              "prompt_tokens": 66,
+              "reused": 0,
+              "generated": [
+                59604
+              ],
+              "text": "Paris",
+              "first_ms": 2138.9703340000033,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 2174.2446250000003
+            },
+            {
+              "order": 1,
+              "prompt_tokens": 66,
+              "reused": 0,
+              "generated": [
+                6033
+              ],
+              "text": "Red",
+              "first_ms": 2314.0007500000015,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 2361.5967090000004
+            },
+            {
+              "order": 2,
+              "prompt_tokens": 66,
+              "reused": 0,
+              "generated": [
+                35239
+              ],
+              "text": "Monday",
+              "first_ms": 2568.448041,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 2613.382125000001
+            }
+          ]
+        },
+        "shared": {
+          "elapsed_ms": 3747.852708,
+          "kv_bytes": 1818624,
+          "prompt_tokens": 198,
+          "reused": 110,
+          "responses": [
+            {
+              "order": 1,
+              "prompt_tokens": 66,
+              "reused": 55,
+              "generated": [
+                59604
+              ],
+              "text": "Paris",
+              "first_ms": 441.42116600000134,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 483.20683300000053
+            },
+            {
+              "order": 0,
+              "prompt_tokens": 66,
+              "reused": 0,
+              "generated": [
+                6033
+              ],
+              "text": "Red",
+              "first_ms": 2761.6091670000033,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 2814.551834000003
+            },
+            {
+              "order": 2,
+              "prompt_tokens": 66,
+              "reused": 55,
+              "generated": [
+                35239
+              ],
+              "text": "Monday",
+              "first_ms": 405.6882500000007,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 449.55637500000023
+            }
+          ]
+        }
+      },
+      {
+        "shared": {
+          "elapsed_ms": 3235.3754590000003,
+          "kv_bytes": 1818624,
+          "prompt_tokens": 198,
+          "reused": 110,
+          "responses": [
+            {
+              "order": 1,
+              "prompt_tokens": 66,
+              "reused": 55,
+              "generated": [
+                59604
+              ],
+              "text": "Paris",
+              "first_ms": 400.9817500000068,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 443.58179200000336
+            },
+            {
+              "order": 0,
+              "prompt_tokens": 66,
+              "reused": 0,
+              "generated": [
+                6033
+              ],
+              "text": "Red",
+              "first_ms": 2308.0055829999965,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 2355.979749999996
+            },
+            {
+              "order": 2,
+              "prompt_tokens": 66,
+              "reused": 55,
+              "generated": [
+                35239
+              ],
+              "text": "Monday",
+              "first_ms": 391.5230829999956,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 435.2355409999973
+            }
+          ]
+        },
+        "independent": {
+          "elapsed_ms": 7572.988875,
+          "kv_bytes": 1818624,
+          "prompt_tokens": 198,
+          "reused": 0,
+          "responses": [
+            {
+              "order": 0,
+              "prompt_tokens": 66,
+              "reused": 0,
+              "generated": [
+                59604
+              ],
+              "text": "Paris",
+              "first_ms": 2482.504416999994,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 2526.9138749999984
+            },
+            {
+              "order": 1,
+              "prompt_tokens": 66,
+              "reused": 0,
+              "generated": [
+                6033
+              ],
+              "text": "Red",
+              "first_ms": 2478.5355420000033,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 2521.060792
+            },
+            {
+              "order": 2,
+              "prompt_tokens": 66,
+              "reused": 0,
+              "generated": [
+                35239
+              ],
+              "text": "Monday",
+              "first_ms": 2477.3054579999966,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 2524.4979579999977
+            }
+          ]
+        }
+      }
+    ],
+    "reference": {
+      "model": "Qwen2.5-Coder-0.5B-Instruct-4bit",
+      "revision": "6b16732e5af5cd9bd600186ad59fa618867ef7a4",
+      "torch": "2.8.0",
+      "transformers": "4.57.3",
+      "results": [
+        {
+          "prompt": "What is the capital of France? Answer in one word.",
+          "input_ids": [
+            151644,
+            8948,
+            198,
+            2610,
+            525,
+            1207,
+            16948,
+            11,
+            3465,
+            553,
+            54364,
+            14817,
+            13,
+            1446,
+            525,
+            264,
+            10950,
+            17847,
+            13,
+            151645,
+            198,
+            151644,
+            872,
+            198,
+            3838,
+            374,
+            279,
+            6722,
+            315,
+            9625,
+            30,
+            21806,
+            304,
+            825,
+            3409,
+            13,
+            151645,
+            198,
+            151644,
+            77091,
+            198
+          ],
+          "tokens": [
+            59604,
+            151645
+          ],
+          "max_logit_error": 6.103515625e-05
+        },
+        {
+          "prompt": "Write a Python function to add two numbers.",
+          "input_ids": [
+            151644,
+            8948,
+            198,
+            2610,
+            525,
+            1207,
+            16948,
+            11,
+            3465,
+            553,
+            54364,
+            14817,
+            13,
+            1446,
+            525,
+            264,
+            10950,
+            17847,
+            13,
+            151645,
+            198,
+            151644,
+            872,
+            198,
+            7985,
+            264,
+            13027,
+            729,
+            311,
+            912,
+            1378,
+            5109,
+            13,
+            151645,
+            198,
+            151644,
+            77091,
+            198
+          ],
+          "tokens": [
+            8420,
+            594,
+            264,
+            4285,
+            13027,
+            729
+          ],
+          "max_logit_error": 4.6253204345703125e-05
+        }
+      ]
+    }
+  },
+  {
+    "model": "Qwen3-0.6B-4bit",
+    "key": "qwen3",
+    "revision": "73e3e38d981303bc594367cd910ea6eb48349da8",
+    "checkpoint": {
+      "tokenizer.json": [
+        11422654,
+        "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+      ],
+      "model.safetensors": [
+        335450584,
+        "392e8d466d56100ada00eb82031fb854297fc9e389b7d303eba3af114e87bce2"
+      ]
+    },
+    "system": "Darwin",
+    "architecture": "arm64",
+    "python": "3.9.6",
+    "numpy": "1.26.4",
+    "source": "fetch",
+    "load_seconds": 42.005014167,
+    "peak_rss_bytes": 535068672,
+    "document": "Use only the note. Answer with one word.\nNote: Mira takes the blue train to Paris on Monday. She carries a red bag.",
+    "questions": [
+      "Where is Mira going?",
+      "What color is her bag?",
+      "Which day does she travel?"
+    ],
+    "expected": [
+      "Paris",
+      "red",
+      "Monday"
+    ],
+    "limit": 8,
+    "trials": [
+      {
+        "independent": {
+          "elapsed_ms": 7655.0711669999955,
+          "kv_bytes": 13074432,
+          "prompt_tokens": 147,
+          "reused": 0,
+          "responses": [
+            {
+              "order": 0,
+              "prompt_tokens": 49,
+              "reused": 0,
+              "generated": [
+                59604
+              ],
+              "text": "Paris",
+              "first_ms": 2208.2336249999985,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 2262.4208750000034
+            },
+            {
+              "order": 1,
+              "prompt_tokens": 49,
+              "reused": 0,
+              "generated": [
+                1151
+              ],
+              "text": "red",
+              "first_ms": 2219.737582999997,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 2356.1845420000013
+            },
+            {
+              "order": 2,
+              "prompt_tokens": 49,
+              "reused": 0,
+              "generated": [
+                35239
+              ],
+              "text": "Monday",
+              "first_ms": 2972.059999999999,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 3034.8688329999973
+            }
+          ]
+        },
+        "shared": {
+          "elapsed_ms": 5996.871167000002,
+          "kv_bytes": 13074432,
+          "prompt_tokens": 147,
+          "reused": 68,
+          "responses": [
+            {
+              "order": 1,
+              "prompt_tokens": 49,
+              "reused": 34,
+              "generated": [
+                59604
+              ],
+              "text": "Paris",
+              "first_ms": 856.4670830000055,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 920.481333000005
+            },
+            {
+              "order": 0,
+              "prompt_tokens": 49,
+              "reused": 0,
+              "generated": [
+                1151
+              ],
+              "text": "red",
+              "first_ms": 4190.08925,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 4266.566291000004
+            },
+            {
+              "order": 2,
+              "prompt_tokens": 49,
+              "reused": 34,
+              "generated": [
+                35239
+              ],
+              "text": "Monday",
+              "first_ms": 751.299208000006,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 809.3495000000032
+            }
+          ]
+        }
+      },
+      {
+        "shared": {
+          "elapsed_ms": 7166.823334,
+          "kv_bytes": 13074432,
+          "prompt_tokens": 147,
+          "reused": 68,
+          "responses": [
+            {
+              "order": 1,
+              "prompt_tokens": 49,
+              "reused": 34,
+              "generated": [
+                59604
+              ],
+              "text": "Paris",
+              "first_ms": 985.2057080000022,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 1056.3058749999996
+            },
+            {
+              "order": 0,
+              "prompt_tokens": 49,
+              "reused": 0,
+              "generated": [
+                1151
+              ],
+              "text": "red",
+              "first_ms": 5014.398125,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 5086.379291999997
+            },
+            {
+              "order": 2,
+              "prompt_tokens": 49,
+              "reused": 34,
+              "generated": [
+                35239
+              ],
+              "text": "Monday",
+              "first_ms": 957.0240839999968,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 1023.607208999998
+            }
+          ]
+        },
+        "independent": {
+          "elapsed_ms": 9111.109166999995,
+          "kv_bytes": 13074432,
+          "prompt_tokens": 147,
+          "reused": 0,
+          "responses": [
+            {
+              "order": 0,
+              "prompt_tokens": 49,
+              "reused": 0,
+              "generated": [
+                59604
+              ],
+              "text": "Paris",
+              "first_ms": 2452.062208000001,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 2506.5637919999945
+            },
+            {
+              "order": 1,
+              "prompt_tokens": 49,
+              "reused": 0,
+              "generated": [
+                1151
+              ],
+              "text": "red",
+              "first_ms": 2701.022750000007,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 2760.0230830000073
+            },
+            {
+              "order": 2,
+              "prompt_tokens": 49,
+              "reused": 0,
+              "generated": [
+                35239
+              ],
+              "text": "Monday",
+              "first_ms": 3762.1405829999903,
+              "decode_tps": null,
+              "p95_gap_ms": null,
+              "total_ms": 3844.041041999986
+            }
+          ]
+        }
+      }
+    ],
+    "reference": {
+      "model": "Qwen3-0.6B-4bit",
+      "revision": "73e3e38d981303bc594367cd910ea6eb48349da8",
+      "torch": "2.8.0",
+      "transformers": "4.57.3",
+      "results": [
+        {
+          "prompt": "What is the capital of France? Answer in one word.",
+          "input_ids": [
+            151644,
+            872,
+            198,
+            3838,
+            374,
+            279,
+            6722,
+            315,
+            9625,
+            30,
+            21806,
+            304,
+            825,
+            3409,
+            13,
+            151645,
+            198,
+            151644,
+            77091,
+            198,
+            151667,
+            271,
+            151668,
+            271
+          ],
+          "tokens": [
+            59604,
+            151645
+          ],
+          "max_logit_error": 8.487701416015625e-05
+        },
+        {
+          "prompt": "Write a Python function to add two numbers.",
+          "input_ids": [
+            151644,
+            872,
+            198,
+            7985,
+            264,
+            13027,
+            729,
+            311,
+            912,
+            1378,
+            5109,
+            13,
+            151645,
+            198,
+            151644,
+            77091,
+            198,
+            151667,
+            271,
+            151668,
+            271
+          ],
+          "tokens": [
+            8420,
+            594,
+            264,
+            4285,
+            13027,
+            729
+          ],
+          "max_logit_error": 8.130073547363281e-05
+        }
+      ]
+    }
+  },
+  {
+    "model": "DeepSeek-R1-Distill-Qwen-1.5B-4bit",
+    "key": "deepseek",
+    "revision": "933185be1b8f81d9a21dcfa15ff73470d3545240",
+    "checkpoint": {
+      "tokenizer.json": [
+        11422778,
+        "e20ddafc659ba90242154b55275402edeca0715e5dbb30f56815a4ce081f4893"
+      ],
+      "model.safetensors": [
+        999901724,
+        "52809782c0af2ebd9c8a4269baaa3f219daab4f9bdd4f54c0d5d84352dc53edd"
+      ]
+    },
+    "system": "Darwin",
+    "architecture": "arm64",
+    "python": "3.9.6",
+    "numpy": "1.26.4",
+    "source": "fetch",
+    "load_seconds": 74.141734833,
+    "peak_rss_bytes": 1208696832,
+    "document": "Use only the note. Answer with one word.\nNote: Mira takes the blue train to Paris on Monday. She carries a red bag.",
+    "questions": [
+      "Where is Mira going?",
+      "What color is her bag?",
+      "Which day does she travel?"
+    ],
+    "expected": [
+      "Paris",
+      "red",
+      "Monday"
+    ],
+    "limit": 8,
+    "trials": [
+      {
+        "independent": {
+          "elapsed_ms": 28411.090666999997,
+          "kv_bytes": 2867200,
+          "prompt_tokens": 126,
+          "reused": 0,
+          "responses": [
+            {
+              "order": 0,
+              "prompt_tokens": 42,
+              "reused": 0,
+              "generated": [
+                32313,
+                11,
+                773,
+                358,
+                1184,
+                311,
+                7071,
+                700
+              ],
+              "text": "Okay, so I need to figure out",
+              "first_ms": 9172.472999999996,
+              "decode_tps": 3.4205698779363325,
+              "p95_gap_ms": 379.2422910000032,
+              "total_ms": 11218.919416000006
+            },
+            {
+              "order": 1,
+              "prompt_tokens": 42,
+              "reused": 0,
+              "generated": [
+                32313,
+                11,
+                773,
+                358,
+                1184,
+                311,
+                7071,
+                700
+              ],
+              "text": "Okay, so I need to figure out",
+              "first_ms": 7619.09670899999,
+              "decode_tps": 4.896673200227723,
+              "p95_gap_ms": 222.70879629999817,
+              "total_ms": 9048.64358399999
+            },
+            {
+              "order": 2,
+              "prompt_tokens": 42,
+              "reused": 0,
+              "generated": [
+                32313,
+                11,
+                773,
+                358,
+                1184,
+                311,
+                7071,
+                700
+              ],
+              "text": "Okay, so I need to figure out",
+              "first_ms": 6774.274708999997,
+              "decode_tps": 5.12126125696479,
+              "p95_gap_ms": 215.74022929999856,
+              "total_ms": 8141.130042000001
+            }
+          ]
+        },
+        "shared": {
+          "elapsed_ms": 15404.543416999999,
+          "kv_bytes": 2867200,
+          "prompt_tokens": 126,
+          "reused": 66,
+          "responses": [
+            {
+              "order": 1,
+              "prompt_tokens": 42,
+              "reused": 33,
+              "generated": [
+                32313,
+                11,
+                773,
+                358,
+                1184,
+                311,
+                7071,
+                700
+              ],
+              "text": "Okay, so I need to figure out",
+              "first_ms": 1108.7298340000018,
+              "decode_tps": 7.630906849797051,
+              "p95_gap_ms": 142.59073730000156,
+              "total_ms": 2026.0567499999952
+            },
+            {
+              "order": 0,
+              "prompt_tokens": 42,
+              "reused": 0,
+              "generated": [
+                32313,
+                11,
+                773,
+                358,
+                1184,
+                311,
+                7071,
+                700
+              ],
+              "text": "Okay, so I need to figure out",
+              "first_ms": 10043.36674999999,
+              "decode_tps": 5.2449425641325265,
+              "p95_gap_ms": 290.15093729999626,
+              "total_ms": 11377.989541999994
+            },
+            {
+              "order": 2,
+              "prompt_tokens": 42,
+              "reused": 33,
+              "generated": [
+                32313,
+                11,
+                773,
+                358,
+                1184,
+                311,
+                7071,
+                700
+              ],
+              "text": "Okay, so I need to figure out",
+              "first_ms": 1056.718625000002,
+              "decode_tps": 7.42751179548559,
+              "p95_gap_ms": 152.9436038999947,
+              "total_ms": 1999.1652079999938
+            }
+          ]
+        }
+      },
+      {
+        "shared": {
+          "elapsed_ms": 9884.86562499999,
+          "kv_bytes": 2867200,
+          "prompt_tokens": 126,
+          "reused": 66,
+          "responses": [
+            {
+              "order": 1,
+              "prompt_tokens": 42,
+              "reused": 33,
+              "generated": [
+                32313,
+                11,
+                773,
+                358,
+                1184,
+                311,
+                7071,
+                700
+              ],
+              "text": "Okay, so I need to figure out",
+              "first_ms": 1076.9505829999985,
+              "decode_tps": 7.687628233002251,
+              "p95_gap_ms": 136.52809999999818,
+              "total_ms": 1987.5092919999986
+            },
+            {
+              "order": 0,
+              "prompt_tokens": 42,
+              "reused": 0,
+              "generated": [
+                32313,
+                11,
+                773,
+                358,
+                1184,
+                311,
+                7071,
+                700
+              ],
+              "text": "Okay, so I need to figure out",
+              "first_ms": 4934.880041999989,
+              "decode_tps": 7.862408604217415,
+              "p95_gap_ms": 142.22157059999725,
+              "total_ms": 5825.197332999991
+            },
+            {
+              "order": 2,
+              "prompt_tokens": 42,
+              "reused": 33,
+              "generated": [
+                32313,
+                11,
+                773,
+                358,
+                1184,
+                311,
+                7071,
+                700
+              ],
+              "text": "Okay, so I need to figure out",
+              "first_ms": 1100.1091669999994,
+              "decode_tps": 7.209616907993624,
+              "p95_gap_ms": 157.59301230000622,
+              "total_ms": 2071.0390420000094
+            }
+          ]
+        },
+        "independent": {
+          "elapsed_ms": 19439.04866600002,
+          "kv_bytes": 2867200,
+          "prompt_tokens": 126,
+          "reused": 0,
+          "responses": [
+            {
+              "order": 0,
+              "prompt_tokens": 42,
+              "reused": 0,
+              "generated": [
+                32313,
+                11,
+                773,
+                358,
+                1184,
+                311,
+                7071,
+                700
+              ],
+              "text": "Okay, so I need to figure out",
+              "first_ms": 5186.499416999994,
+              "decode_tps": 7.383032657131017,
+              "p95_gap_ms": 138.6751330999943,
+              "total_ms": 6134.624500000001
+            },
+            {
+              "order": 1,
+              "prompt_tokens": 42,
+              "reused": 0,
+              "generated": [
+                32313,
+                11,
+                773,
+                358,
+                1184,
+                311,
+                7071,
+                700
+              ],
+              "text": "Okay, so I need to figure out",
+              "first_ms": 6205.44429200001,
+              "decode_tps": 6.654652116899856,
+              "p95_gap_ms": 173.46957499999579,
+              "total_ms": 7257.3445000000165
+            },
+            {
+              "order": 2,
+              "prompt_tokens": 42,
+              "reused": 0,
+              "generated": [
+                32313,
+                11,
+                773,
+                358,
+                1184,
+                311,
+                7071,
+                700
+              ],
+              "text": "Okay, so I need to figure out",
+              "first_ms": 4770.865750000013,
+              "decode_tps": 5.49187199531891,
+              "p95_gap_ms": 226.04790360000223,
+              "total_ms": 6045.4813750000085
+            }
+          ]
+        }
+      }
+    ],
+    "reference": {
+      "model": "DeepSeek-R1-Distill-Qwen-1.5B-4bit",
+      "revision": "933185be1b8f81d9a21dcfa15ff73470d3545240",
+      "torch": "2.8.0",
+      "transformers": "4.57.3",
+      "results": [
+        {
+          "prompt": "What is the capital of France? Answer in one word.",
+          "input_ids": [
+            151646,
+            151644,
+            3838,
+            374,
+            279,
+            6722,
+            315,
+            9625,
+            30,
+            21806,
+            304,
+            825,
+            3409,
+            13,
+            151645,
+            151648,
+            198
+          ],
+          "tokens": [
+            32313,
+            11,
+            773,
+            358,
+            1184,
+            311
+          ],
+          "max_logit_error": 0.00010287761688232422
+        },
+        {
+          "prompt": "Write a Python function to add two numbers.",
+          "input_ids": [
+            151646,
+            151644,
+            7985,
+            264,
+            13027,
+            729,
+            311,
+            912,
+            1378,
+            5109,
+            13,
+            151645,
+            151648,
+            198
+          ],
+          "tokens": [
+            32313,
+            11,
+            358,
+            1184,
+            311,
+            3270
+          ],
+          "max_logit_error": 8.821487426757812e-05
+        }
+      ]
+    }
+  }
+]

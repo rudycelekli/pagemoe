@@ -98,9 +98,8 @@ class Pages:
             return np.frombuffer(raw, "u1")
 
         if len(active):
-            use_cpu = native and len(x) == 1
             scale_start = self.stride * self.channels
-            if use_cpu:
+            if native:
                 # Fetch each needed group once, then align with the active-channel order.
                 groups, order = np.unique(active // 32, return_inverse=True)
                 table = np.empty((len(groups), self.width), "u1")
@@ -109,7 +108,6 @@ class Pages:
                     raw = read(scale_start + a * self.width, (b - a) * self.width)
                     table[i : i + b - a] = raw.reshape(-1, self.width)
                     i += b - a
-                scale = table[order]
             else:
                 scale = scales(
                     read(scale_start, self.width * self.channels // 32).reshape(-1, self.width)
@@ -122,8 +120,14 @@ class Pages:
                 end = np.searchsorted(active, b) if gap else offset + b - a
                 blocks[offset:end] = block[active[offset:end] - a] if gap else block
                 offset = end
-            if use_cpu:
-                out = kernel(x[0, active], blocks, scale, self.width, True)
+            if native:
+                from . import _cpu
+
+                data = _cpu.grouped(
+                    np.ascontiguousarray(x[:, active], "f"), blocks, table,
+                    np.ascontiguousarray(order, "<u4"), self.width,
+                )
+                out = np.frombuffer(data, "f").reshape(len(x), self.width)
                 return out, dict(bytes=total, requests=reads, channels=len(active))
             for i in range(0, len(active), 128):
                 rows = active[i : i + 128]

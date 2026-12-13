@@ -1,19 +1,20 @@
 # PageMoE · Gradia Labs
 
-**A CPU inference lab for machines with limited memory.** Run a small Qwen model locally, watch a language model choose its active channels in a browser, or study selective reads on real Amazon Ergo weights.
+**A CPU inference lab for machines with limited memory.** Run five small language models locally, watch a language model choose its active channels in a browser, or study selective reads on real Amazon Ergo weights.
 
-[**Try it in your browser →**](https://rudycelekli.github.io/pagemoe/) · [Performance](https://rudycelekli.github.io/pagemoe/#speed) · [Ergo explorer](https://rudycelekli.github.io/pagemoe/#ergo) · [Research log](research/README.md) · [Gradia Labs](https://gradiahq.com)
+[**Try it in your browser →**](https://rudycelekli.github.io/pagemoe/) · [Compare five models](https://rudycelekli.github.io/pagemoe/#models) · [Performance](https://rudycelekli.github.io/pagemoe/#speed) · [Ergo explorer](https://rudycelekli.github.io/pagemoe/#ergo) · [Research log](research/README.md) · [Gradia Labs](https://gradiahq.com)
 
 ## What works
 
 | Try | What runs | Evidence |
 | --- | --- | --- |
 | [Browser lab](https://rudycelekli.github.io/pagemoe/) | TinyStories SparseTransformer in a CPU worker, 131 MB first download | [112/112 generated IDs matched PyTorch](results/story.json) |
+| [One document, three questions](https://rudycelekli.github.io/pagemoe/#models) | SmolLM2, Qwen2.5, Coder, Qwen3 and DeepSeek R1 Distill Qwen on CPU | [30/30 replies matched separate runs, 48/48 choices matched Transformers](research/batching.md) |
 | Native Qwen3-0.6B | Direct 4-bit inference in C and NumPy, 347 MB fetch, no GPU or daemon | [22/22 choices matched Transformers](results/qwen-reference.json) |
 | [Amazon Ergo](https://rudycelekli.github.io/pagemoe/#ergo) | First sparse layer, 5 prompts, 40 expert calls from the real 626 GB checkpoint | [All 40 normalized outputs checked](docs/benchmarks.md) |
 | Range-backed decoding | Fetch checkpoint slices on demand under a payload cap | [Six matching tokens on tiny random Ergo](results/range.json) |
 
-**Full-size Ergo generation is unverified.** The practical chat-sized example is Qwen. The browser model is a story generator. The Ergo experiments investigate which weights can stay on disk.
+**Full-size Ergo generation is unverified.** The practical chat examples use dense models. The browser model is a story generator. The Ergo experiments investigate which weights can stay on disk.
 
 ## Quick start
 
@@ -26,8 +27,24 @@ python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -e '.[text]'
 python -c "from pagemoe import _cpu"
-pagemoe qwen --fetch --interactive
+pagemoe models
+pagemoe chat smol --cache .cache
 ```
+
+Enter `/quit` to exit the interactive prompt. Choose `smol` for a 147 MB download or `qwen3` for a 347 MB general assistant. Run `pagemoe chat coder --cache .cache` for code. All five run in the native CLI. The web comparison shows recorded results. The live browser model is TinyStories.
+
+### Ask several questions about one document
+
+```sh
+printf 'Use only the note. Answer with one word.\nNote: Mira takes the blue train to Paris on Monday. She carries a red bag.' > note.txt
+pagemoe ask qwen3 --cache .cache --document note.txt --verify --tokens 8 "Where is Mira going?" "What color is her bag?" "Which day does she travel?"
+```
+
+On our M4 Pro, Qwen3 answered Paris, red and Monday. One KV buffer let it skip 68 of 147 prompt steps. Across five adapters, shared prefixes gave **1.27× to 2.79× batch speedups** in two runs per mode on one busy Mac. DeepSeek began reasoning and ran out of tokens. [See every answer and timing](research/batching.md).
+
+`--verify` repeats the work independently and compares token IDs. Omit it for everyday use. The first run saves verified weights under `.cache/MODEL`. To run offline, use `--directory .cache/qwen3` instead of `--cache .cache`. Set a longer output limit for reasoning. The CLI uses at most 1,024 tokens per request including the chat template. Models can make mistakes.
+
+### Original Qwen3 command
 
 Each prompt starts fresh and the weights stay loaded. Enter `/quit` to exit. The first command below saves verified files for reuse. The second works offline with those files.
 
@@ -94,7 +111,7 @@ VECLIB_MAXIMUM_THREADS=4 python -m pagemoe.suite --fetch --journal trials.jsonl 
 
 For a trusted local checkpoint use `pagemoe run /models/Ergo --ids 2 42 123 --tokens 1 --native`. This experimental path reads Amazon-format shards, tiles dense weights, and supports raw continuation. Add `--page-mib 512` to try temporary disk paging. Each entry is 17 MiB, so this example holds 30 entries and may see few hits. Writes stop after two cache fills. The remote full-size path can require about 60 GB of transfer per uncached token. [Read the limitations](docs/benchmarks.md) before considering it.
 
-For an existing local Ollama installation, `pagemoe ollama qwen3:4b-instruct-2507-q4_K_M 'What is 19 times 23?'` uses the local daemon. Native Qwen MoE, GLM, DeepSeek and Kimi remain research targets.
+For an existing local Ollama installation, `pagemoe ollama qwen3:4b-instruct-2507-q4_K_M 'What is 19 times 23?'` uses the local daemon. Native Qwen MoE, GLM, full DeepSeek MoE and Kimi remain research targets. The supported R1 distillation is a dense Qwen model.
 
 ## Build on it
 

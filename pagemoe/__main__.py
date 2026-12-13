@@ -9,6 +9,7 @@ import time
 import urllib.request
 from pathlib import Path
 
+from .adapters import MODELS
 from .engine import Ergo
 
 TINY = "trl-internal-testing/tiny-ErgoForCausalLM"
@@ -117,6 +118,8 @@ def main():
     group = run.add_mutually_exclusive_group(required=True)
     group.add_argument("--ids", type=int, nargs="+")
     group.add_argument("--prompt")
+    run.add_argument("--also-ids", type=int, nargs="+", action="append",
+                     help="repeat for independent sequences sharing each layer read with --ids")
     run.add_argument("--page-mib", type=int, default=0, help="temporary MXFP4 page cache on disk")
     stream = commands.add_parser("stream", help="explicit on-demand weight reads over HTTPS")
     stream.add_argument("checkpoint", choices=["tiny", "ergo"])
@@ -138,6 +141,21 @@ def main():
     stream.add_argument("--ids", nargs="+", type=int, required=True)
     stream.add_argument("--tokens", type=int, default=1)
     stream.add_argument("--native", action="store_true")
+    commands.add_parser("models", help="show native dense checkpoints and memory sizes offline")
+    ask = commands.add_parser("ask", help="answer one or more questions with a single KV buffer")
+    ask.add_argument("model", choices=MODELS)
+    ask.add_argument("prompts", nargs="+")
+    ask.add_argument("--document", type=Path, help="prepend a local UTF-8 document to each question")
+    ask.add_argument("--verify", action="store_true", help="also generate independently and compare IDs")
+    ask.add_argument("--tokens", type=int, default=48)
+    chat = commands.add_parser("chat", help="stream replies to independent prompts until /quit")
+    chat.add_argument("model", choices=MODELS)
+    chat.add_argument("--tokens", type=int, default=96)
+    for command in (ask, chat):
+        src = command.add_mutually_exclusive_group(required=True)
+        src.add_argument("--fetch", action="store_true", help="fetch verified files into RAM")
+        src.add_argument("--cache", type=Path, help="store verified files in CACHE/MODEL")
+        src.add_argument("--directory", type=Path, help="read verified files offline from this directory")
     qwen = commands.add_parser("qwen", help="native 4-bit Qwen3-0.6B CPU inference")
     qwen.add_argument("prompt", nargs="?")
     qwen.add_argument(
@@ -163,6 +181,18 @@ def main():
             p.error("tokens must be positive and page budget nonnegative")
         if args.cmd == "plan":
             result = plan(args.context, args.disk)
+        elif args.cmd == "models":
+            result = {key: dict(model=s.name, download_bytes=s.weights[0] + s.tokenizer[0],
+                                kv_bytes_per_token=s.kv_bytes, revision=s.revision)
+                      for key, s in MODELS.items()}
+        elif args.cmd in ("ask", "chat"):
+            from .batch import run as run_batch
+
+            if args.tokens >= 1024:
+                p.error("output must leave space for prompt tokens")
+            result = run_batch(args)
+            if result is None:
+                return
         elif args.cmd == "qwen":
             from .qwen import run as run_qwen
 
@@ -177,6 +207,8 @@ def main():
             result = ollama(args.model, args.prompt, args.tokens)
         else:
             smoke = args.cmd == "tiny"
+            if not smoke and args.also_ids and not args.ids:
+                p.error("--also-ids requires --ids")
             root = tiny(args.dir) if smoke else args.root
             m = Ergo(root, 0 if smoke else args.page_mib, native=not smoke and args.native)
             tokenizer = None
@@ -190,7 +222,10 @@ def main():
                 ids = [2, 42, 123] if smoke else args.ids
             start = time.perf_counter()
             try:
-                output = list(m.generate(ids, 6 if smoke else args.tokens))
+                if not smoke and args.also_ids:
+                    output = m.generate_many([ids, *args.also_ids], args.tokens)
+                else:
+                    output = list(m.generate(ids, 6 if smoke else args.tokens))
             finally:
                 m.pages.close()
             result = dict(
