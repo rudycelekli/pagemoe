@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pagemoe"
+version = "0.1.0a1"
+description = "A CPU research runtime for Ergo and exact-zero MXFP4 paging experiments"
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.26,<3"]
+readme = "README.md"
+license = {file = "LICENSE"}
+
+[project.optional-dependencies]
+text = ["tokenizers>=0.22,<1"]
+reference = ["transformers==5.27.1", "torch>=2.8"]
+
+[project.scripts]
+pagemoe = "pagemoe.__main__:main"
+
+[tool.setuptools]
+packages = ["pagemoe"]
+
+[tool.ruff]
+line-length = 105

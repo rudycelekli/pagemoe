@@ -1,0 +1,150 @@
+"""Lossless rearrangement of MXFP4 codes. No requantization or predicted masks."""
+
+import tempfile
+from collections import OrderedDict
+
+import numpy as np
+
+FP4 = np.array([0, 0.5, 1, 1.5, 2, 3, 4, 6, -0.0, -0.5, -1, -1.5, -2, -3, -4, -6], dtype="f")
+
+
+def unpack(data):
+    codes = np.empty(data.shape[:-1] + (data.shape[-1] * 2,), "u1")
+    codes[..., ::2] = data & 15
+    codes[..., 1::2] = data >> 4
+    return codes
+
+
+def scales(raw):
+    if np.any(raw == 255):
+        raise ValueError("invalid E8M0 scale")
+    return np.ldexp(np.ones(raw.shape, "f"), raw.astype("i") - 127)
+
+
+def dense(x, packed, scale, tile=256):
+    """Multiply by the original [output, packed input] tensor in bounded tiles."""
+    if packed.shape != (len(scale), x.shape[-1] // 2) or scale.shape[1] * 32 != x.shape[-1]:
+        raise ValueError("incompatible MXFP4 matrix")
+    out = np.empty((len(x), len(packed)), "f")
+    for start in range(0, len(packed), tile):
+        sl = slice(start, start + tile)
+        w = FP4[unpack(packed[sl])]
+        w.reshape(len(w), -1, 32)[:] *= scales(scale[sl])[..., None]
+        out[:, sl] = x @ w.T
+    return out
+
+
+def spans(rows, gap=0):
+    """Join gaps when reading the extra bytes costs less than another request."""
+    if gap < 0:
+        raise ValueError("negative gap")
+    if len(rows):
+        for block in np.split(rows, np.flatnonzero(np.diff(rows) > gap + 1) + 1):
+            yield int(block[0]), int(block[-1] + 1)
+
+
+class Pages:
+    def __init__(self, file, packed, scale):
+        self.file = file
+        self.base = file.tell()
+        self.width, half = packed.shape
+        self.channels = 2 * half
+        self.stride = self.width // 2
+        if self.width % 2 or scale.shape != (self.width, self.channels // 32) or self.channels % 32:
+            raise ValueError("expected even output width and 32-channel groups")
+        if np.any(scale == 255):
+            raise ValueError("invalid E8M0 scale")
+        # Transpose pairs of output rows as nibbles. For Ergo one row is 4096 bytes.
+        codes = unpack(packed)
+        for data in ((codes[::2] | (codes[1::2] << 4)).T.copy(), scale.T.copy()):
+            if file.write(data) != data.nbytes:
+                raise OSError("short page write")
+        file.flush()
+        self.size = file.tell() - self.base
+
+    def apply(self, x, gap=0):
+        if x.ndim != 2 or x.shape[1] != self.channels or not np.isfinite(x).all():
+            raise ValueError("invalid activations")
+        active = np.flatnonzero(np.any(x != 0, axis=0))
+        out = np.zeros((len(x), self.width), "f")
+        reads = 0
+        total = 0
+
+        def read(offset, n):
+            nonlocal reads, total
+            self.file.seek(self.base + offset)
+            raw = self.file.read(n)
+            if len(raw) != n:
+                raise ValueError("truncated pages")
+            reads += 1
+            total += n
+            return np.frombuffer(raw, "u1")
+
+        if len(active):
+            # Read the small shared scale table once. It stays in its original groups.
+            scale = scales(
+                read(self.stride * self.channels, self.width * self.channels // 32).reshape(
+                    -1, self.width
+                )
+            )
+            # Coalescing changes only I/O. Arithmetic always visits active rows in order.
+            blocks = np.empty((len(active), self.stride), "u1")
+            offset = 0
+            for a, b in spans(active, gap):
+                block = read(a * self.stride, (b - a) * self.stride).reshape(-1, self.stride)
+                end = np.searchsorted(active, b) if gap else offset + b - a
+                blocks[offset:end] = block[active[offset:end] - a] if gap else block
+                offset = end
+            for i in range(0, len(active), 128):
+                rows = active[i : i + 128]
+                w = FP4[unpack(blocks[i : i + 128])]
+                w *= scale[rows // 32]
+                out += x[:, rows] @ w
+        return out, dict(bytes=total, requests=reads, channels=len(active))
+
+
+class PageCache:
+    """Session-private, bounded, temporary. The source checkpoint remains read-only."""
+
+    def __init__(self, budget):
+        self.budget = budget
+        self.entries = OrderedDict()
+        self.file = None
+        self.slot = None
+        self.used = self.hits = self.read = self.written = 0
+
+    def down(self, key, x, loader):
+        if key in self.entries:
+            entry = self.entries[key]
+            self.entries.move_to_end(key)
+            self.hits += 1
+            y, stats = entry.apply(x)
+            self.read += stats["bytes"]
+            return y
+        packed, scale = loader()
+        size = packed.nbytes + scale.nbytes
+        # All down projections in the supported architecture are the same size.
+        # Reuse slots in one file and bound cumulative writes to two cache fills.
+        if size <= self.budget and self.written + size <= 2 * self.budget:
+            if self.file is None:
+                self.file = tempfile.TemporaryFile(buffering=0)
+                self.slot = size
+            if size != self.slot:
+                raise ValueError("variable cache slot size")
+            if self.used + size > self.budget:
+                _, old = self.entries.popitem(last=False)
+                self.used -= old.size
+                self.file.seek(old.base)
+            else:
+                self.file.seek(self.used)
+            self.entries[key] = Pages(self.file, packed, scale)
+            self.used += size
+            self.written += size
+        return dense(x, packed, scale)
+
+    def close(self):
+        if self.file is not None:
+            self.file.close()
+            self.file = None
+        self.entries.clear()
+        self.used = 0

@@ -1,0 +1,169 @@
+"""CLI for local generation, sizing and a pinned smoke test."""
+
+import argparse
+import hashlib
+import http.client
+import json
+import shutil
+import time
+import urllib.request
+from pathlib import Path
+
+from .engine import Ergo
+
+TINY = "trl-internal-testing/tiny-ErgoForCausalLM"
+REVISION = "4d10385596046c3828024ea8a1e79352278f97d5"
+FILES = {
+    "config.json": "3bf4c69ae0cf065d54b87e36b7e61b7fd16b15e57e6bc05617ab28b30277993b",
+    "model.safetensors": "8943508d319b152c21451ea335f43c9688bf5487b13c7edd7437f507f6917331",
+}
+
+
+def tiny(root):
+    root.mkdir(parents=True, exist_ok=True)
+    for name, digest in FILES.items():
+        target = root / name
+        if target.exists():
+            if hashlib.sha256(target.read_bytes()).hexdigest() != digest:
+                raise ValueError(f"{target} has an unexpected digest, choose another directory")
+            continue
+        url = f"https://huggingface.co/{TINY}/resolve/{REVISION}/{name}"
+        with urllib.request.urlopen(url, timeout=90) as r:
+            data = r.read(52 << 20)
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError("tiny checkpoint digest mismatch")
+        with target.open("xb") as out:
+            out.write(data)
+    return root
+
+
+def plan(context, root):
+    if not 1 <= context <= 1048576:
+        raise ValueError("context must be in [1, 1048576]")
+    size = 625993710592
+    free = shutil.disk_usage(root).free
+    # Layer 0 is dense. Per expert two matrices, two scale tables, one norm.
+    return dict(
+        checkpoint="Amazon-FMR/Ergo",
+        tensor_bytes=size,
+        free_bytes=free,
+        free_space_covers_tensor_payload=free >= size,
+        context=context,
+        fp32_kv_bytes=2 * 8 * 128 * 4 * (16 * context + 48 * min(512, context)),
+        routed_projection_bytes_per_token_no_reuse=63 * 8 * 2 * 4096 * 8192 * 17 // 32,
+        channel_bytes=4096,
+    )
+
+
+def ollama(model, prompt, tokens):
+    """Talk only to the local daemon, with no model pulls or cloud-tag fallback."""
+
+    def call(endpoint, body=None):
+        conn = http.client.HTTPConnection("127.0.0.1", 11434, timeout=120)
+        try:
+            conn.request(
+                "POST" if body else "GET",
+                "/api/" + endpoint,
+                json.dumps(body) if body else None,
+                {"Content-Type": "application/json"},
+            )
+            r = conn.getresponse()
+            if r.status != 200:
+                raise ValueError(f"Ollama {endpoint} returned HTTP {r.status}")
+            return json.loads(r.read())
+        finally:
+            conn.close()
+
+    local = [
+        m
+        for m in call("tags")["models"]
+        if m["name"] == model and m["details"].get("format") == "gguf" and not m.get("remote_host")
+    ]
+    if not local or "cloud" in model.lower():
+        raise ValueError("use the exact tag of an installed local GGUF")
+    result = call(
+        "generate",
+        {
+            "model": model,
+            "prompt": prompt,
+            "stream": False,
+            "keep_alive": 0,
+            "options": {"temperature": 0, "num_predict": tokens},
+        },
+    )
+    return dict(
+        backend="ollama",
+        model=model,
+        digest=local[0]["digest"],
+        output=result["response"],
+        tokens=result["eval_count"],
+        generation_ns=result["eval_duration"],
+    )
+
+
+def main():
+    p = argparse.ArgumentParser(prog="pagemoe")
+    commands = p.add_subparsers(dest="cmd", required=True)
+    info = commands.add_parser("plan", help="size Amazon's MXFP4 release offline")
+    info.add_argument("--context", type=int, default=4096)
+    info.add_argument("--disk", type=Path, default=Path.cwd())
+    demo = commands.add_parser("tiny", help="fetch and verify a ~50 MB random checkpoint")
+    demo.add_argument("--dir", type=Path, default=Path.home() / ".cache" / "pagemoe" / REVISION)
+    run = commands.add_parser("run", help="greedy raw continuation on local Ergo shards")
+    run.add_argument("root", type=Path)
+    group = run.add_mutually_exclusive_group(required=True)
+    group.add_argument("--ids", type=int, nargs="+")
+    group.add_argument("--prompt")
+    run.add_argument("--page-mib", type=int, default=0, help="temporary MXFP4 page cache on disk")
+    local = commands.add_parser("ollama", help="separate adapter for installed local GGUF models")
+    local.add_argument("model")
+    local.add_argument("prompt")
+    for cmd in (run, local):
+        cmd.add_argument("--tokens", type=int, default=8)
+    args = p.parse_args()
+    try:
+        if getattr(args, "tokens", 1) < 1 or getattr(args, "page_mib", 0) < 0:
+            p.error("tokens must be positive and page budget nonnegative")
+        if args.cmd == "plan":
+            result = plan(args.context, args.disk)
+        elif args.cmd == "ollama":
+            result = ollama(args.model, args.prompt, args.tokens)
+        else:
+            smoke = args.cmd == "tiny"
+            root = tiny(args.dir) if smoke else args.root
+            m = Ergo(root, 0 if smoke else args.page_mib)
+            tokenizer = None
+            if not smoke and args.prompt is not None:
+                from tokenizers import Tokenizer
+
+                tokenizer = Tokenizer.from_file(str(root / "tokenizer.json"))
+                ids = tokenizer.encode(args.prompt, add_special_tokens=False).ids
+                ids = [m.c["bos_token_id"]] + ids
+            else:
+                ids = [2, 42, 123] if smoke else args.ids
+            start = time.perf_counter()
+            try:
+                output = list(m.generate(ids, 6 if smoke else args.tokens))
+            finally:
+                m.pages.close()
+            result = dict(
+                backend="native",
+                random_checkpoint=smoke or None,
+                generated=output,
+                seconds=time.perf_counter() - start,
+                shard_bytes=sum(s.bytes for s in m.weights.files.values()),
+                page_hits=m.pages.hits,
+                page_bytes=m.pages.read,
+                page_writes=m.pages.written,
+            )
+            if tokenizer:
+                result["text"] = tokenizer.decode(output)
+            if smoke and output != [192220, 159733, 157013, 39768, 4986, 160121]:
+                raise ValueError("tiny token regression")
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+    except (ValueError, OSError, KeyError, ArithmeticError, ImportError) as exc:
+        p.error(str(exc))
+
+
+if __name__ == "__main__":
+    main()

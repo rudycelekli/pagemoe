@@ -1,0 +1,15 @@
+__pycache__/
+*.egg-info/
+.venv/
+*.safetensors
+*.npy
+*.npz
+*.pages
+.env*
+.DS_Store
+.cache/
+build/
+dist/
+.ruff_cache/
+*.jsonl
+run.json
