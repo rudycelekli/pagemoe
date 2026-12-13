@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Run a sparse language model in your browser. Check every skipped channel against dense math and explore real Amazon Ergo measurements.">
 <title>PageMoE · Gradia Labs</title>
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css?v=3">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css?v=4">
 </head>
 <body>
 <header><a class="brand" href="./"><img src="mark.svg" alt="" width="36" height="36">PageMoE</a>
@@ -95,8 +95,38 @@
 <p><a href="suite.json">Raw data</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/docs/benchmarks.md">Reproduce the test ↗</a> &nbsp; / &nbsp; <a href="experiment.html">Earlier NumPy experiment</a></p></div>
 </div>
 <div id="perf" hidden>
-<div class="intro"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Response benchmark</div>
-<h1>How fast is the first word?</h1>
+<div class="intro"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; CPU benchmark &nbsp; / &nbsp; Apple M4 Pro</div>
+<h1>How soon does it answer?</h1>
+<p>Replay the first twelve tokens at their recorded speed. The new engine reads a block of weights once for up to eight prompt positions. The original kernel handles one position at a time.</p></div>
+<div id="fast-models" role="group" aria-label="Select a CPU benchmark"></div>
+<div class="grid" id="race">
+<section class="paper">
+<div class="line"><h2>Token replay</h2><select id="pair" aria-label="Select a prompt and round"></select></div>
+<p id="race-prompt"></p>
+<div class="line"><b>Original</b><small id="slow-time"></small></div>
+<div class="snippet" id="slow-text"></div>
+<div class="line"><b>Eight at a time</b><small id="fast-time"></small></div>
+<div class="snippet" id="fast-text"></div>
+<div class="line controls"><button id="play-pair" disabled>Replay</button><input id="playhead" type="range" min="0" max="1" step="1" value="1" aria-label="Replay time in milliseconds"><b id="clock"></b></div>
+<small id="race-note"></small>
+</section>
+<section class="display">
+<div class="line"><h2>Time to first token</h2><b class="badge">Median</b></div>
+<div class="stats"><div><strong id="factor">—</strong><small>speedup</small></div><div><strong id="new-first">—</strong><small>first token</small></div></div>
+<div id="fast-bars"></div>
+<div class="line cap"><span>After the first token</span><span id="fast-rate"></span></div>
+<div class="line cap"><span>Full 12-token reply</span><span id="fast-total"></span></div>
+<small>Original → new. Medians of four responses per mode, after loading and warm-up. The replay shows one pair at a time.</small>
+</section></div>
+<div class="detail">
+<h3>Run the same test</h3>
+<p>Each model answered two prompts twice, alternating which kernel went first. Every generated token matched across all 20 pairs. This small test measures runtime and agreement on one machine. It does not grade the answers.</p>
+<p>Start with the <a href="https://github.com/rudycelekli/pagemoe#quick-start">native installation</a>. The first command downloads a verified model once. The second benchmarks it offline.</p>
+<pre id="fast-command"></pre>
+<p><a href="prefill.json">Every timestamp</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/prefill.md">Methods and limitations ↗</a></p>
+</div>
+<details id="previous"><summary>Earlier study · Serial vs parallel Qwen3</summary>
+<div class="intro">
 <p>Qwen3-0.6B · 4-bit CPU · 3 prompts × 3 rounds. We alternated serial and parallel execution on the same machine and checked every generated token.</p></div>
 <div class="grid">
 <section class="paper">
@@ -117,7 +147,7 @@
 <div class="detail"><h3>Repeat on your computer</h3>
 <p>Install the <a href="https://github.com/rudycelekli/pagemoe#quick-start">CPU runtime</a> first. This command fetches about 347 MB once. The report stays on your computer.</p>
 <pre>python -m pagemoe.bench --fetch &gt; speed.json</pre>
-<p><a href="response.json">All token timings</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/README.md">Read the Gradia Labs research log ↗</a></p></div></div>
+<p><a href="response.json">All token timings</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/README.md">Read the Gradia Labs research log ↗</a></p></div></details></div>
 </main>
 <footer><span>PageMoE by <a href="https://gradiahq.com">Gradia Labs ↗</a></span><a href="https://github.com/rudycelekli/pagemoe">Get the CPU runtime ↗</a></footer>
-<script src="lab.js?v=3" defer></script></body></html>
+<script src="lab.js?v=4" defer></script></body></html>

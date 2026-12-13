@@ -146,7 +146,7 @@ def main():
     ask.add_argument("model", choices=MODELS)
     ask.add_argument("prompts", nargs="+")
     ask.add_argument("--document", type=Path, help="prepend a local UTF-8 document to each question")
-    ask.add_argument("--verify", action="store_true", help="also generate independently and compare IDs")
+    ask.add_argument("--verify", action="store_true", help="compare IDs against independent prompts using the original kernel")
     ask.add_argument("--tokens", type=int, default=48)
     chat = commands.add_parser("chat", help="stream replies to independent prompts until /quit")
     chat.add_argument("model", choices=MODELS)
@@ -157,6 +157,11 @@ def main():
         src.add_argument("--cache", type=Path, help="store verified files in CACHE/MODEL")
         src.add_argument("--directory", type=Path, help="read verified files offline from this directory")
     qwen = commands.add_parser("qwen", help="native 4-bit Qwen3-0.6B CPU inference")
+    for command in (ask, chat, qwen):
+        command.add_argument(
+            "--tile", type=int, choices=range(9), default=8,
+            help="prompt positions per packed weight scan (default 8, 0 uses the original kernel)",
+        )
     qwen.add_argument("prompt", nargs="?")
     qwen.add_argument(
         "--interactive",

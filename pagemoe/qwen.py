@@ -59,19 +59,20 @@ def decode_rows(p, s, b, bits=4, fp16=False):
     )
 
 
-def rotate(x, pos, theta=1000000):
-    a, b = np.split(x, 2, axis=1)
-    t = pos * theta ** (-np.arange(a.shape[1]) / a.shape[1])
-    c, s = np.cos(t).astype("f"), np.sin(t).astype("f")
-    return np.concatenate((a * c - b * s, b * c + a * s), axis=1)
+def rotate(x, cosine, sine):
+    a, b = np.split(x, 2, axis=-1)
+    return np.concatenate((a * cosine - b * sine, b * cosine + a * sine), axis=-1)
 
 
 class Decoder:
-    def __init__(self, root=None, spec=DEFAULT):
+    def __init__(self, root=None, spec=DEFAULT, *, tile=8):
         from tokenizers import Tokenizer
 
         from . import _cpu
 
+        if type(tile) is not int or not 0 <= tile <= 8:
+            raise ValueError("use a prompt tile size from 1 to 8, or 0 for the original kernel")
+        self.tile = tile
         self.spec = spec
         self.fp16 = spec.arch != "qwen3"
         self.affine = _cpu.affine
@@ -99,9 +100,16 @@ class Decoder:
         return tuple(self.w[name + "." + s] for s in ("weight", "scales", "biases"))
 
     def linear(self, x, name):
-        data = self.affine(np.ascontiguousarray(x, "f"), *self.tensors(name),
-                           self.parallel, self.spec.bits, self.fp16)
+        rows = len(x) if x.ndim == 2 else 1
+        if not 1 <= rows <= (self.tile or 1):
+            raise ValueError("input exceeds the configured tile size")
+        data = self.affine(
+            np.ascontiguousarray(x, "f"), *self.tensors(name),
+            self.parallel, self.spec.bits, self.fp16, rows if self.tile else 0,
+        )
         y = np.frombuffer(data, dtype="f")
+        if x.ndim == 2:
+            y = y.reshape(rows, -1)
         bias = self.w.get(name + ".bias")
         return y if bias is None else y + bias
 
@@ -113,29 +121,46 @@ class Decoder:
         return np.empty((c.layers, 2, length, c.kv, c.dim), "f")
 
     def step(self, token, pos, kv, predict):
+        return self._chunk([token], pos, kv, predict)
+
+    def _chunk(self, tokens, start, kv, predict):
+        """Run one layer at a time across consecutive positions of a single prompt."""
         c = self.spec
-        row = (t[token : token + 1] for t in self.tensors("model.embed_tokens"))
-        x = decode_rows(*row, c.bits, self.fp16)[0]
+        n = len(tokens)
+        end = start + n
+        if not 1 <= n <= (self.tile or 1) or start < 0 or end > kv.shape[2]:
+            raise ValueError("invalid token tile or KV bounds")
+        indices = np.asarray(tokens, dtype=np.intp)
+        rows = (t[indices] for t in self.tensors("model.embed_tokens"))
+        x = decode_rows(*rows, c.bits, self.fp16)
+        # All layers and both Q/K projections use the same rotary frequencies.
+        positions = np.arange(start, end)[:, None, None]
+        angles = positions * c.theta ** (-np.arange(c.dim // 2) / (c.dim // 2))
+        cosine, sine = np.cos(angles).astype("f"), np.sin(angles).astype("f")
         for i in range(c.layers):
             prefix = f"model.layers.{i}."
             att = prefix + "self_attn."
             h = norm(x, self.w[prefix + "input_layernorm.weight"], c.eps)
 
             def qk(k):
-                u = self.linear(h, att + k + "_proj").reshape(-1, c.dim)
+                u = self.linear(h, att + k + "_proj").reshape(n, -1, c.dim)
                 if c.arch == "qwen3":
                     u = norm(u, self.w[att + k + "_norm.weight"], c.eps)
-                return rotate(u, pos, c.theta)
+                return rotate(u, cosine, sine)
 
-            q = qk("q").reshape(c.kv, c.heads // c.kv, c.dim)
+            q = qk("q").reshape(n, c.kv, c.heads // c.kv, c.dim)
             keys, values = kv[i]
-            keys[pos] = qk("k")
-            values[pos] = self.linear(h, att + "v_proj").reshape(c.kv, c.dim)
-            scores = np.einsum("hgd,thd->hgt", q, keys[: pos + 1]) * (c.dim**-0.5)
-            prob = np.exp(scores - scores.max(-1, keepdims=True))
-            prob /= prob.sum(-1, keepdims=True)
-            a = np.einsum("hgt,thd->hgd", prob, values[: pos + 1])
-            x = x + self.linear(a.reshape(-1), att + "o_proj")
+            keys[start:end] = qk("k")
+            values[start:end] = self.linear(h, att + "v_proj").reshape(n, c.kv, c.dim)
+            a = np.empty_like(q)
+            for r in range(n):
+                # Projections for future positions are ready but must stay invisible.
+                prefix_end = start + r + 1
+                scores = np.einsum("hgd,thd->hgt", q[r], keys[:prefix_end]) * (c.dim**-0.5)
+                prob = np.exp(scores - scores.max(-1, keepdims=True))
+                prob /= prob.sum(-1, keepdims=True)
+                a[r] = np.einsum("hgt,thd->hgd", prob, values[:prefix_end])
+            x = x + self.linear(a.reshape(n, -1), att + "o_proj")
             mlp = prefix + "mlp."
             h = norm(x, self.w[prefix + "post_attention_layernorm.weight"], c.eps)
             gate = self.linear(h, mlp + "gate_proj")
@@ -143,7 +168,7 @@ class Decoder:
             x = x + self.linear(act * self.linear(h, mlp + "up_proj"), mlp + "down_proj")
         if predict:
             head = "model.embed_tokens" if c.tied else "lm_head"
-            logits = self.linear(norm(x, self.w["model.norm.weight"], c.eps), head)
+            logits = self.linear(norm(x[-1], self.w["model.norm.weight"], c.eps), head)
             if not np.isfinite(logits).all():
                 raise ArithmeticError("nonfinite logits")
             return logits
@@ -156,15 +181,23 @@ class Decoder:
 
     def continue_ids(self, prompt_ids, count, kv, start):
         """Only read KV positions before start. Never modify the supplied prompt."""
-        ids = list(prompt_ids)
-        for pos in range(start, len(ids) + count - 1):
-            logits = self.step(ids[pos], pos, kv, pos >= len(ids) - 1)
-            if logits is not None:
-                tok = int(logits.argmax())
-                if tok in self.spec.eos:
-                    break
-                yield tok
-                ids.append(tok)
+        if not 0 <= start < len(prompt_ids) or count < 1:
+            raise ValueError("invalid prefix or generation length")
+        width = getattr(self, "tile", 0) or 1
+        for pos in range(start, len(prompt_ids), width):
+            chunk = prompt_ids[pos:pos + width]
+            predict = pos + len(chunk) == len(prompt_ids)
+            if len(chunk) == 1:
+                logits = self.step(chunk[0], pos, kv, predict)
+            else:
+                logits = self._chunk(chunk, pos, kv, predict)
+        for i in range(count):
+            tok = int(logits.argmax())
+            if tok in self.spec.eos:
+                return
+            yield tok
+            if i + 1 < count:
+                logits = self.step(tok, len(prompt_ids) + i, kv, True)
 
 
 Qwen = Decoder  # Existing Qwen3 API
@@ -233,7 +266,7 @@ def run(args):
     spec = DEFAULT
     if args.cache:
         prepare(args.cache, spec)
-    m = Decoder(args.directory or args.cache, spec)
+    m = Decoder(args.directory or args.cache, spec, tile=args.tile)
     if args.interactive:
         return session(m, args.tokens, args.prompt)
     loaded = time.perf_counter()
@@ -252,6 +285,7 @@ def run(args):
         decode_tps=metrics["decode_tps"],
         p95_gap_ms=metrics["p95_gap_ms"],
         backend=f"native-affine{spec.bits}",
+        tile=m.tile,
         model=spec.name.removesuffix(f"-{spec.bits}bit"),
         text=m.tokenizer.decode(ids),
         generated=ids,

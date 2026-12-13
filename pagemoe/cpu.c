@@ -151,7 +151,7 @@ typedef struct {
     const uint8_t *packed, *scales, *biases;
     float *output;
     size_t n, rows, parts;
-    int bits, fp16;
+    int bits, fp16, batch;
 } AffineTask;
 
 // Independent output rows. Every partition retains the same FP32 sum order.
@@ -189,12 +189,19 @@ static void affine_rows(void *context, size_t index) {
     }
 }
 
+#include "tile.h"
+
 static PyObject *affine(PyObject *self, PyObject *args) {
     Py_buffer x, p, s, b;
-    int parallel=0, bits=4, fp16=0;
-    if (!PyArg_ParseTuple(args, "y*y*y*y*|pip", &x,&p,&s,&b,&parallel,&bits,&fp16)) return NULL;
+    int parallel=0, bits=4, fp16=0, tile=0;
+    if (!PyArg_ParseTuple(args, "y*y*y*y*|pipi", &x,&p,&s,&b,&parallel,&bits,&fp16,&tile)) return NULL;
     PyObject *out=NULL;
-    Py_ssize_t n=x.len/4;
+    if (tile < 0 || tile > 8 || (tile && (x.len/4)%tile)) {
+        PyErr_SetString(PyExc_ValueError, "invalid affine tile size");
+        goto done;
+    }
+    int batch=tile ? tile : 1;
+    Py_ssize_t n=x.len/4/batch;
     Py_ssize_t stride = bits==8 ? n : n/2;
     if ((bits!=4 && bits!=8) || !aligned4(x) || !n || n%64 || !p.len || p.len%stride ||
         s.len!=p.len/(bits==8?32:16) || s.len!=b.len) {
@@ -202,19 +209,20 @@ static PyObject *affine(PyObject *self, PyObject *args) {
         goto done;
     }
     Py_ssize_t rows=p.len/stride;
-    out=PyBytes_FromStringAndSize(NULL,rows*4);
+    out=PyBytes_FromStringAndSize(NULL,rows*4*batch);
     if (!out) goto done;
-    AffineTask task={x.buf,p.buf,s.buf,b.buf,(float*)PyBytes_AS_STRING(out),n,rows,1,bits,fp16};
+    AffineTask task={x.buf,p.buf,s.buf,b.buf,(float*)PyBytes_AS_STRING(out),n,rows,1,bits,fp16,batch};
+    void (*compute)(void *,size_t) = tile ? tiled_rows : affine_rows;
     Py_BEGIN_ALLOW_THREADS
 #ifdef __APPLE__
     if (parallel && rows >= 512) {
         task.parts=16;
         dispatch_apply_f(task.parts,dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT,0),
-                         &task,affine_rows);
+                         &task,compute);
     } else
 #endif
     {
-        affine_rows(&task,0);
+        compute(&task,0);
     }
     Py_END_ALLOW_THREADS
 done:

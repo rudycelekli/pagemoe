@@ -83,7 +83,7 @@ def main():
     if a.rounds < 1 or not 2 <= a.tokens <= 960:
         p.error("positive rounds and 2–960 tokens required")
     t = time.perf_counter()
-    m = Qwen(a.directory)
+    m = Qwen(a.directory, tile=0)  # Reproduce the original dispatch study.
     load = time.perf_counter() - t
     report = run(m, a.rounds, a.tokens)
     if sys.platform in ("darwin", "linux"):

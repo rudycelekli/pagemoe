@@ -40,9 +40,9 @@ printf 'Use only the note. Answer with one word.\nNote: Mira takes the blue trai
 pagemoe ask qwen3 --cache .cache --document note.txt --verify --tokens 8 "Where is Mira going?" "What color is her bag?" "Which day does she travel?"
 ```
 
-On our M4 Pro, Qwen3 answered Paris, red and Monday. One KV buffer let it skip 68 of 147 prompt steps. Across five adapters, shared prefixes gave **1.27× to 2.79× batch speedups** in two runs per mode on one busy Mac. DeepSeek began reasoning and ran out of tokens. [See every answer and timing](research/batching.md).
+In our earlier prefix study on an M4 Pro, Qwen3 answered Paris, red and Monday. One KV buffer let it skip 68 of 147 prompt steps. Across five adapters, shared prefixes gave **1.27× to 2.79× batch speedups** in two runs per mode on one busy Mac. DeepSeek began reasoning and ran out of tokens. [See every answer and timing](research/batching.md).
 
-`--verify` repeats the work independently and compares token IDs. Omit it for everyday use. The first run saves verified weights under `.cache/MODEL`. To run offline, use `--directory .cache/qwen3` instead of `--cache .cache`. Set a longer output limit for reasoning. The CLI uses at most 1,024 tokens per request including the chat template. Models can make mistakes.
+`--verify` repeats the work independently with the original kernel and compares token IDs. Omit it for everyday use. The first run saves verified weights under `.cache/MODEL`. To run offline, use `--directory .cache/qwen3` instead of `--cache .cache`. Set a longer output limit for reasoning. The CLI uses at most 1,024 tokens per request including the chat template. Models can make mistakes.
 
 ### Original Qwen3 command
 
@@ -55,7 +55,19 @@ pagemoe qwen --directory .cache/qwen --interactive
 
 The model uses greedy, non-thinking decoding with a 1,024-token combined limit. It can make factual errors. Qwen uses a separate affine kernel because SiLU does not guarantee useful exact zeros. [Model and license](https://huggingface.co/mlx-community/Qwen3-0.6B-4bit)
 
-## How fast is it?
+## How fast is the first token?
+
+[Replay the same response side by side](https://rudycelekli.github.io/pagemoe/#speed). PageMoE now processes up to eight prompt positions per pass over the packed weights. On one M4 Pro, median first-token speedups ranged from **2.66× to 4.66×** across five CPU models. Qwen3 went from 1,888 to 526 ms. All 240 generated token IDs matched the original kernel.
+
+Two prompts, two rounds, twelve tokens each. Model load is excluded. Two Coder runs had slower decoding after the first token. [Methods and every result](research/prefill.md)
+
+```sh
+python -m pagemoe.prefill smol --resume .cache/pilot > speed.json
+```
+
+This reads the model saved in the quick start and resumes completed comparisons offline. Use `--tile 0` with `chat` or `ask` to run the original kernel.
+
+### Earlier Qwen3 serial vs parallel study
 
 One Apple M4 Pro, 24 GiB. Same Qwen weights, three prompts, three rounds, 24 tokens per response. Medians exclude initial fetch and load. Every serial/parallel pair produced identical IDs.
 

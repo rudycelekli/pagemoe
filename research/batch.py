@@ -47,7 +47,7 @@ def main():
     a = p.parse_args()
     spec = MODELS[a.model]
     t = time.perf_counter()
-    m = Decoder(a.directory, spec)
+    m = Decoder(a.directory, spec, tile=0)  # Keep the historical prefix baseline.
     load = time.perf_counter() - t
     report = measure(m)
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss

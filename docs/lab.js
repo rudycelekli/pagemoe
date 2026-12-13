@@ -128,6 +128,7 @@ async function page(){
   if(speed){
     $('nav-speed').setAttribute('aria-current','page');
     if(!$('first-plot').childElementCount)renderSpeed();
+    if(!$('fast-models').childElementCount)renderReplay();
   }else $('nav-speed').removeAttribute('aria-current');
   for(const id of ['live','ergo']){
     $(id).hidden=models||speed||(id==='ergo')!==ergo;
@@ -247,4 +248,86 @@ async function renderModels(){
     }
     choose(reports.find(m=>m.key==='qwen3'));
   }catch{text('choices','Could not load the measurements. Please reload.');}
+}
+
+async function renderReplay(){
+  const names={smol:'SmolLM2 135M',qwen25:'Qwen2.5 0.5B',coder:'Qwen2.5 Coder',qwen3:'Qwen3 0.6B',deepseek:'DeepSeek R1 Distill'};
+  const secs=ms=>(ms/1000).toFixed(2)+' s';
+  const slider=$('playhead'), play=$('play-pair'), select=$('pair');
+  let data,report,pair,end,frame=null,elapsed=0;
+  function pause(){
+    if(frame!==null)cancelAnimationFrame(frame);
+    frame=null;
+    play.textContent=elapsed===0||elapsed>=end?'Replay':'Resume';
+  }
+  function seek(ms){
+    elapsed=Math.min(ms,end);
+    slider.value=Math.round(elapsed);
+    text('clock',secs(elapsed));
+    for(const [i,row] of pair.entries()){
+      const id=i?'fast':'slow';
+      const shown=row.token_ms.filter(t=>t<=elapsed).length;
+      text(id+'-text',shown?report.replay[row.prompt][shown-1]:'Reading prompt…');
+      text(id+'-time',shown+' / '+row.ids.length+' · '+secs(row.first_ms)+' to first token');
+    }
+  }
+  function choosePair(){
+    const [prompt,round]=select.value.split('-').map(Number);
+    pair=report.trials.filter(r=>r.round===round&&r.prompt===prompt).sort((a,b)=>a.tile-b.tile);
+    end=Math.ceil(Math.max(...pair.map(r=>r.total_ms)));
+    slider.max=end;
+    text('race-prompt',data.prompts[prompt]);
+    text('race-note',pair[0].prompt_tokens+' input tokens · '+pair[0].ids.length+' generated · Recorded CPU timings');
+    seek(end);
+    pause();
+  }
+  function choose(key){
+    report=data.reports[key];
+    for(const b of $('fast-models').children)b.setAttribute('aria-pressed',String(b.value===key));
+    const a=report.medians.original,b=report.medians.tiled;
+    text('factor',(a.first_ms/b.first_ms).toFixed(2)+'×');
+    text('new-first',Math.round(b.first_ms)+' ms');
+    text('fast-rate',a.decode_tps.toFixed(1)+' → '+b.decode_tps.toFixed(1)+' tok/s');
+    text('fast-total',secs(a.total_ms)+' → '+secs(b.total_ms));
+    text('fast-command','pagemoe ask '+key+' --cache .cache --tokens 2 "Hello"\npython -m pagemoe.prefill '+key+' --resume .cache/timing');
+    const bars=$('fast-bars');
+    bars.replaceChildren();
+    for(const [label,row] of [['Original',a],['Eight at a time',b]]){
+      const line=document.createElement('div'),name=document.createElement('b'),number=document.createElement('b');
+      line.className='line';name.textContent=label;number.textContent=Math.round(row.first_ms)+' ms';
+      const bar=document.createElement('div'),fill=document.createElement('div');
+      bar.className='track';fill.style.width=100*row.first_ms/Math.max(a.first_ms,b.first_ms)+'%';
+      line.append(name,number);bar.append(fill);bars.append(line,bar);
+    }
+    choosePair();
+  }
+  try{
+    data=await (await fetch('./prefill.json')).json();
+    for(let round=0;round<data.rounds;round++){
+      ['Code','Story'].forEach((label,i)=>select.add(new Option(label+' · Run '+(round+1),i+'-'+round)));
+    }
+    select.value='1-0';
+    for(const key of Object.keys(names)){
+      const button=document.createElement('button');
+      button.textContent=names[key];button.value=key;button.onclick=()=>choose(key);
+      $('fast-models').append(button);
+    }
+    choose('qwen3');
+    select.onchange=choosePair;
+    slider.oninput=()=>{seek(Number(slider.value));pause()};
+    play.disabled=false;
+    play.onclick=()=>{
+      if(frame!==null)return pause();
+      if(elapsed>=end)seek(0);
+      play.textContent='Pause';
+      const start=performance.now()-elapsed;
+      function tick(now){
+        seek(Math.max(0,now-start));
+        if(elapsed>=end)return pause();
+        frame=requestAnimationFrame(tick);
+      }
+      frame=requestAnimationFrame(tick);
+    };
+    window.addEventListener('hashchange',pause);
+  }catch{text('fast-models','Could not load the recorded responses. Please reload.');}
 }

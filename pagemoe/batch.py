@@ -71,13 +71,14 @@ def run(args):
     if args.cache:
         root = args.cache / args.model
         prepare(root, spec)
-    model = Decoder(root, spec)
+    model = Decoder(root, spec, tile=args.tile)
     if args.cmd == "chat":
         return session(model, args.tokens)
     load = time.perf_counter() - start
     result = batch(model, prompts, args.tokens)
     if args.verify:
+        model.tile = 0
         baseline = batch(model, prompts, args.tokens, reuse=False)
         verify(baseline, result)
         result.update(identical=True, independent_ms=baseline["elapsed_ms"])
-    return dict(model=spec.name, revision=spec.revision, load_seconds=load, **result)
+    return dict(model=spec.name, revision=spec.revision, tile=args.tile, load_seconds=load, **result)

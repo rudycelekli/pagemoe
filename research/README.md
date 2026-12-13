@@ -4,6 +4,10 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## How much sooner can the CPU produce the first token?
+
+[Packed prompt processing, paired trials and replay](prefill.md) · [Interactive results](https://rudycelekli.github.io/pagemoe/#speed)
+
 ## 01 · Can storage follow activation rather than expert boundaries?
 
 **Supported for logical traffic on one layer.** Compute squared ReLU and form the union of nonzero channels for tokens using an expert. Transpose MXFP4 codes into 4 KiB records. Each 8 KiB exponent row covers 32 channels. Gather the exact union of required scale rows. No weights change precision. On five prompts the reader requested 41.23 MiB instead of 680 MiB for 40 down projections, with 5,679 reads instead of 80. [Method and caveats](../docs/benchmarks.md) · [Channel traces](../docs/suite.json)

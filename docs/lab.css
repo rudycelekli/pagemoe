@@ -11,9 +11,9 @@ pre{font:15px/1.4 var(--mono);white-space:pre-wrap}select,label{font-size:13px}s
 @media(max-width:400px){.settings,.line{flex-wrap:wrap;gap:5px}.stats{gap:16px}.grid>section{padding:15px}.key{gap:12px}.key span:last-child{margin-left:0}}
 .timings{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:26px 0 10px;padding:17px 0;border-block:1px solid var(--line)}.timings strong{font-size:clamp(20px,2.3vw,32px);letter-spacing:-.045em}.trial{display:grid;grid-template-columns:55px 1fr 90px;gap:10px;font:12px var(--mono);align-items:center;margin:10px 0}.trial div div{height:6px;background:#64847a}.trial div div+div{background:var(--mint);margin-top:2px}#trial-bars{margin:18px 0 24px}#first-plot,#rate-plot{margin-top:12px}#perf pre{min-height:0;overflow-wrap:anywhere}#perf .display .stats strong{font-size:clamp(30px,4vw,52px)}
 @media(max-width:740px){.timings{grid-template-columns:1fr 1fr}nav{justify-content:space-between;gap:4px}nav a{font-size:13px}.trial{font-size:11px;gap:6px;grid-template-columns:50px 1fr 78px}}
-#choices{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
-#choices button{padding:10px 15px;border:1px solid var(--line);border-radius:8px;font-size:14px;color:var(--ink)}
-#choices button[aria-pressed=true]{background:var(--ink);color:var(--mint)}
+:is(#choices,#fast-models){display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+:is(#choices,#fast-models) button{padding:10px 15px;border:1px solid var(--line);border-radius:8px;font-size:14px;color:var(--ink)}
+:is(#choices,#fast-models) button[aria-pressed=true]{background:var(--ink);color:var(--mint)}
 #models .quote{font:18px/1.45 Georgia,serif;margin:17px 0;padding-left:14px;border-left:3px solid var(--line);white-space:pre-line}
 #answers>div{border-top:1px solid var(--line);padding:9px 0;font-size:14px}
 #answers b{display:block;color:var(--green);font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -25,5 +25,25 @@ pre{font:15px/1.4 var(--mono);white-space:pre-wrap}select,label{font-size:13px}s
 #comparisons .shared{margin-bottom:18px}
 #models .cap{border-top:1px solid #456259;padding:13px 0;flex-wrap:wrap}
 #command,#selected{overflow-wrap:anywhere}
-@media(max-width:440px){nav a{font-size:12px}#choices button{padding:7px 9px;font-size:13px}#models .stats strong{font-size:32px}}
+@media(max-width:440px){nav a{font-size:12px}:is(#choices,#fast-models) button{padding:7px 9px;font-size:13px}#models .stats strong{font-size:32px}}
 @media(max-width:355px){nav{flex-wrap:wrap}nav a{font-size:11px}}
+#race .line{flex-wrap:wrap}
+#race-prompt{font:17px/1.38 Georgia,serif;min-height:72px;margin:16px 0}
+.snippet{font:15px/1.42 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;height:108px;overflow:auto;background:#f4f5ef;padding:10px 12px;margin:4px 0 14px;border-radius:8px}
+#fast-text{background:#e7f8db}
+#race .controls{flex-wrap:nowrap;margin:2px 0 13px}
+#play-pair{color:white;background:var(--green);border-radius:7px;padding:9px 14px;min-width:88px}
+#playhead{min-width:0;flex:1}
+#clock{min-width:54px;text-align:right}
+#race-note{line-height:1.5}
+#fast-bars .track{background:#26443e;height:17px;margin:7px 0 18px}
+#fast-bars .track:last-child div{background:var(--mint)}
+#race .cap{border-top:1px solid #456259;padding:12px 0}
+#race .cap span:last-child{color:white}
+#race .display>small{margin-top:10px}
+#fast-command{overflow-wrap:anywhere}
+#previous{margin:24px 0 42px;border-top:1px solid var(--line);padding-top:22px}
+summary{cursor:pointer;font-weight:600}
+@media(max-width:470px){#race .stats strong{font-size:31px}#race .stats{gap:14px}#race .cap{gap:5px}}
+
+#perf h1{letter-spacing:-.055em}
