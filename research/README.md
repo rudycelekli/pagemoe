@@ -1,0 +1,59 @@
+# Gradia Labs · PageMoE research
+
+[Gradia Labs](https://gradiahq.com) · [Live experiments](https://rudycelekli.github.io/pagemoe/) · [Runtime](../pagemoe)
+
+We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
+
+## 01 · Can storage follow activation rather than expert boundaries?
+
+**Supported for logical traffic on one layer.** Compute squared ReLU and form the union of nonzero channels for tokens using an expert. Transpose MXFP4 codes into 4 KiB records. Each 8 KiB exponent row covers 32 channels. Gather the exact union of required scale rows. No weights change precision. On five prompts the reader requested 41.23 MiB instead of 680 MiB for 40 down projections, with 5,679 reads instead of 80. [Method and caveats](../docs/benchmarks.md) · [Channel traces](../docs/suite.json)
+
+## 02 · Can a statistical model compress the remaining scales?
+
+**Hypothesis.** E8M0 exponents may be predictable enough to retain scales for more experts in a small RAM budget. We need independent access because decoding an entire checkpoint for one token is impractical.
+
+**Implementation.** Fit a categorical distribution with one reserved count per symbol and largest-remainder rounding. Encode each row of 8,192 exponents independently with byte-oriented range asymmetric numeral systems (rANS) at 14-bit precision. Fall back to raw rows on expansion. Charge the 512-byte table and 32-bit offsets per tensor. Compare against independent zlib level 6 streams with offsets. The [statistical model](../pagemoe/scale_codec.py) and [C coder](../pagemoe/ans.h) are experimental. Use trusted buffers and verify digests separately.
+
+**Study A.** Fit on eight compiler-prompt experts from layer 1. Freeze the model. Evaluate on 27 other experts in layer 1 and five fixed expert IDs at each of layers 16, 32, 48 and 63. Collect only scale tensors from pinned Amazon files. [Full record](../results/scales.json)
+
+| Split | Raw MiB | zlib MiB | Frozen rANS MiB |
+| --- | ---: | ---: | ---: |
+| Fit | 8 | 1.700 | 1.361 |
+| Other layer-1 experts | 27 | 5.732 | 4.856 |
+| Other layers | 20 | 3.052 | 4.227 |
+
+**Reject the single-table assumption.** The first-layer distribution transferred poorly. For the 40 earlier routes the aggregate scale request size would drop from 22.70 MiB to 4.00 MiB with this encoding. This is trace replay. Channel codes add 18.53 MiB either way. Physical storage traffic remains unmeasured.
+
+**Study B.** Change the estimator after observing Study A. Freeze a new panel of 20 experts, IDs 7, 53, 109, 179 and 233 at layers 8, 24, 40 and 56. Fit the first eight scale rows of each tensor and test on the other 120. Exclude calibration rows from all scored payloads. [Full record](../results/transfer.json)
+
+| Code | Scored MiB | Median decode per 120 rows |
+| --- | ---: | ---: |
+| Uncompressed | 18.750 | Untimed |
+| zlib | 2.510 | 0.93 ms |
+| Frozen rANS | 3.517 | 5.83 ms |
+| Locally fitted rANS | 1.749 | 5.77 ms |
+
+Local calibration beat zlib on bytes for 20/20 tensors. Decoding cost about 6.2× more time on this Mac. The implementation reconstructs the lookup per row. Times are medians of expert medians, three trials after a warm-up. Every byte was checked. Deeper samples test **scale compression only**. We measured no hidden states, routes or generated answers at those depths.
+
+**Decision.** Keep this codec out of the default runtime. Next test amortizing the lookup across rows, calibrate cost per device and measure a cache with a fixed RAM budget.
+
+## Reproduce and extend
+
+Install with the CPU extension. Check [Amazon's terms](https://huggingface.co/Amazon-FMR/Ergo/blob/main/LICENSE.md). The two explicit downloads below request about 85 MiB plus retries in total. Choose a new directory for scales and keep it private.
+
+```sh
+python -m research.replay --kib 16
+python -m research.collect --fetch .cache/scales
+python -m research.evaluate .cache/scales > study-a.json
+python -m research.transfer --fetch > study-b.json
+```
+
+Replay works offline. Study B reads the published frozen table from results/scales.json. Compare hashes, bytes, round trips and time distributions separately. For new baselines account for all tables, metadata and stored exceptions.
+
+## Where the contribution sits
+
+[LLM in a Flash](https://machinelearning.apple.com/research/efficient-large-language) studies flash-aware loading. [PowerInfer](https://arxiv.org/abs/2312.12456) exploits activation locality. [Practical activation sparsity for quantized LLMs](https://arxiv.org/abs/2511.04477) already investigates layout choices for quantized sparse computation. [ZipNN](https://arxiv.org/abs/2411.05239) studies lossless weight compression. Entropy coding and zero skipping are established techniques.
+
+Our contribution is the executable design for Amazon's packed experts, joint channel and exponent access traces, and a falsifiable comparison of calibration across expert depth. We have not established first invention or a frontier-model speed record.
+
+**Open experiment.** Can a policy fitted on earlier traces choose among compressed scale caching, raw reads and contiguous gathers? Compare against LRU, zlib and a device-calibrated threshold. Freeze unrelated prompts and machines before selection. Report cold starts, read amplification, median and p95 response latency, peak RSS and token parity. Keep prompts and routing logs private unless contributors explicitly choose to share them.

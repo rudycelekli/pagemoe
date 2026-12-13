@@ -23,16 +23,18 @@ def unique(pairs):
     return data
 
 
-def fetch(url, start, size):
+def fetch(url, start, size, reserve=None):
     end = start + size - 1
     req = urllib.request.Request(url, headers={"Range": f"bytes={start}-{end}"})
     for attempt in range(3):
+        if reserve:
+            reserve(size)
         try:
             with urllib.request.urlopen(req, timeout=90) as r:
                 content_range = r.headers.get("Content-Range", "")
                 if r.status != 206 or not re.fullmatch(f"bytes {start}-{end}/[0-9]+", content_range):
                     raise ValueError("server did not honor the requested byte range")
-                data = r.read(size + 1)
+                data = r.read(size)
                 if len(data) != size:
                     raise OSError("short range response")
                 return data
@@ -43,7 +45,8 @@ def fetch(url, start, size):
 
 
 class Shard:
-    def __init__(self, source, remote=False):
+    def __init__(self, source, remote=False, reader=fetch):
+        self.reader = reader
         self.source = source
         self.remote = remote
         self.bytes = 0
@@ -74,7 +77,7 @@ class Shard:
 
     def read(self, start, size):
         if self.remote:
-            data = fetch(self.source, start, size)
+            data = self.reader(self.source, start, size)
             self.digest.update(data)
         else:
             with open(self.source, "rb", buffering=0) as f:
@@ -107,9 +110,7 @@ def amazon(index, bf16=False):
     if index not in (1, 2, 3):
         raise ValueError("public probe is restricted to the first three shards")
     repo, rev = ("Ergo-bf16", BF_REV) if bf16 else ("Ergo", REV)
-    url = (
-        f"https://huggingface.co/Amazon-FMR/{repo}/resolve/{rev}/model-{index:05}-of-00065.safetensors"
-    )
+    url = f"https://huggingface.co/Amazon-FMR/{repo}/resolve/{rev}/model-{index:05}-of-00065.safetensors"
     return Shard(url, remote=True)
 
 
@@ -125,12 +126,15 @@ class Weights:
             else None
         )
 
+    def open_shard(self, filename):
+        return Shard(self.root / filename)
+
     def shard(self, name):
         filename = self.index[name] if self.index is not None else "model.safetensors"
         if not re.fullmatch(r"[a-zA-Z0-9_.-]+\.safetensors", filename):
             raise ValueError("invalid shard name")
         if filename not in self.files:
-            self.files[filename] = Shard(self.root / filename)
+            self.files[filename] = self.open_shard(filename)
         return self.files[filename]
 
     def get(self, name, *args):

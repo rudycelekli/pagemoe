@@ -21,10 +21,27 @@ def scales(raw):
     return np.ldexp(np.ones(raw.shape, "f"), raw.astype("i") - 127)
 
 
-def dense(x, packed, scale, tile=256):
+def kernel(x, packed, scale, width, sparse):
+    from . import _cpu
+
+    if packed.dtype != np.uint8 or scale.dtype != np.uint8:
+        raise ValueError("packed data and scales must be uint8")
+    data = _cpu.project(
+        np.ascontiguousarray(x, np.float32),
+        np.ascontiguousarray(packed),
+        np.ascontiguousarray(scale),
+        width,
+        sparse,
+    )
+    return np.frombuffer(data, dtype=np.float32).reshape(1, width)
+
+
+def dense(x, packed, scale, tile=256, native=False):
     """Multiply by the original [output, packed input] tensor in bounded tiles."""
     if packed.shape != (len(scale), x.shape[-1] // 2) or scale.shape[1] * 32 != x.shape[-1]:
         raise ValueError("incompatible MXFP4 matrix")
+    if native and len(x) == 1:
+        return kernel(x, packed, scale, len(packed), False)
     out = np.empty((len(x), len(packed)), "f")
     for start in range(0, len(packed), tile):
         sl = slice(start, start + tile)
@@ -62,7 +79,7 @@ class Pages:
         file.flush()
         self.size = file.tell() - self.base
 
-    def apply(self, x, gap=0):
+    def apply(self, x, gap=0, native=False):
         if x.ndim != 2 or x.shape[1] != self.channels or not np.isfinite(x).all():
             raise ValueError("invalid activations")
         active = np.flatnonzero(np.any(x != 0, axis=0))
@@ -81,12 +98,22 @@ class Pages:
             return np.frombuffer(raw, "u1")
 
         if len(active):
-            # Read the small shared scale table once. It stays in its original groups.
-            scale = scales(
-                read(self.stride * self.channels, self.width * self.channels // 32).reshape(
-                    -1, self.width
+            use_cpu = native and len(x) == 1
+            scale_start = self.stride * self.channels
+            if use_cpu:
+                # Fetch each needed group once, then align with the active-channel order.
+                groups, order = np.unique(active // 32, return_inverse=True)
+                table = np.empty((len(groups), self.width), "u1")
+                i = 0
+                for a, b in spans(groups):
+                    raw = read(scale_start + a * self.width, (b - a) * self.width)
+                    table[i : i + b - a] = raw.reshape(-1, self.width)
+                    i += b - a
+                scale = table[order]
+            else:
+                scale = scales(
+                    read(scale_start, self.width * self.channels // 32).reshape(-1, self.width)
                 )
-            )
             # Coalescing changes only I/O. Arithmetic always visits active rows in order.
             blocks = np.empty((len(active), self.stride), "u1")
             offset = 0
@@ -95,6 +122,9 @@ class Pages:
                 end = np.searchsorted(active, b) if gap else offset + b - a
                 blocks[offset:end] = block[active[offset:end] - a] if gap else block
                 offset = end
+            if use_cpu:
+                out = kernel(x[0, active], blocks, scale, self.width, True)
+                return out, dict(bytes=total, requests=reads, channels=len(active))
             for i in range(0, len(active), 128):
                 rows = active[i : i + 128]
                 w = FP4[unpack(blocks[i : i + 128])]
@@ -106,7 +136,8 @@ class Pages:
 class PageCache:
     """Session-private, bounded, temporary. The source checkpoint remains read-only."""
 
-    def __init__(self, budget):
+    def __init__(self, budget, native=False):
+        self.native = native
         self.budget = budget
         self.entries = OrderedDict()
         self.file = None
@@ -118,7 +149,7 @@ class PageCache:
             entry = self.entries[key]
             self.entries.move_to_end(key)
             self.hits += 1
-            y, stats = entry.apply(x)
+            y, stats = entry.apply(x, native=self.native)
             self.read += stats["bytes"]
             return y
         packed, scale = loader()
@@ -140,7 +171,7 @@ class PageCache:
             self.entries[key] = Pages(self.file, packed, scale)
             self.used += size
             self.written += size
-        return dense(x, packed, scale)
+        return dense(x, packed, scale, native=self.native)
 
     def close(self):
         if self.file is not None:

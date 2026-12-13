@@ -13,3 +13,6 @@ dist/
 .ruff_cache/
 *.jsonl
 run.json
+*.so
+*.pyd
+tokenizer.json

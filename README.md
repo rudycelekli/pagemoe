@@ -1,84 +1,103 @@
-# PageMoE
+# PageMoE · Gradia Labs
 
-**Read the active channels inside a routed expert.** An experimental CPU runtime for Amazon Ergo with a reproducible test on real MXFP4 weights.
+**A CPU inference lab for machines with limited memory.** Run a small Qwen model locally, watch a language model choose its active channels in a browser, or study selective reads on real Amazon Ergo weights.
 
-[Experiment](docs/research.md) · [Raw results](results/ergo.json) · [Interactive report](docs/experiment.html) · [Contributing](CONTRIBUTING.md)
+[**Try it in your browser →**](https://rudycelekli.github.io/pagemoe/) · [Performance](https://rudycelekli.github.io/pagemoe/#speed) · [Ergo explorer](https://rudycelekli.github.io/pagemoe/#ergo) · [Research log](research/README.md) · [Gradia Labs](https://gradiahq.com)
 
-Ergo picks eight experts per sparse layer. Inside those experts, its squared ReLU sets many activations to exactly zero. What if the SSD could skip their weights too?
+## What works
 
-PageMoE transposes the packed 4-bit codes so that each channel becomes one 4 KiB row. It keeps the original power-of-two scales. The CPU computes the up projection, then asks for the down rows with nonzero activations. No trained predictor, additional quantization, or activation threshold is required.
+| Try | What runs | Evidence |
+| --- | --- | --- |
+| [Browser lab](https://rudycelekli.github.io/pagemoe/) | TinyStories SparseTransformer in a CPU worker, 131 MB first download | [112/112 generated IDs matched PyTorch](results/story.json) |
+| Native Qwen3-0.6B | Direct 4-bit inference in C and NumPy, 347 MB fetch, no GPU or daemon | [22/22 choices matched Transformers](results/qwen-reference.json) |
+| [Amazon Ergo](https://rudycelekli.github.io/pagemoe/#ergo) | First sparse layer, 5 prompts, 40 expert calls from the real 626 GB checkpoint | [All 40 normalized outputs checked](docs/benchmarks.md) |
+| Range-backed decoding | Fetch checkpoint slices on demand under a payload cap | [Six matching tokens on tiny random Ergo](results/range.json) |
 
-## A real slice of a trillion-parameter model
+**Full-size Ergo generation is unverified.** The practical chat-sized example is Qwen. The browser model is a story generator. The Ergo experiments investigate which weights can stay on disk.
 
-One 15-token input, last position, first sparse layer, all eight routed experts. **637 / 32,768** channels were nonzero in this run. Lower bars mean fewer bytes requested from files.
+## Quick start
 
-```text
-Down projections                         Read MiB     Requests
-Original     ████████████████████████████   136.00          16
-Paged        ██                              10.49         628
-
-Up + down                                Read MiB
-Original     ████████████████████████████   272.00
-Paged        ███████████████                146.49
-```
-
-**92.3% fewer down-projection bytes, 46.1% fewer across both projections** after packing. Maximum absolute difference after expert normalization was 5.73 × 10⁻⁶ or less against our dense NumPy path. Floating-point sums can differ in order.
-
-The first admission costs an extra 136 MiB of writes for this group. Small reads can amplify physical I/O. The figures above exclude attention, shared experts, the output head, OS read-ahead and cache misses. **Full-size Ergo generation and an end-to-end speedup remain unverified.** [See the method, prior art and limitations](docs/research.md).
-
-## Run it in a minute
-
-Use Python 3.12 for the tested reference environment. The runtime needs NumPy. No GPU, model service, or API key is required for the native commands.
+Try the [browser demo](https://rudycelekli.github.io/pagemoe/) without installation. For native inference, use Python 3.12 and a C compiler. On macOS the extension uses Apple's system dispatch library. Linux uses the portable serial kernel.
 
 ```sh
 git clone https://github.com/rudycelekli/pagemoe.git
 cd pagemoe
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install .
+python -m pip install -e '.[text]'
+python -c "from pagemoe import _cpu"
+pagemoe qwen --fetch --interactive
+```
+
+Each prompt starts fresh and the weights stay loaded. Enter `/quit` to exit. The first command below saves verified files for reuse. The second works offline with those files.
+
+```sh
+pagemoe qwen --cache .cache/qwen 'What is the capital of France?'
+pagemoe qwen --directory .cache/qwen --interactive
+```
+
+The model uses greedy, non-thinking decoding with a 1,024-token combined limit. It can make factual errors. Qwen uses a separate affine kernel because SiLU does not guarantee useful exact zeros. [Model and license](https://huggingface.co/mlx-community/Qwen3-0.6B-4bit)
+
+## How fast is it?
+
+One Apple M4 Pro, 24 GiB. Same Qwen weights, three prompts, three rounds, 24 tokens per response. Medians exclude initial fetch and load. Every serial/parallel pair produced identical IDs.
+
+| Qwen3-0.6B | First token | Decode | 24-token response |
+| --- | ---: | ---: | ---: |
+| Single-thread kernel | 3.07 s | 5.2 tok/s | 7.57 s |
+| Parallel row dispatch | 0.93 s | 19.8 tok/s | 2.06 s |
+
+Peak process RSS was 526 MiB. Fetch and load took 24.86 s once. Compare with [your own hardware](docs/benchmarks.md) using the command below. [Every timestamp](docs/response.json) is available. This compares two PageMoE kernels on one Mac. We have no ranking against optimized third-party runtimes or measurements on low-end hardware yet.
+
+```sh
+python -m pagemoe.bench --fetch > speed.json
+```
+
+## How much of a selected expert can stay on disk?
+
+Ergo selects eight experts per sparse layer. Inside those experts, squared ReLU leaves exact zeros. PageMoE transposes packed MXFP4 codes into 4 KiB channel records, keeps the original exponent groups, and reads only the active channel and scale rows. The down projection needs no threshold, predictor or requantization.
+
+```text
+5 final prompt positions · layer 1        Warm logical reads
+Original down matrices     ████████████████████████    680.00 MiB
+Selected channels + scales ██                           41.23 MiB
+```
+
+That is **93.9% fewer requested down-projection bytes**, or **47.0% fewer across both routed projections**. The median warm down calculation fell from 9.84 to 1.40 ms per expert versus our dense C implementation. Reads rose from 80 to 5,679. Cold admissions write 17 MiB per expert. Actual SSD traffic and full-model latency depend on storage, cache reuse and all the work outside this operation.
+
+[Research and negative results](research/README.md) · [Original comparison of four inference engines](docs/research.md) · [Methods and data](docs/benchmarks.md)
+
+## Experiment without a server
+
+```sh
 pagemoe plan --context 4096
+python -m research.replay --kib 16
+python -m unittest discover -s tests -v
+```
+
+These three commands work offline. For tiny architecture smoke tests use the following commands. The first downloads about 50 MB. The second reads selected ranges from the public tiny checkpoint into RAM.
+
+```sh
 pagemoe tiny
+pagemoe stream tiny --fetch --limit-mib 64 --ids 2 42 123 --tokens 6
 ```
 
-`plan` runs offline. `tiny` downloads a [pinned random Ergo checkpoint](https://huggingface.co/trl-internal-testing/tiny-ErgoForCausalLM/tree/4d10385596046c3828024ea8a1e79352278f97d5) (~50 MB), checks SHA-256 and generates six token IDs. Expect `[192220, 159733, 157013, 39768, 4986, 160121]`. The random model tests the architecture and produces meaningless text.
+Expect `[192220, 159733, 157013, 39768, 4986, 160121]`. This random checkpoint produces meaningless text. **Use public test inputs only with range streaming.** Requested offsets can reveal token IDs and routing. The cap counts requested response payloads including retries, excluding transport overhead.
 
-### Reproduce the full-size expert experiment
+### Real Ergo weights
 
-Read the [Amazon model terms](https://huggingface.co/Amazon-FMR/Ergo/blob/main/LICENSE.md) before fetching any Amazon weights. The command makes explicit HTTPS range requests for a fixed public input, about 1.98 GB of successful payloads plus retries. Allow temporary space for at least two 17 MiB files and normal system headroom. No full checkpoint download.
+Read the [Amazon terms](https://huggingface.co/Amazon-FMR/Ergo/blob/main/LICENSE.md) first. The five-prompt experiment reads about 3 GB of ranges plus retries. Use a fresh journal path.
 
 ```sh
-VECLIB_MAXIMUM_THREADS=4 python -m pagemoe.probe --fetch --journal rows.jsonl > run.json
+VECLIB_MAXIMUM_THREADS=4 python -m pagemoe.suite --fetch --journal trials.jsonl > run.json
 ```
 
-The journal path must be new. For a shorter run add `--experts 1`. The prefix cost stays the same. Download the repository and open [docs/experiment.html](docs/experiment.html) locally to explore the recorded measurements offline.
+For a trusted local checkpoint use `pagemoe run /models/Ergo --ids 2 42 123 --tokens 1 --native`. This experimental path reads Amazon-format shards, tiles dense weights, and supports raw continuation. Add `--page-mib 512` to try temporary disk paging. Each entry is 17 MiB, so this example holds 30 entries and may see few hits. Writes stop after two cache fills. The remote full-size path can require about 60 GB of transfer per uncached token. [Read the limitations](docs/benchmarks.md) before considering it.
 
-### Use your own Ergo checkpoint
+For an existing local Ollama installation, `pagemoe ollama qwen3:4b-instruct-2507-q4_K_M 'What is 19 times 23?'` uses the local daemon. Native Qwen MoE, GLM, DeepSeek and Kimi remain research targets.
 
-```sh
-pagemoe run /models/Ergo --ids 2 42 123 --tokens 1
-python -m pip install '.[text]'
-pagemoe run /models/Ergo --prompt 'The first prime number is' --tokens 4 --page-mib 512
-```
+## Build on it
 
-Experimental raw continuation only. Point at a trusted local Amazon-format directory with config, safetensors, shard index if split, and tokenizer for text. The text path prepends BOS without the chat template. The CPU reference uses FP32 arithmetic and KV state. A complete MXFP4 release needs about 626 GB on disk. Expect slow execution. No auto-download, GPU kernels or optimized serving.
+[Contribute](CONTRIBUTING.md) · [Offline trace replay](research/replay.py) · [C kernels](pagemoe/cpu.c) · [Scale calibration experiments](research/README.md)
 
-Paging is off by default. `--page-mib` reserves a maximum temporary disk budget. Each down matrix costs 17 MiB. The session writes up to two cache fills, then retains existing entries. The example demonstrates the interface. A 512 MiB cache can hold only 30 such matrices and may see no useful hits. The first miss computes densely. Only subsequent hits can skip rows.
-
-### Try another local model
-
-```sh
-pagemoe ollama qwen3:4b-instruct-2507-q4_K_M 'What is 19 times 23? Reply only with the integer.' --tokens 12
-```
-
-This separate adapter needs a local Ollama daemon on port 11434 and an installed GGUF tag. It never pulls a model. We [tested Qwen3 4B](results/qwen.json). Ollama handles the computation. Native Qwen, GLM, DeepSeek and Kimi remain future work. Their representative SiLU architectures need a different optimization.
-
-## Verification
-
-| Check | Evidence |
-| --- | --- |
-| Native tiny Ergo vs Transformers | [18/18 greedy IDs](results/parity.json) across three prompts, maximum logit error below 4.2 × 10⁻⁸ |
-| Local sharded MXFP4 | [Synthetic integration test](tests/test_integration.py) compares cached decode with full recomputation |
-| Amazon MXFP4 vs BF16 | [Sampled layout check](results/ergo.json) for both matrices of eight experts |
-| Full Amazon checkpoint | No end-to-end token or throughput result |
-
-The [MIT license](LICENSE) covers this project's code. No weights are bundled. Model licenses apply separately. Independent research project, unaffiliated with Amazon.
+A [Gradia Labs](https://gradiahq.com) research project. [MIT](LICENSE) covers our code. Model files are downloaded separately under their respective terms. No model weights are included. Independent of Amazon and the model providers.

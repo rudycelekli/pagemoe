@@ -1,0 +1,11 @@
+{
+  "backend": "native-affine4",
+  "model": "Qwen3-0.6B",
+  "text": "Paris",
+  "generated": [
+    59604
+  ],
+  "load_seconds": 15.585928542,
+  "first_token_seconds": 3.473392207999998,
+  "inference_seconds": 3.663371875000001
+}

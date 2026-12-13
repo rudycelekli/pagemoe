@@ -10,10 +10,15 @@ from .storage import amazon
 IDS = [2, 251350, 33172, 18729, 519, 1752, 2165, 11708, 251334, 7503, 251434, 108, 1120, 5502, 593]
 
 
-def prefix():
+def prefix(prompts=None):
     # This experiment reads complete matrices in memory, and retains just the hidden rows.
     emb, dense, sparse = [amazon(i) for i in (1, 2, 3)]
-    x = np.stack([emb.get("tok_embeddings.weight", i) for i in IDS])
+    prompts = prompts or [IDS]
+    cuts = np.cumsum([len(seq) for seq in prompts])[:-1]
+    table = {
+        i: emb.get("tok_embeddings.weight", i) for i in sorted({i for seq in prompts for i in seq})
+    }
+    x = np.stack([table[i] for seq in prompts for i in seq])
 
     def project(shard, name, x):
         rows = shard.info[name]["shape"][0]
@@ -32,8 +37,13 @@ def prefix():
 
         h = norm(x, get("attention_norm.weight"))
         qkv = project(shard, layer + "attention.wqkv.weight", h)
-        a, _ = attend(
-            qkv, get("attention.q_norm.weight"), get("attention.k_norm.weight"), 64, 8, 1e-12, 512, 1e6
+        # Share matrix reads, but restart RoPE and causal attention at every boundary.
+        q_norm, k_norm = get("attention.q_norm.weight"), get("attention.k_norm.weight")
+        a = np.concatenate(
+            [
+                attend(chunk, q_norm, k_norm, 64, 8, 1e-12, 512, 1e6)[0]
+                for chunk in np.split(qkv, cuts)
+            ]
         )
         branch = project(shard, layer + "attention.wo.weight", a)
         x = residual(

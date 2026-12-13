@@ -111,10 +111,47 @@ def main():
     demo.add_argument("--dir", type=Path, default=Path.home() / ".cache" / "pagemoe" / REVISION)
     run = commands.add_parser("run", help="greedy raw continuation on local Ergo shards")
     run.add_argument("root", type=Path)
+    run.add_argument(
+        "--native", action="store_true", help="use the optional CPU extension for MXFP4 decode"
+    )
     group = run.add_mutually_exclusive_group(required=True)
     group.add_argument("--ids", type=int, nargs="+")
     group.add_argument("--prompt")
     run.add_argument("--page-mib", type=int, default=0, help="temporary MXFP4 page cache on disk")
+    stream = commands.add_parser("stream", help="explicit on-demand weight reads over HTTPS")
+    stream.add_argument("checkpoint", choices=["tiny", "ergo"])
+    stream.add_argument(
+        "--fetch",
+        action="store_true",
+        required=True,
+        help="allow remote range access and disclosure of access patterns",
+    )
+    stream.add_argument(
+        "--limit-mib",
+        type=int,
+        required=True,
+        help="maximum requested response payload in MiB including retries",
+    )
+    stream.add_argument(
+        "--ram-mib", type=int, default=64, help="raw range cache size, excludes math scratch and KV"
+    )
+    stream.add_argument("--ids", nargs="+", type=int, required=True)
+    stream.add_argument("--tokens", type=int, default=1)
+    stream.add_argument("--native", action="store_true")
+    qwen = commands.add_parser("qwen", help="native 4-bit Qwen3-0.6B CPU inference")
+    qwen.add_argument("prompt", nargs="?")
+    qwen.add_argument(
+        "--interactive",
+        action="store_true",
+        help="keep the weights loaded for multiple independent prompts",
+    )
+    qwen.add_argument("--tokens", type=int, default=48)
+    source = qwen.add_mutually_exclusive_group(required=True)
+    source.add_argument("--fetch", action="store_true", help="download 347 MB into RAM for this run")
+    source.add_argument(
+        "--cache", type=Path, help="download missing files once, then use the verified local copy"
+    )
+    source.add_argument("--directory", type=Path, help="read verified local files offline")
     local = commands.add_parser("ollama", help="separate adapter for installed local GGUF models")
     local.add_argument("model")
     local.add_argument("prompt")
@@ -126,12 +163,22 @@ def main():
             p.error("tokens must be positive and page budget nonnegative")
         if args.cmd == "plan":
             result = plan(args.context, args.disk)
+        elif args.cmd == "qwen":
+            from .qwen import run as run_qwen
+
+            result = run_qwen(args)
+            if result is None:
+                return
+        elif args.cmd == "stream":
+            from . import stream as remote
+
+            result = remote.run(args)
         elif args.cmd == "ollama":
             result = ollama(args.model, args.prompt, args.tokens)
         else:
             smoke = args.cmd == "tiny"
             root = tiny(args.dir) if smoke else args.root
-            m = Ergo(root, 0 if smoke else args.page_mib)
+            m = Ergo(root, 0 if smoke else args.page_mib, native=not smoke and args.native)
             tokenizer = None
             if not smoke and args.prompt is not None:
                 from tokenizers import Tokenizer

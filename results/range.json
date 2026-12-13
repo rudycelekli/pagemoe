@@ -1,0 +1,16 @@
+{
+  "backend": "native-range",
+  "checkpoint": "tiny",
+  "generated": [
+    192220,
+    159733,
+    157013,
+    39768,
+    4986,
+    160121
+  ],
+  "requests": 49,
+  "reserved_bytes": 16809568,
+  "cache_hits_bytes": 84000720,
+  "cache_payload_bytes": 16805472
+}

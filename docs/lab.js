@@ -1,0 +1,182 @@
+const $=id=>document.getElementById(id);
+function text(id,s){$(id).textContent=s}
+const fmt=n=>n.toLocaleString('en-US');
+function draw(id,groups,count){
+  const c=$(id),ctx=c.getContext('2d'), height=c.height/groups.length;
+  ctx.clearRect(0,0,c.width,c.height);
+  const cols=count===4096?256:128;
+  const rows=count/cols, w=c.width/cols,h=(height-10)/rows;
+  groups.forEach((active,index)=>{
+    const live=new Set(active);
+    for(let j=0;j<count;j++){
+      const on=live.has(j);
+      ctx.fillStyle=on?'#bcfd79':'#35544c';
+      if(!on)ctx.fillRect(j%cols*w,index*height+Math.floor(j/cols)*h,w-1,h-1);
+    }
+    ctx.fillStyle='#bcfd79';
+    for(const j of active)ctx.fillRect(j%cols*w,index*height+Math.floor(j/cols)*h-1,w,h+2);
+  });
+}
+const examples=[{"prompt": "Once upon a time, there was a little robot who", "token": " who", "text": " lived in a big, dark room. The robot was very sad because it was all alone. It wanted to find a friend to play with", "first": [[432, 549, 825, 1029, 1402, 1661, 1709, 1963], [217, 839, 1193, 1367, 1409, 1438, 1499, 1862], [6, 453, 599, 688, 998, 1297, 1596, 1790], [792, 971, 1095, 1548, 1553, 1658, 1831], [130, 384, 512, 517, 589, 1126, 1216, 1325]]}, {"prompt": "The cat looked inside the box and", "token": " and", "text": " saw a big, scary cat. The cat wanted to eat the cat, so it tried to escape. The cat jumped and tried to catch", "first": [[14, 201, 621, 703, 941, 1046, 1553, 1617], [101, 188, 203, 640, 774, 1203, 1629, 1867], [261, 484, 694, 1439, 1773, 1848, 1863, 2021], [44, 192, 965, 1302, 1460, 1658], [134, 267, 299, 893, 1382, 1509, 1713, 1722]]}, {"prompt": "One day, Lily found a magic key.", "token": ".", "text": " She did not know what it was for. She wanted to try it on her doll. She put the key in her doll's mouth and", "first": [[130, 264, 573, 678, 747, 1569, 1879], [109, 954, 1202, 1221, 1406, 1496, 1549, 1829], [339, 371, 503, 994, 1266, 1657, 1939, 2006], [334, 538, 647, 654, 708, 872, 941, 1788], [41, 59, 416, 447, 794, 1845, 1957, 2043]]}];
+let chosen=0,worker,busy=false,historyRows=[],loaded=false;
+function showMap(token,trace){
+  const n=trace.flat().length;
+  draw('map',trace,2048);
+  text('focus','Input “'+token.replaceAll('\n','↵')+'”');
+  text('nactive',fmt(n));text('skip',((1-n/10240)*100).toFixed(2)+'%');
+}
+function showExample(){
+  const row=examples[chosen];
+  $('prompt').value=row.prompt;
+  text('lead',row.prompt);text('tail',row.text);text('mode','Example');
+  text('output-label','Recorded example');text('step','First prediction');
+  text('checked','Recorded trace');text('stream-count','');
+  showMap(row.token,row.first);$('scrub').disabled=true;
+}
+$('example').onclick=()=>{chosen=(chosen+1)%examples.length;showExample()};
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('story').textContent);text('copy','Copied');}
+  catch{text('copy','Select text to copy');}
+  setTimeout(()=>text('copy','Copy'),1800);
+};
+function inspect(index){
+  const row=historyRows[index];if(!row)return;
+  showMap(row.token,row.trace);
+  text('step','Step '+(index+1)+' / '+historyRows.length);
+  text('stream-count',row.output.length+' tokens');
+  text('checked',row.verify?(index+1)*5+' checks passed':'Check off');
+}
+$('scrub').oninput=e=>inspect(Number(e.target.value));
+function finish(message,mode,discard=false){
+  if(discard){worker?.terminate();worker=null;loaded=false;}
+  busy=false;
+  for(const id of ['example','count','verify','prompt'])$(id).disabled=false;
+  $('scrub').disabled=historyRows.length<2;
+  text('run',loaded?'Run again →':'Load & run locally →');
+  text('mode',mode);text('state',message);
+  document.querySelector('.progress').hidden=true;
+}
+$('run').onclick=()=>{
+  if(busy){finish('Stopped. The worker and model were released.','Stopped',true);return;}
+  const prompt=$('prompt').value, count=Number($('count').value),verify=$('verify').checked;
+  if(!prompt.trim()){text('state','Enter a prompt first.');return;}
+  if(!window.isSecureContext){text('state','Use HTTPS or localhost to verify the download.');return;}
+  const loadStart=performance.now(), alreadyLoaded=loaded;
+  const stamps=[];
+  for(const id of ['ttft','download','rate','gap'])text(id,'—');
+  text('measure-note',verify?'Timing includes an extra dense check at every layer.':'Dense checking is off. Timings exclude file download and verification.');
+  busy=true;historyRows=[];
+  for(const id of ['example','count','verify','prompt','scrub'])$(id).disabled=true;
+  text('run','Stop & release memory');text('output-label','Local output');
+  text('state',loaded?'Reading prompt…':'Fetching the tokenizer…');text('mode',loaded?'Running':'Loading');
+  text('lead',prompt);text('tail','');text('checked','');text('step','Preparing…');text('stream-count','');
+  text('nactive','–');text('skip','–');text('focus','');draw('map',[[],[],[],[],[]],2048);
+  const bar=document.querySelector('.progress');bar.hidden=loaded;bar.firstElementChild.style.width='0%';
+  try{worker??=new Worker('./model.js');}catch{finish('Open this demo from the hosted site or localhost.','Error',true);return;}
+  worker.onerror=()=>finish('The worker stopped. Check your memory and browser settings.','Error',true);
+  worker.onmessage=({data:d})=>{
+    if(d.type==='load'){
+      bar.firstElementChild.style.width=d.bytes/129239920*100+'%';
+      text('state','Model download · '+(d.bytes/1e6).toFixed(1)+' / 129.2 MB');
+    }else if(d.type==='ready'){
+      text('download',alreadyLoaded?'In memory':((performance.now()-loadStart)/1000).toFixed(2)+' s');
+      loaded=true;bar.hidden=true;text('mode','Running');text('state','Files verified. Computing on your CPU…');
+    }else if(d.type==='step'){
+      if(d.output.length>stamps.length){
+        stamps.push(d.ms);
+        text('ttft',Math.round(stamps[0])+' ms');
+        if(stamps.length>1 && d.ms>stamps[0]){
+          text('rate',((stamps.length-1)*1000/(d.ms-stamps[0])).toFixed(1)+' tok/s');
+          const gaps=stamps.slice(1).map((v,i)=>v-stamps[i]).sort((a,b)=>a-b);
+          text('gap',Math.round(gaps[Math.ceil(.95*gaps.length)-1])+' ms');
+        }
+      }
+      historyRows.push({...d,verify});text('tail',d.text);
+      $('scrub').max=historyRows.length-1;$('scrub').value=historyRows.length-1;
+      inspect(historyRows.length-1);
+    }else if(d.type==='done'){
+      const last=historyRows.at(-1);
+      finish(last.output.length+' tokens in '+(last.ms/1000).toFixed(2)+' s including prefill. Drag the slider to replay.','Complete');
+    }else if(d.type==='error'){finish(d.message,'Error',!loaded);}
+  };
+  worker.postMessage({prompt,count,verify});
+};
+showExample();
+const prompts={compiler:'A compiler reads the same file twice. Why?\nThe answer is',python:'def fibonacci(n):\n    if n < 2:\n        return n\n    return',math:'Calculate 3 * (29 + 17) step by step.\n',spanish:'¿Cómo se forma un arcoíris?',story:'The train stopped at a station nobody had seen before.'};
+let suite;
+function chart(){
+  if(!suite)return;
+  const key=$('case').value, rows=suite.rows.filter(r=>r.prompt===key);
+  const sum=fn=>rows.reduce((n,r)=>n+fn(r),0);
+  const up=$('both').checked?136:0;
+  const original=136+up, pages=sum(r=>r.methods.paged_c.bytes)/1048576+up;
+  text('sample',prompts[key]);text('before',original+' MiB');text('after',pages.toFixed(2)+' MiB');
+  text('active-e',fmt(sum(r=>r.active.length)));text('saving',((1-pages/original)*100).toFixed(1)+'%');
+  text('trade','The down projection needed '+fmt(sum(r=>r.methods.paged_c.requests))+' small reads instead of 16. The up projection still needs all 136 MiB.');
+  $('reduction').style.width=(pages/original*100)+'%';
+  draw('heat',rows.map(r=>r.active),4096);
+}
+async function page(){
+  const ergo=location.hash==='#ergo',speed=location.hash==='#speed';
+  $('perf').hidden=!speed;
+  if(speed){
+    $('nav-speed').setAttribute('aria-current','page');
+    if(!$('first-plot').childElementCount)renderSpeed();
+  }else $('nav-speed').removeAttribute('aria-current');
+  for(const id of ['live','ergo']){
+    $(id).hidden=speed||(id==='ergo')!==ergo;
+    if($(id).hidden)$('nav-'+id).removeAttribute('aria-current');
+    else $('nav-'+id).setAttribute('aria-current','page');
+  }
+  window.scrollTo(0,0);
+  if(ergo&&!suite){
+    try{
+      const response=await fetch('./suite.json');suite=await response.json();
+      $('case').replaceChildren();
+      for(const k of Object.keys(prompts))$('case').add(new Option(k[0].toUpperCase()+k.slice(1),k));
+      chart();
+    }catch{text('sample','Load failed. Refresh to retry.');}
+  }
+}
+$('case').onchange=chart;$('both').onchange=chart;
+window.addEventListener('hashchange',page);page();
+
+async function renderSpeed(){
+  try{
+    const result=await (await fetch('./response.json')).json();
+    const a=result.medians.serial,b=result.medians.dispatch;
+    function plot(id,field,suffix){
+      const root=$(id);
+      for(const [label,num] of [['Serial',a[field]],['Parallel',b[field]]]){
+        const row=document.createElement('div');row.className='line';
+        const name=document.createElement('b');name.textContent=label;
+        const number=document.createElement('span');number.textContent=num.toFixed(field==='first_ms'?0:1)+suffix;
+        row.append(name,number);
+        const track=document.createElement('div');track.className='track';
+        const fill=document.createElement('div');fill.style.width=100*num/Math.max(a[field],b[field])+'%';
+        if(label==='Parallel')fill.style.background='var(--green)';
+        track.append(fill);root.append(row,track);
+      }
+    }
+    plot('first-plot','first_ms',' ms');plot('rate-plot','decode_tps',' tok/s');
+    const max=Math.max(...result.trials.map(r=>r.total_ms));
+    let same=0;
+    for(const r of result.trials.filter(t=>t.mode==='serial')){
+      const t=result.trials.find(t=>t.mode==='dispatch'&&t.round===r.round&&t.prompt===r.prompt);
+      if(JSON.stringify(r.ids)===JSON.stringify(t.ids))same++;
+      const row=document.createElement('div');row.className='trial';
+      const label=document.createElement('span');label.textContent=['Code','Sky','Story'][r.prompt]+' '+(r.round+1);
+      const bars=document.createElement('div');
+      for(const m of [r,t]){
+        const bar=document.createElement('div');
+        bar.style.width=m.total_ms/max*100+'%';bars.append(bar);
+      }
+      const times=document.createElement('span');times.textContent=[r,t].map(m=>(m.total_ms/1000).toFixed(2)).join(' / ');
+      row.append(label,bars,times);$('trial-bars').append(row);
+    }
+    text('parity',same+'/9 identical');
+    text('s-total',(a.total_ms/1000).toFixed(2)+' s');text('p-total',(b.total_ms/1000).toFixed(2)+' s');
+    text('s-gap',Math.round(a.p95_gap_ms)+' ms');text('p-gap',Math.round(b.p95_gap_ms)+' ms');
+    text('load-time',result.load_seconds.toFixed(1)+' s');text('rss',Math.round(result.peak_rss_bytes/1048576)+' MiB');
+  }catch{text('first-plot','Could not load the results. Please reload.');}
+}

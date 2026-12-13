@@ -1,0 +1,49 @@
+{
+  "torch": "2.8.0",
+  "transformers": "4.57.3",
+  "results": [
+    {
+      "prompt": "What is the capital of France? Answer in one word.",
+      "tokens": [
+        59604,
+        151645
+      ],
+      "text": "Paris",
+      "max_logit_error": 8.487701416015625e-05
+    },
+    {
+      "prompt": "Write a Python function to add two numbers.",
+      "tokens": [
+        8420,
+        594,
+        264,
+        4285,
+        13027,
+        729,
+        429,
+        11367,
+        1378,
+        5109
+      ],
+      "text": "Here's a simple Python function that adds two numbers",
+      "max_logit_error": 8.130073547363281e-05
+    },
+    {
+      "prompt": "What is 7 plus 5?",
+      "tokens": [
+        22,
+        5519,
+        220,
+        20,
+        16819,
+        220,
+        16,
+        17,
+        13,
+        151645
+      ],
+      "text": "7 plus 5 equals 12.",
+      "max_logit_error": 9.357929229736328e-05
+    }
+  ]
+}

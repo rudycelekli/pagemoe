@@ -134,7 +134,9 @@ def main():
     p.add_argument(
         "--fetch", action="store_true", required=True, help="permit public checkpoint reads"
     )
-    p.add_argument("--journal", type=argparse.FileType("x"), help="new file for per-expert JSON lines")
+    p.add_argument(
+        "--journal", type=argparse.FileType("x"), help="new file for per-expert JSON lines"
+    )
     args = p.parse_args()
     if args.repeats < 1:
         p.error("positive repeat count required")

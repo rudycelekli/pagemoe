@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Run a sparse language model in your browser. Check every skipped channel against dense math and explore real Amazon Ergo measurements.">
+<title>PageMoE · Gradia Labs</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header><a class="brand" href="./"><img src="mark.svg" alt="" width="36" height="36">PageMoE</a>
+<nav><a href="#live" id="nav-live">Live model</a><a id="nav-ergo" href="#ergo">Amazon Ergo</a><a id="nav-speed" href="#speed">Performance</a></nav>
+<a class="repo" href="https://github.com/rudycelekli/pagemoe">GitHub ↗</a></header>
+<main>
+<div id="live">
+<div class="intro"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Live CPU experiment</div>
+<h1>See what the model skips.</h1>
+<p>Write a story one token at a time. Watch five layers choose which weights to use. Run both calculations to check the result yourself.</p></div>
+<div class="grid">
+<section class="paper">
+<div class="line"><h2>Start a story</h2><button class="plain" id="example">Try another ↻</button></div>
+<textarea id="prompt" aria-label="Story prompt" maxlength="500" rows="3" spellcheck="false">Once upon a time, there was a little robot who</textarea>
+<div class="line settings"><label><input id="verify" type="checkbox" checked> Check against dense math</label><select id="count" aria-label="Output length"><option value="16">16 tokens</option><option value="32" selected>32 tokens</option><option value="64">64 tokens</option><option value="96">96 tokens</option></select></div>
+<button id="run">Load &amp; run locally <span>→</span></button>
+<div class="progress" hidden><div></div></div>
+<small id="state" role="status">First run downloads 131 MB from Hugging Face. Your prompt stays in this browser.</small>
+<div class="output"><div class="line"><b id="output-label">Recorded example</b><button class="plain" id="copy">Copy</button></div>
+<div id="story"><span id="lead"></span><span id="tail"></span></div></div>
+</section>
+<section class="display"><div class="line"><h2>Active channels</h2><b class="badge" id="mode">Example</b></div>
+<div class="stats"><div><strong id="nactive">–</strong><small>of 10,240 channels</small></div><div><strong id="skip">–</strong><small>down weights skipped</small></div></div>
+<div class="line cap"><span id="focus"></span><span>5 layers × 2,048</span></div>
+<canvas width="1024" height="380" aria-label="Each small square is a channel. Colored squares show nonzero channels." id="map"></canvas>
+<div class="line key"><span><i></i> Used</span><span><i class="off"></i> Skipped</span><span id="stream-count"></span></div>
+<input id="scrub" aria-label="Explore input steps" type="range" min="0" max="0" value="0" disabled>
+<div class="line cap"><span id="step">First prediction</span><span id="checked">Recorded trace</span></div>
+</section></div>
+<div class="timings" aria-label="Browser performance">
+<div><small>Load &amp; verify</small><strong id="download">—</strong></div>
+<div><small>First token</small><strong id="ttft">—</strong></div>
+<div><small>Decode speed</small><strong id="rate">—</strong></div>
+<div><small>p95 token gap</small><strong id="gap">—</strong></div></div>
+<small id="measure-note">Run locally for browser timings. First token includes prompt processing, excluding model load.</small>
+<div class="detail"><h3>What just ran?</h3><p><a href="https://huggingface.co/AntonKorznikov/SparseTransformer">SparseTransformer</a> is a small model trained on TinyStories. Its architecture keeps up to eight positive channels per layer. This demo loads the model into memory and skips multiplications in the second feed-forward matrix. With checking enabled, it also runs the full matrix and compares every output. The percentage describes the sparse calculation alone.</p>
+<p>Curious about trillion-parameter models? <a href="#ergo">Explore the separate Amazon Ergo experiment →</a></p></div>
+</div>
+<div id="ergo" hidden>
+<div class="intro"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Measured on Apple M4 Pro</div><h1>Inside eight Ergo experts.</h1>
+<p>Explore recorded results from Amazon’s MXFP4 weights. Each input reached the first sparse layer. Select a prompt to see which expert channels were active at its last position.</p></div>
+<div class="grid">
+<section class="paper">
+<div class="line"><h2>Measured reads</h2><select id="case" aria-label="Experiment prompt"></select></div>
+<pre id="sample"></pre>
+<div class="line"><b>Original</b><span id="before"></span></div><div class="track"><div></div></div>
+<div class="line"><b>Channel reads</b><span id="after"></span></div><div class="track"><div id="reduction"></div></div>
+<label><input id="both" type="checkbox" checked> Include the full up projection</label>
+<p id="trade"></p><small>Warm file reads after layout conversion. The first admission adds 136 MiB of writes across eight experts. Physical SSD traffic and full-model generation speed remain unmeasured.</small>
+</section>
+<section class="display"><div class="line"><h2>Expert channels</h2><b class="badge">Recorded</b></div>
+<div class="stats"><div><strong id="active-e"></strong><small>of 32,768 channels</small></div><div><strong id="saving"></strong><small>fewer bytes requested</small></div></div>
+<canvas width="1024" height="600" id="heat" aria-label="8 experts with 4,096 channels each"></canvas>
+<div class="line key"><span><i></i> Used</span><span><i class="off"></i> Skipped</span><span>8 experts × 4,096</span></div>
+</section></div>
+<div class="detail"><h3>How much does this prove?</h3><p>We computed the first dense block and the attention and router of block 1. For all eight routed experts we ran a dense up projection and compared dense and paged C down projections against NumPy. Counts include MXFP4 scales. This excludes shared experts, attention, the output head and later blocks.</p>
+<p><a href="suite.json">Raw data</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/docs/benchmarks.md">Reproduce the test ↗</a> &nbsp; / &nbsp; <a href="experiment.html">Earlier NumPy experiment</a></p></div>
+</div>
+<div id="perf" hidden>
+<div class="intro"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Response benchmark</div>
+<h1>How fast is the first word?</h1>
+<p>Qwen3-0.6B · 4-bit CPU · 3 prompts × 3 rounds. We alternated serial and parallel execution on the same machine and checked every generated token.</p></div>
+<div class="grid">
+<section class="paper">
+<div class="line"><h2>Time to first token</h2><b>Lower is better</b></div>
+<div id="first-plot"></div>
+<div class="line"><h2>Decode speed</h2><b>Higher is better</b></div>
+<div id="rate-plot"></div>
+<small>Median of nine responses per setting, after warm-up. Decode rate excludes the first token. The parallel path splits matrix rows across the Mac CPU.</small>
+</section>
+<section class="display"><div class="line"><h2>Response time</h2><b class="badge">M4 Pro</b></div>
+<div class="stats"><div><strong id="s-total">—</strong><small>Serial median</small></div><div><strong id="p-total">—</strong><small>Parallel median</small></div></div>
+<div class="line cap"><span>Each response · 24 tokens</span><span>Seconds</span></div>
+<div id="trial-bars"></div>
+<div class="line key"><span><i class="off"></i> Serial</span><span><i></i> Parallel</span><span id="parity"></span></div>
+</section></div>
+<div class="timings"><div><small>Peak process RSS</small><strong id="rss">—</strong></div><div><small>Fetch &amp; load</small><strong id="load-time">—</strong></div><div><small>Serial p95 gap*</small><strong id="s-gap">—</strong></div><div><small>Parallel p95 gap*</small><strong id="p-gap">—</strong></div></div>
+<small>* Median of the p95 token gaps within each response. These measurements describe Qwen3 on one Mac. Neither the browser demo nor Amazon Ergo uses this decoder.</small>
+<div class="detail"><h3>Repeat on your computer</h3>
+<p>Install the <a href="https://github.com/rudycelekli/pagemoe#quick-start">CPU runtime</a> first. This command fetches about 347 MB once. The report stays on your computer.</p>
+<pre>python -m pagemoe.bench --fetch &gt; speed.json</pre>
+<p><a href="response.json">All token timings</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/README.md">Read the Gradia Labs research log ↗</a></p></div></div>
+</main>
+<footer><span>PageMoE by <a href="https://gradiahq.com">Gradia Labs ↗</a></span><a href="https://github.com/rudycelekli/pagemoe">Get the CPU runtime ↗</a></footer>
+<script src="lab.js" defer></script></body></html>
