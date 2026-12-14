@@ -110,11 +110,13 @@ class Decoder:
     lookup = False
     lookup_stats = None
     draft = scan_cost = spec_stats = None
-    pricing = False
+    pricing = draft_prefill = False
 
-    def accelerate(self, *, resident_mib=0, draft=None, draft_tokens=5, fixed=False):
+    def accelerate(self, *, resident_mib=0, draft=None, draft_tokens=5, fixed=False, prefill=False):
         from .residency import Residency
 
+        if prefill and draft is None:
+            raise ValueError("prefill verification requires a draft decoder")
         if resident_mib and not self.window:
             raise ValueError("residency requires a local weight window")
         if draft is not None:
@@ -126,6 +128,7 @@ class Decoder:
         if self.window:
             self.window.residency = Residency(resident_mib) if resident_mib else None
         self.draft, self.draft_tokens, self.fixed_draft = draft, draft_tokens, fixed
+        self.draft_prefill = prefill
         self.scan_cost = self.spec_stats = None
 
 
@@ -282,7 +285,7 @@ class Decoder:
             raise ValueError("each request must have one position and its own KV")
         return self._chunk(tokens, 0, None, True, lanes=list(zip(positions, caches)))
 
-    def _chunk(self, tokens, start, kv, predict, *, lanes=None, greedy_rows=False):
+    def _chunk(self, tokens, start, kv, predict, *, lanes=None, greedy_rows=False, tail=None):
         """Project consecutive positions or one position per independent request."""
         c = self.spec
         n = len(tokens)
@@ -360,6 +363,10 @@ class Decoder:
             # without charging this potentially large outlier to a layer sample.
             readers = policy.chosen if policy else self.readers
             if greedy_rows:
+                if tail is not None:
+                    if not 1 <= tail <= n or lanes is not None:
+                        raise ValueError("invalid head position range")
+                    x = x[-tail:]
                 return self.linear(norm(x, self.w["model.norm.weight"], c.eps), head,
                                    top1=True, readers=readers)
             final = x[-1] if lanes is None else x
@@ -391,6 +398,14 @@ class Decoder:
             self.pricing = self.scan_cost is not None and pos == start
             chunk = prompt_ids[pos:pos + width]
             predict = pos + len(chunk) == len(prompt_ids)
+            if predict and self.draft_prefill:
+                from .speculate import fuse
+
+                cap = min(self.draft_tokens, count-1, width-len(chunk), (-len(chunk)) % 8)
+                if cap:
+                    self.lookup_stats = None
+                    yield from fuse(self, prompt_ids, count, kv, pos, chunk, cap)
+                    return
             if len(chunk) == 1:
                 logits = self.step(chunk[0], pos, kv, predict)
             else:
@@ -398,10 +413,10 @@ class Decoder:
         self.pricing = False
         self.lookup_stats = None
         if self.draft is not None:
-            from .speculate import decode
+            from .speculate import begin_stats, decode
 
-            self.spec_stats = dict(passes=0, drafted=0, accepted=0, cutoffs=0, draft_s=0., spans=[],
-                                   probes=self.scan_cost.stats() if self.scan_cost else None)
+            self.spec_stats = begin_stats()
+            self.spec_stats["probes"] = self.scan_cost.stats() if self.scan_cost else None
             yield from decode(self, prompt_ids, count, kv, int(logits.argmax()), self.spec_stats)
             return
         if self.lookup:
@@ -521,7 +536,10 @@ def session(m, count, prompt=None, *, stats=False, reuse_mib=0):
                     if m.readers:
                         parts.append(f"up to {m.readers} readers")
                     if m.spec_stats:
-                        parts.append(f"{m.spec_stats['accepted']}/{m.spec_stats['drafted']} draft IDs accepted")
+                        pre = m.spec_stats.get("prefill", {})
+                        accepted = m.spec_stats["accepted"]+pre.get("accepted", 0)
+                        drafted = m.spec_stats["drafted"]+pre.get("drafted", 0)
+                        parts.append(f"{accepted}/{drafted} draft IDs accepted")
                     if m.window and m.window.residency:
                         parts.append(f"{m.window.residency.used/2**20:.1f} MiB resident")
                     if m.lookup_stats:

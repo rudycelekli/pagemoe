@@ -174,6 +174,7 @@ def main():
                              help="adaptive packed block cache ceiling (local window only)")
         command.add_argument("--draft", type=Path, help="local verified Qwen3 0.6B directory for greedy speculation")
         command.add_argument("--draft-tokens", type=int, choices=range(1, 8), default=5)
+        command.add_argument("--draft-prefill", action="store_true", help="verify guesses in the final prompt group")
         command.add_argument("--fixed-draft", action="store_true", help="disable cost-based early stopping")
         command.add_argument("--auto", action="store_true", help="size reads from available RAM, adapt during use")
         command.add_argument("--spill", type=Path, help="existing second cache directory on another drive")
@@ -226,7 +227,7 @@ def main():
         if args.draft and (args.lookup or args.tile < 2 or getattr(args, "lanes", 1) != 1
                            or MODELS[args.model].tokenizer != MODELS["qwen3"].tokenizer):
             p.error("--draft needs a Qwen3 target, one lane, tile >=2 and no --lookup")
-        if not args.draft and (args.fixed_draft or args.draft_tokens != 5):
+        if not args.draft and (args.draft_prefill or args.fixed_draft or args.draft_tokens != 5):
             p.error("draft length options need --draft")
         if args.spill and not args.cache:
             p.error("--spill requires --cache")

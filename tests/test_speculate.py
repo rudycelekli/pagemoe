@@ -144,3 +144,34 @@ class VerificationTests(unittest.TestCase):
                 compare(broken)
         rows[-1]["ids"][0] = 7
         self.assertFalse(compare(rows))
+
+@unittest.skipUnless(_cpu, "requires native extension")
+class FusedTests(unittest.TestCase):
+    def test_prefill_boundaries_bonus_and_early_stop(self):
+        target, draft = fixture(), fixture()
+        for n in (1, 3, 7, 8, 9, 15, 16, 17):
+            prompt = "x"*n
+            for count in (1, 2, 7, 10):
+                target.accelerate()
+                target.tile = 16
+                expected = list(target.generate(prompt, count))
+                target.accelerate(draft=draft, fixed=True, draft_tokens=7, prefill=True)
+                self.assertEqual(list(target.generate(prompt, count)), expected)
+                stats = target.spec_stats
+                k = min(count-1, (-n)%8)
+                self.assertEqual(stats.get("prefill", {}).get("accepted", 0), k)
+                self.assertEqual(stats["passes"]+stats["accepted"]+k, count-1)
+        target.spec = replace(target.spec, eos=(expected[0],))
+        draft.spec = target.spec
+        self.assertEqual(list(target.generate(prompt, 8)), [])
+
+    def test_fused_mismatches_and_reused_prefix(self):
+        target, draft = fixture(), fixture()
+        draft.w["model.embed_tokens.weight"] = np.flip(draft.w["model.embed_tokens.weight"], 0).copy()
+        prompts = ["abcdef", "abcdeghij", "abcdeghik", "aa", "abcdeghik"]
+        expected = batch(target, prompts, 12)
+        target.accelerate(draft=draft, prefill=True)
+        got = batch(target, prompts, 12)
+        verify(expected, got)
+        spans = [r["speculation"]["prefill"] for r in got["responses"] if "prefill" in r["speculation"]]
+        self.assertTrue(any(s["accepted"] < s["drafted"] for s in spans))

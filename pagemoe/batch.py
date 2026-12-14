@@ -79,6 +79,11 @@ def run(args):
         def progress(message):
             print(message, file=sys.stderr, flush=True)
 
+    if args.draft:
+        for name, (size, _) in MODELS["qwen3"].files.items():
+            path = args.draft/name
+            if not path.is_file() or path.stat().st_size != size:
+                raise ValueError("expected a local Qwen3 0.6B snapshot at --draft")
     if args.cache:
         root = args.cache / args.model
         if args.spill:
@@ -100,7 +105,7 @@ def run(args):
                 raise ValueError("not enough estimated draft headroom")
             draft = Decoder(args.draft, MODELS["qwen3"], tile=32)
         model.accelerate(resident_mib=args.resident_mib, draft=draft,
-                         draft_tokens=args.draft_tokens, fixed=args.fixed_draft)
+                         draft_tokens=args.draft_tokens, fixed=args.fixed_draft, prefill=args.draft_prefill)
         return _run(args, model, prompts, start)
     finally:
         if draft:

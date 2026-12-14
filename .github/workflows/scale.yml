@@ -5,7 +5,7 @@ on:
       size:
         description: Pinned model sizes
         type: choice
-        options: [all, qwen3-8b, qwen3-14b, qwen3-32b]
+        options: [fusion, all, qwen3-8b, qwen3-14b, qwen3-32b]
         default: all
 permissions:
   contents: read
@@ -35,4 +35,9 @@ jobs:
       - name: Verified checkpoint generation
         env:
           MODEL: ${{ matrix.model }}
-        run: python -m research.scale "$MODEL" --ci-fetch
+        run: |
+          if [ "$MODEL" = fusion ]; then
+            python -m research.fuse --ci-fetch
+          else
+            python -m research.scale "$MODEL" --ci-fetch
+          fi
