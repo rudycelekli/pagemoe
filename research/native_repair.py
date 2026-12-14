@@ -13,9 +13,10 @@ from research.repairs import CASES, prompt, reference
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)
+    p.add_argument("--guard-study", action="store_true")
     args = p.parse_args()
-    for j, task in enumerate(CASES):
-        order = ["lookup", "repair", "align"]
+    for j, task in enumerate(("visit",) if args.guard_study else CASES):
+        order = ["lookup", "guarded", "repair"] if args.guard_study else ["lookup", "repair", "align"]
         order = order[j:]+order[:j]
         for i in range(2):
             for mode in (order if i == 0 else order[::-1]):
