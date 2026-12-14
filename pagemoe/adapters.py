@@ -71,6 +71,12 @@ MODELS = {
         (11422654, "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"),
         "qwen3", 28, 16, 8, 128, 1000000,
     ),
+    "qwen3-4b": Adapter(
+        "Qwen3-4B-4bit", "4dcb3d101c2a062e5c1d4bb173588c54ea6c4d25",
+        (2263022529, "e240c0bdc0ebb0681bf0da0f98d9719fd6ebe269a3633f81542c13e81345651d"),
+        (11422654, "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"),
+        "qwen3", 36, 32, 8, 128, 1000000,
+    ),
     "deepseek": Adapter(
         "DeepSeek-R1-Distill-Qwen-1.5B-4bit", "933185be1b8f81d9a21dcfa15ff73470d3545240",
         (999901724, "52809782c0af2ebd9c8a4269baaa3f219daab4f9bdd4f54c0d5d84352dc53edd"),

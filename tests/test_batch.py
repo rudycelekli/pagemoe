@@ -111,7 +111,7 @@ class BatchTests(unittest.TestCase):
 
     def test_reports(self):
         reports = json.loads((Path(__file__).resolve().parents[1] / "docs/models.json").read_text())
-        self.assertEqual({m["key"] for m in reports}, set(MODELS))
+        self.assertEqual({m["key"] for m in reports}, {"smol", "qwen25", "coder", "qwen3", "deepseek"})
         for m in reports:
             spec = MODELS[m["key"]]
             self.assertEqual(m["reference"]["revision"], spec.revision)

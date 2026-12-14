@@ -73,7 +73,8 @@ def run(args):
     if args.cache:
         root = args.cache / args.model
         prepare(root, spec)
-    model = Decoder(root, spec, tile=args.tile, window_mib=args.window_mib, lookup=args.lookup)
+    model = Decoder(root, spec, tile=args.tile, window_mib=args.window_mib,
+                    lookup=args.lookup, readers=args.readers)
     try:
         return _run(args, model, prompts, start)
     finally:
@@ -93,12 +94,14 @@ def _run(args, model, prompts, start):
         result["window"] = model.window.stats()
     result.update(process_usage())
     if args.verify:
+        model.readers = 0
         model.lookup = False
         model.tile = 0
         baseline = batch(model, prompts, args.tokens, reuse=False)
         verify(baseline, result)
         result.update(identical=True, independent_ms=baseline["elapsed_ms"])
-    return dict(model=spec.name, revision=spec.revision, tile=args.tile, load_seconds=load, **result)
+    return dict(model=spec.name, revision=spec.revision, tile=args.tile, readers=args.readers,
+                load_seconds=load, **result)
 
 
 def parallel_batch(model, prompts, count, lanes):

@@ -104,12 +104,23 @@ class WeightWindow:
                 array[i] = np.frombuffer(view, array.dtype)
         return result
 
-    def project(self, name, batch, apply, *, top1=False):
+    def project(self, name, batch, apply, *, top1=False, reader=None):
         parts = self._parts(name)
         rows = parts[0][1]
-        block = len(self.buffer) // sum(p[2] for p in parts)
+        row_bytes = sum(p[2] for p in parts)
+        block = len(self.buffer) // row_bytes
         if not block:
             raise ValueError("weight window too small for one row")
+
+        def project_rows(start, n):
+            if reader is None:
+                return apply(*self._read(parts, start, n))
+            data, calls = reader(parts, start, n)
+            self.bytes_read += n * row_bytes
+            self.peak = max(self.peak, n * row_bytes)
+            self.reads += calls
+            return data
+
         if top1:
             # Keep only the best score and vocabulary index per proposal.
             # Strict comparison preserves argmax's earliest index across blocks.
@@ -118,7 +129,7 @@ class WeightWindow:
             lanes = np.arange(batch)
             for start in range(0, rows, block):
                 n = min(block, rows-start)
-                data = apply(*self._read(parts, start, n))
+                data = project_rows(start, n)
                 scores = np.frombuffer(data, "f").reshape(batch, n)
                 if not np.isfinite(scores).all():
                     raise ArithmeticError("nonfinite logits")
@@ -130,11 +141,11 @@ class WeightWindow:
                 del scores, data
             return ids
         if block >= rows:
-            return np.frombuffer(apply(*self._read(parts, 0, rows)), "f")
+            return np.frombuffer(project_rows(0, rows), "f")
         output = np.empty((batch, rows), "f")
         for start in range(0, rows, block):
             n = min(block, rows-start)
-            data = apply(*self._read(parts, start, n))
+            data = project_rows(start, n)
             output[:, start:start+n] = np.frombuffer(data, "f").reshape(batch, n)
         return output.ravel()
 

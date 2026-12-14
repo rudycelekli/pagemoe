@@ -231,14 +231,25 @@ done:
     PyBuffer_Release(&x); PyBuffer_Release(&p); PyBuffer_Release(&s); PyBuffer_Release(&b);
     return out;
 }
+#include "reader.h"
 #include "ans.h"
 static PyMethodDef methods[]={
     {"direct",direct,METH_VARARGS,"MXFP4 projection from original rows."},
     {"grouped",grouped,METH_VARARGS,"Gather from compact scale rows."},
     {"codec",codec,METH_VARARGS,"Encode or decode a scale row."},
+#ifndef _WIN32
+    {"read_affine", read_affine, METH_VARARGS, "Read and project disjoint packed row ranges."},
+#endif
     {"affine",affine,METH_VARARGS,"Packed affine matrix-vector product."},
     {"project",project,METH_VARARGS,"Packed matrix-vector product."},
     {NULL}
 };
 static struct PyModuleDef module={PyModuleDef_HEAD_INIT,"_cpu",NULL,-1,methods};
-PyMODINIT_FUNC PyInit__cpu(void) {return PyModule_Create(&module);}
+PyMODINIT_FUNC PyInit__cpu(void) {
+    PyObject *m = PyModule_Create(&module);
+    if (m && PyModule_AddIntConstant(m, "MAX_READERS", MAX_READERS) < 0) {
+        Py_DECREF(m);
+        return NULL;
+    }
+    return m;
+}

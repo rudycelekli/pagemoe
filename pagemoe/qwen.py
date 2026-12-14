@@ -66,6 +66,7 @@ def rotate(x, cosine, sine):
 
 class Decoder:
     window = None
+    readers = 0
     lookup = False
     lookup_stats = None
 
@@ -73,7 +74,7 @@ class Decoder:
         if self.window is not None:
             self.window.close()
 
-    def __init__(self, root=None, spec=DEFAULT, *, tile=8, window_mib=0, lookup=False):
+    def __init__(self, root=None, spec=DEFAULT, *, tile=8, window_mib=0, lookup=False, readers=0):
         from tokenizers import Tokenizer
 
         from . import _cpu
@@ -84,6 +85,11 @@ class Decoder:
             raise ValueError("use a nonnegative weight window with a local directory or cache")
         if lookup and tile < 2:
             raise ValueError("lookup needs a tile width of at least two")
+        if type(readers) is not int or not 0 <= readers <= 16 or (readers and not window_mib):
+            raise ValueError("use 1–16 readers with a positive weight window, or 0 for standard reads")
+        if readers > getattr(_cpu, "MAX_READERS", 0):
+            raise ValueError("parallel readers require macOS or a Linux PAGEMOE_OPENMP=1 build")
+        self.readers = readers
         self.lookup = lookup
         self.tile = tile
         self.spec = spec
@@ -129,9 +135,24 @@ class Decoder:
                                rows if self.tile else 0)
 
         if self.window is not None:
-            if top1 and name + ".bias" not in self.w:
-                return self.window.project(name, rows, apply, top1=True)
-            y = self.window.project(name, rows, apply)
+            def reader(parts, start, n):
+                from . import _cpu
+
+                width = value.size // rows
+                strides = [width*self.spec.bits//8, width//32, width//32]
+                if [p[2] for p in parts] != strides:
+                    raise ValueError("inconsistent packed row stride")
+                offsets = [a+start*stride for a, _, stride in parts]
+                splits = min(n, self.readers) if self.parallel and n >= 512 else 1
+                data = _cpu.read_affine(value, self.window.buffer, self.window.file.fileno(),
+                                        n, *offsets, self.spec.bits, self.fp16,
+                                        rows if self.tile else 0, splits)
+                return data, 3*splits
+
+            reduce = top1 and name + ".bias" not in self.w
+            y = self.window.project(name, rows, apply, top1=reduce, reader=reader if self.readers else None)
+            if reduce:
+                return y
         else:
             y = np.frombuffer(apply(*self.tensors(name)), dtype="f")
         if x.ndim == 2:
@@ -335,6 +356,8 @@ def session(m, count, prompt=None, *, stats=False):
                     peak = process_usage().get("peak_rss_bytes")
                     if peak:
                         parts.append(f"peak RSS {peak / 2**20:.1f} MiB")
+                    if m.readers:
+                        parts.append(f"up to {m.readers} readers")
                     if m.lookup_stats:
                         parts.append(f"{m.lookup_stats['accepted']} lookup tokens accepted")
                     if m.window:
@@ -354,7 +377,8 @@ def run(args):
     spec = DEFAULT
     if args.cache:
         prepare(args.cache, spec)
-    m = Decoder(args.directory or args.cache, spec, tile=args.tile, window_mib=args.window_mib, lookup=args.lookup)
+    m = Decoder(args.directory or args.cache, spec, tile=args.tile, window_mib=args.window_mib,
+                lookup=args.lookup, readers=args.readers)
     try:
         return _run(args, m, start)
     finally:
@@ -382,6 +406,7 @@ def _run(args, m, start):
         p95_gap_ms=metrics["p95_gap_ms"],
         backend=f"native-affine{spec.bits}",
         tile=m.tile,
+        readers=m.readers,
         lookup=m.lookup_stats,
         window=m.window.stats() if m.window else None,
         model=spec.name.removesuffix(f"-{spec.bits}bit"),

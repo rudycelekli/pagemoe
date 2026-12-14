@@ -94,5 +94,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("model", choices=MODELS)
     p.add_argument("--fetch", required=True, action="store_true")
+    p.add_argument("--directory", help="reuse verified local weights, fetch only pinned model config")
     args = p.parse_args()
-    print(json.dumps(check(Decoder(spec=MODELS[args.model])), indent=2))
+    print(json.dumps(check(Decoder(args.directory, spec=MODELS[args.model])), indent=2))

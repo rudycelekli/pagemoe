@@ -11,9 +11,9 @@ pre{font:15px/1.4 var(--mono);white-space:pre-wrap}select,label{font-size:13px}s
 @media(max-width:400px){.settings,.line{flex-wrap:wrap;gap:5px}.stats{gap:16px}.grid>section{padding:15px}.key{gap:12px}.key span:last-child{margin-left:0}}
 .timings{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:26px 0 10px;padding:17px 0;border-block:1px solid var(--line)}.timings strong{font-size:clamp(20px,2.3vw,32px);letter-spacing:-.045em}.trial{display:grid;grid-template-columns:55px 1fr 90px;gap:10px;font:12px var(--mono);align-items:center;margin:10px 0}.trial div div{height:6px;background:#64847a}.trial div div+div{background:var(--mint);margin-top:2px}#trial-bars{margin:18px 0 24px}#first-plot,#rate-plot{margin-top:12px}#perf pre{min-height:0;overflow-wrap:anywhere}#perf .display .stats strong{font-size:clamp(30px,4vw,52px)}
 @media(max-width:740px){.timings{grid-template-columns:1fr 1fr}nav{justify-content:space-between;gap:4px}nav a{font-size:13px}.trial{font-size:11px;gap:6px;grid-template-columns:50px 1fr 78px}}
-:is(#choices,#fast-models,#memory-models,#lookup-models){display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
-:is(#choices,#fast-models,#memory-models,#lookup-models) button{padding:10px 15px;border:1px solid var(--line);border-radius:8px;font-size:14px;color:var(--ink)}
-:is(#choices,#fast-models,#memory-models,#lookup-models) button[aria-pressed=true]{background:var(--ink);color:var(--mint)}
+:is(#choices,#fast-models,#memory-models,#lookup-models,#reader-models){display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+:is(#choices,#fast-models,#memory-models,#lookup-models,#reader-models) button{padding:10px 15px;border:1px solid var(--line);border-radius:8px;font-size:14px;color:var(--ink)}
+:is(#choices,#fast-models,#memory-models,#lookup-models,#reader-models) button[aria-pressed=true]{background:var(--ink);color:var(--mint)}
 #models .quote{font:18px/1.45 Georgia,serif;margin:17px 0;padding-left:14px;border-left:3px solid var(--line);white-space:pre-line}
 #answers>div{border-top:1px solid var(--line);padding:9px 0;font-size:14px}
 #answers b{display:block;color:var(--green);font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -25,7 +25,7 @@ pre{font:15px/1.4 var(--mono);white-space:pre-wrap}select,label{font-size:13px}s
 #comparisons .shared{margin-bottom:18px}
 #models .cap{border-top:1px solid #456259;padding:13px 0;flex-wrap:wrap}
 #command,#selected{overflow-wrap:anywhere}
-@media(max-width:440px){nav a{font-size:12px}:is(#choices,#fast-models,#memory-models,#lookup-models) button{padding:7px 9px;font-size:13px}#models .stats strong{font-size:32px}}
+@media(max-width:440px){nav a{font-size:12px}:is(#choices,#fast-models,#memory-models,#lookup-models,#reader-models) button{padding:7px 9px;font-size:13px}#models .stats strong{font-size:32px}}
 @media(max-width:355px){nav{flex-wrap:wrap}nav a{font-size:11px}}
 #race .line{flex-wrap:wrap}
 #race-prompt{font:17px/1.38 Georgia,serif;min-height:72px;margin:16px 0}
@@ -76,13 +76,13 @@ summary{cursor:pointer;font-weight:600}
 #memory-plot .track:last-child div{background:var(--green)}
 #memory-plot span{font-weight:550}
 #memory-plot b{font-size:14px}
-:is(#memory-metrics,#lookup-metrics){display:grid;grid-template-columns:1.3fr 1fr 1fr;font:13px/1.5 var(--mono);margin:10px 0 16px}
-:is(#memory-metrics,#lookup-metrics) span{padding:8px 0;border-bottom:1px solid #38574e;text-align:right}
-:is(#memory-metrics,#lookup-metrics) span:nth-child(3n+1){color:#c0d6ca;text-align:left}
-:is(#memory-metrics,#lookup-metrics) span:nth-child(3n),#memory-equal{color:var(--mint)}
+:is(#memory-metrics,#lookup-metrics,#reader-metrics){display:grid;grid-template-columns:1.3fr 1fr 1fr;font:13px/1.5 var(--mono);margin:10px 0 16px}
+:is(#memory-metrics,#lookup-metrics,#reader-metrics) span{padding:8px 0;border-bottom:1px solid #38574e;text-align:right}
+:is(#memory-metrics,#lookup-metrics,#reader-metrics) span:nth-child(3n+1){color:#c0d6ca;text-align:left}
+:is(#memory-metrics,#lookup-metrics,#reader-metrics) span:nth-child(3n),#memory-equal{color:var(--mint)}
 #memory-command{min-height:0;font:14px/1.6 var(--mono)}
 #memory-prompt{font:19px/1.45 Georgia,serif}
-@media(max-width:460px){#memory .stats strong{font-size:24px}:is(#memory-metrics,#lookup-metrics){font-size:11px}#memory .line{gap:6px}}
+@media(max-width:460px){#memory .stats strong{font-size:24px}:is(#memory-metrics,#lookup-metrics,#reader-metrics){font-size:11px}#memory .line{gap:6px}}
 #memory .decode{margin:30px 0 40px}
 #memory .decode h2{font-size:clamp(26px,3vw,38px);margin:8px 0;line-height:1.2}
 #lane-note{margin-bottom:16px}
@@ -105,3 +105,20 @@ summary{cursor:pointer;font-weight:600}
 #check-results>div{background:white;border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
 #check-results p{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.45 var(--mono);color:var(--ink)}
 @media(max-width:640px){#check-results{grid-template-columns:1fr}}
+#readers .line{flex-wrap:wrap}
+#reader-prompt,#reader-output{font:19px/1.42 Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere;margin:18px 0}
+#reader-output{font-size:23px;color:var(--ink)}
+#reader-lines .track{height:30px;position:relative;overflow:hidden;border-radius:5px}
+#reader-lines i{position:absolute;top:0;height:100%;width:2px;background:#17342c;transform:translateX(-2px)}
+#reader-lines .track:last-child div{background:#99e36c}
+#readers .controls{margin-top:20px;flex-wrap:nowrap;gap:8px}
+#reader-play{font-size:14px;padding:8px 0;min-width:55px}
+#reader-slider{flex:1;min-width:45px;width:35%;accent-color:var(--green)}
+#reader-note{color:var(--mint)}
+#readers .stats strong{font-size:clamp(30px,3.6vw,48px)}
+#reader-command{font:14px/1.6 var(--mono);min-height:0}
+@media(max-width:480px){#reader-metrics{font-size:10px}#readers .stats{gap:10px}#readers .stats strong{font-size:26px}}
+#readers h1{letter-spacing:-.045em;word-spacing:.05em}
+#reader-summary{border-top:1px solid var(--line);margin-top:24px;padding-top:16px}
+#reader-summary b{font-size:14px}
+#reader-summary p{font-size:15px;margin:6px 0 0}

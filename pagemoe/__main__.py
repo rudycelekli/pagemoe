@@ -148,6 +148,9 @@ def main():
     stream.add_argument("--tokens", type=int, default=1)
     stream.add_argument("--native", action="store_true")
     commands.add_parser("models", help="show native dense checkpoints and memory sizes offline")
+    tune = commands.add_parser("tune", help="compare standard and parallel reads on a cached model offline")
+    tune.add_argument("model", choices=MODELS)
+    tune.add_argument("--cache", type=Path, default=Path(".cache"), help="existing checkpoint cache")
     ask = commands.add_parser("ask", help="answer one or more questions with a single KV buffer")
     ask.add_argument("model", choices=MODELS)
     ask.add_argument("prompts", nargs="+")
@@ -166,6 +169,8 @@ def main():
         src.add_argument("--directory", type=Path, help="read verified files offline from this directory")
     qwen = commands.add_parser("qwen", help="native 4-bit Qwen3-0.6B CPU inference")
     for command in (ask, chat, qwen):
+        command.add_argument("--readers", type=int, choices=range(17), default=0,
+                             help="read and compute in parallel row ranges with --window-mib (0 disables)")
         command.add_argument("--lookup", action="store_true",
                              help="verify repeated text up to one tile at a time (single lane)")
         command.add_argument(
@@ -198,6 +203,11 @@ def main():
     for cmd in (run, local):
         cmd.add_argument("--tokens", type=int, default=8)
     args = p.parse_args()
+    if getattr(args, "readers", 0):
+        from . import _cpu
+
+        if args.window_mib <= 0 or args.readers > getattr(_cpu, "MAX_READERS", 0):
+            p.error("use --readers with --window-mib on macOS or a Linux PAGEMOE_OPENMP=1 build")
     if getattr(args, "lookup", False) and (args.tile < 2 or getattr(args, "lanes", 1) != 1):
         p.error("--lookup requires one lane and --tile 2 through 8")
     if getattr(args, "window_mib", 0) and (args.window_mib < 0 or args.fetch):
@@ -207,6 +217,10 @@ def main():
             p.error("tokens must be positive and page budget nonnegative")
         if args.cmd == "plan":
             result = plan(args.context, args.disk)
+        elif args.cmd == "tune":
+            from .readers import tune
+
+            result = tune(args.model, args.cache)
         elif args.cmd == "models":
             result = {key: dict(model=s.name, download_bytes=s.weights[0] + s.tokenizer[0],
                                 kv_bytes_per_token=s.kv_bytes, revision=s.revision)

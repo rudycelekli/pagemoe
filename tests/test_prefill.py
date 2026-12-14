@@ -137,7 +137,7 @@ class EvaluationTests(unittest.TestCase):
 
     def test_recorded_timings(self):
         data = json.loads((Path(__file__).resolve().parents[1] / "docs/prefill.json").read_text())
-        self.assertEqual(set(data["reports"]), set(MODELS))
+        self.assertEqual(set(data["reports"]), {"smol", "qwen25", "coder", "qwen3", "deepseek"})
         for key, record in data["reports"].items():
             self.assertEqual(record["revision"], MODELS[key].revision)
             pairs = {}

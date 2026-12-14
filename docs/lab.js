@@ -120,6 +120,12 @@ async function page(){
   const ergo=location.hash==='#ergo',speed=location.hash==='#speed';
   const models=location.hash==='#models',direct=location.hash==='#direct';
   const memory=location.hash==='#memory',lookup=location.hash==='#lookup';
+  const readers=location.hash==='#readers';
+  $('readers').hidden=!readers;
+  if(readers&&!$('reader-models').childElementCount&&!$('readers').hasAttribute('aria-busy')){
+    $('readers').setAttribute('aria-busy','true');
+    renderReaders().finally(()=>$('readers').removeAttribute('aria-busy'));
+  }
   $('lookup').hidden=!lookup;
   if(lookup&&!$('lookup-models').childElementCount&&!$('lookup').hasAttribute('aria-busy')){
     $('lookup').setAttribute('aria-busy','true');
@@ -147,11 +153,11 @@ async function page(){
     if(!$('fast-models').childElementCount)renderReplay();
   }else $('nav-speed').removeAttribute('aria-current');
   for(const id of ['live','ergo']){
-    $(id).hidden=lookup||memory||direct||models||speed||(id==='ergo')!==ergo;
+    $(id).hidden=readers||lookup||memory||direct||models||speed||(id==='ergo')!==ergo;
     if($(id).hidden)$('nav-'+id).removeAttribute('aria-current');
     else $('nav-'+id).setAttribute('aria-current','page');
   }
-  if(memory||lookup)$('nav-speed').setAttribute('aria-current','page');
+  if(memory||lookup||readers)$('nav-speed').setAttribute('aria-current','page');
   if(direct)$('nav-ergo').setAttribute('aria-current','page');
   window.scrollTo(0,0);
   if(ergo&&!suite){
@@ -605,4 +611,98 @@ async function renderLookup(){
     }
     tasks.onchange=compare;compare();
   }catch{text('check-prompt','Could not load the answer check. Please reload.');}
+}
+
+async function renderReaders(){
+  const names={smol:'SmolLM2 135M',qwen25:'Qwen2.5 0.5B',coder:'Qwen2.5 Coder',qwen3:'Qwen3 0.6B',deepseek:'DeepSeek R1 Distill 1.5B','qwen3-4b':'Qwen3 4B'};
+  const seconds=ms=>(ms/1000).toFixed(2)+' s';
+  const rate=v=>v==null?'—':v.toFixed(1);
+  const buttons=$('reader-models'), select=$('reader-pair'), slide=$('reader-slider'), play=$('reader-play');
+  const make=(name,label='')=>{const el=document.createElement(name);el.textContent=label;return el};
+  let report, end=0, now=0, frame=null, tracks=[];
+  function seek(ms){
+    now=Math.min(end,Math.max(0,ms));slide.value=Math.round(now);text('reader-clock',seconds(now));
+    for(const {run,label,bar,ticks} of tracks){
+      label.textContent=run.token_ms.filter(t=>t<=now).length+' tokens · '+seconds(run.total_ms);
+      bar.style.width=100*Math.min(now,run.total_ms)/end+'%';
+      ticks.forEach((tick,i)=>{tick.hidden=run.token_ms[i]>now});
+    }
+  }
+  function pause(){
+    if(frame!==null)cancelAnimationFrame(frame);
+    frame=null;play.textContent=now>0&&now<end?'Resume':'Replay';
+  }
+  try{
+    const data=await (await fetch('./readers.json')).json();
+    function show(){
+      pause();
+      const index=select.selectedIndex, offset=2*Math.floor(index/2), id=index%2;
+      const [base,fast]=report.processes.slice(offset,offset+2).sort((x,y)=>x.readers-y.readers);
+      const [a,b]=[base,fast].map(p=>p.runs.find(r=>r.prompt===id));
+      text('reader-prompt',data.prompts[id]);
+      text('reader-ratio',(a.total_ms/b.total_ms).toFixed(2)+'×');
+      text('reader-rate',rate(b.decode_tps));
+      text('reader-output',b.output);
+      const same=JSON.stringify(a.ids)===JSON.stringify(b.ids)&&a.stop===b.stop;
+      text('reader-check',same?b.ids.length+' identical token IDs':'Output mismatch');
+      text('reader-stop',(b.stop==='limit'?'Output limit reached':'Model stopped')+' · '+b.input_ids.length+' prompt tokens · '+b.ids.length+' generated');
+      text('reader-note',(a.payload_bytes===b.payload_bytes?'Same requested bytes. ':'Different byte counts. ')+
+        (b.reads/a.reads).toFixed(1)+'× as many read calls with eight readers.');
+      const grid=$('reader-metrics');grid.replaceChildren();
+      function row(...cells){for(const c of cells)grid.append(make('span',c))}
+      row('','Standard','8 readers');
+      row('First token',seconds(a.first_ms),seconds(b.first_ms));
+      row('Tokens/s',rate(a.decode_tps),rate(b.decode_tps));
+      row('Total time',seconds(a.total_ms),seconds(b.total_ms));
+      row('Peak RSS',...([base,fast].map(p=>(p.peak_rss_bytes/1048576).toFixed(1)+' MiB')));
+      row('Weights',...([a,b].map(r=>(r.payload_bytes/1e9).toFixed(2)+' GB')));
+      row('Read calls',a.reads.toLocaleString('en-US'),b.reads.toLocaleString('en-US'));
+      const lines=$('reader-lines');lines.replaceChildren();
+      end=Math.ceil(Math.max(a.total_ms,b.total_ms));slide.max=end;
+      tracks=[a,b].map((run,i)=>{
+        const heading=make('div'), label=make('b'),track=make('div'),bar=make('div');
+        heading.className='line';heading.append(make('span',i?'8 readers':'Standard'),label);
+        track.className='track';track.append(bar);
+        const ticks=run.token_ms.map(t=>{
+          const tick=make('i');tick.style.left=100*t/end+'%';track.append(tick);return tick;
+        });
+        lines.append(heading,track);
+        return {run,label,bar,ticks};
+      });
+      seek(end);pause();
+    }
+    function choose(key){
+      report=data.reports[key];
+      for(const button of buttons.children)button.setAttribute('aria-pressed',String(button.value===key));
+      text('reader-title',names[key]);
+      const {standard:a,parallel:b,processes:ps}=report;
+      const wins=[[0,1],[3,2]].reduce((sum,[i,j])=>sum+ps[i].runs.filter((r,k)=>r.total_ms>ps[j].runs[k].total_ms).length,0);
+      const summary=$('reader-summary');
+      summary.replaceChildren(make('b','All four comparisons · '+names[key]),
+        make('p','Eight readers finished faster in '+wins+' of 4 trials. Total time went from '+
+          seconds(a.total_ms)+' to '+seconds(b.total_ms)+'. Median first token went from '+
+          seconds(a.first_ms)+' to '+seconds(b.first_ms)+'.'));
+      text('reader-command','pagemoe chat '+key+' --cache .cache --window-mib 8 --stats\npagemoe tune '+key+' --cache .cache');
+      show();
+    }
+    play.onclick=()=>{
+      if(frame!==null){pause();return}
+      if(now>=end)seek(0);
+      const start=performance.now()-now;play.textContent='Pause';
+      function advance(t){
+        seek(t-start);
+        if(now>=end)pause();else frame=requestAnimationFrame(advance);
+      }
+      frame=requestAnimationFrame(advance);
+    };
+    slide.oninput=()=>{seek(Number(slide.value));pause()};
+    select.onchange=show;select.replaceChildren();
+    for(const r of [1,2])for(const task of ['Title','Piano'])select.add(new Option(task+' · Round '+r));
+    for(const key of Object.keys(data.reports)){
+      const b=make('button',names[key]);b.value=key;b.onclick=()=>choose(key);buttons.append(b);
+    }
+    select.selectedIndex=1;
+    window.addEventListener('hashchange',pause);
+    choose('qwen3-4b');
+  }catch{text('reader-models','Could not load the reader study. Please reload.');}
 }

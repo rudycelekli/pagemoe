@@ -1,14 +1,16 @@
 # PageMoE · Gradia Labs
 
-**A CPU inference lab for machines with limited memory.** Run five small language models locally, watch a language model choose its active channels in a browser, or study selective reads on real Amazon Ergo weights.
+**A CPU inference lab for machines with limited memory.** Run six language models locally, from 135M to 4B parameters, watch a language model choose its active channels in a browser, or study selective reads on real Amazon Ergo weights.
 
-[**Try it in your browser →**](https://rudycelekli.github.io/pagemoe/) · [Compare five models](https://rudycelekli.github.io/pagemoe/#models) · [Performance](https://rudycelekli.github.io/pagemoe/#speed) · [Ergo explorer](https://rudycelekli.github.io/pagemoe/#ergo) · [Research log](research/README.md) · [Gradia Labs](https://gradiahq.com)
+[**Try it in your browser →**](https://rudycelekli.github.io/pagemoe/) · [Compare six CPU models](https://rudycelekli.github.io/pagemoe/#readers) · [Performance](https://rudycelekli.github.io/pagemoe/#speed) · [Ergo explorer](https://rudycelekli.github.io/pagemoe/#ergo) · [Research log](research/README.md) · [Gradia Labs](https://gradiahq.com)
 
 ## What works
 
 | Try | What runs | Evidence |
 | --- | --- | --- |
 | [Browser lab](https://rudycelekli.github.io/pagemoe/) | TinyStories SparseTransformer in a CPU worker, 131 MB first download | [112/112 generated IDs matched PyTorch](results/story.json) |
+| [Parallel reads](https://rudycelekli.github.io/pagemoe/#readers) | Compare six models under the same 8 MiB packed weight limit | [23/24 faster pairs on one Mac, 404/404 IDs matched. A busy repeat reversed the SmolLM2 result.](research/readers.md) |
+| [Qwen3 4B](results/qwen3-4b-ask.json) | Chat locally with a 2.28 GB download | [9/9 greedy decisions matched Transformers on two prompts](results/qwen3-4b-reference.json) |
 | [Verified prompt lookup](https://rudycelekli.github.io/pagemoe/#lookup) | Let one weight scan check several guesses for a single reply | [Qwen3 used 4 decode passes instead of 19 on one extraction task. Stories showed mixed results.](research/lookup.md) |
 | [Low-memory inference](https://rudycelekli.github.io/pagemoe/#memory) | Five dense CPU models, one reusable buffer for packed weights | [56–84% lower peak process RSS, slower decode, 228/228 paired token IDs matched](research/memory.md) |
 | [One document, three questions](https://rudycelekli.github.io/pagemoe/#models) | SmolLM2, Qwen2.5, Coder, Qwen3 and DeepSeek R1 Distill Qwen on CPU | [30/30 replies matched separate runs, 48/48 choices matched Transformers](research/batching.md) |
@@ -21,7 +23,7 @@
 
 ## Quick start
 
-Try the [browser demo](https://rudycelekli.github.io/pagemoe/) without installation. For native inference, use Python 3.12 and a C compiler. On macOS the extension uses Apple's system dispatch library. Linux uses the portable serial kernel.
+Try the [browser demo](https://rudycelekli.github.io/pagemoe/) without installation. For native inference, use Python 3.12 and a C compiler. On macOS the extension uses Apple's system dispatch library. Linux uses the serial kernel by default. For parallel reads on Linux with GCC, use `PAGEMOE_OPENMP=1 python -m pip install -e '.[text]'` at the install step in a fresh checkout.
 
 ```sh
 git clone https://github.com/rudycelekli/pagemoe.git
@@ -34,7 +36,20 @@ pagemoe models
 pagemoe chat smol --cache .cache
 ```
 
-Enter `/quit` to exit the interactive prompt. Choose `smol` for a 147 MB download or `qwen3` for a 347 MB general assistant. Run `pagemoe chat coder --cache .cache` for code. All five run in the native CLI. The web comparison shows recorded results. The live browser model is TinyStories.
+Enter `/quit` to exit the interactive prompt. Choose `smol` for a 147 MB download or `qwen3` for a 347 MB general assistant. Run `pagemoe chat coder --cache .cache` for code. All six run in the native CLI. The web comparison shows recorded results. The live browser model is TinyStories.
+
+### Find the faster setting on your machine
+
+Start with a small model already in your cache. The tuner runs two public prompts twice per mode offline. It checks for identical outputs and prints a chat command. No settings change automatically.
+
+```sh
+pagemoe tune smol --cache .cache
+pagemoe chat qwen3-4b --cache .cache --window-mib 8 --stats
+```
+
+The second command downloads about 2.28 GB on first use. Add `--readers 8` to try parallel reads on macOS or Linux with OpenMP. The 8 MiB cap covers packed matrix rows only. Model files live in `.cache/MODEL` and your prompts stay local. Use `--directory .cache/qwen3-4b` in place of `--cache .cache` to require existing files.
+
+On an M4 Pro, Qwen3 0.6B went from 15.48 to 28.40 decode tokens/s. Qwen3 4B went from 3.05 to 3.73, but its median first token took 0.56 seconds longer. [Replay each response](https://rudycelekli.github.io/pagemoe/#readers) · [Read the protocol and counterexample](research/readers.md)
 
 ### Speed up repeated text in one reply
 
@@ -54,7 +69,7 @@ pagemoe chat deepseek --cache .cache --window-mib 8 --stats
 
 This downloads the 1.5B Qwen-based DeepSeek R1 distillation once (about 1 GB). The engine reads packed matrix rows through an 8 MiB buffer. On an M4 Pro, median peak process memory fell from 1,127 to 175 MiB in two short trials per mode. Decode slowed from 6.9 to 4.5 tokens/s. The OS may still cache the file. The buffer limit excludes the tokenizer, attention state and other allocations. Keep local files unchanged while running.
 
-Omit `--window-mib` for whole-file mapping. Use `--stats` in chat to see first-token time and decode speed after each reply, plus peak process RSS on macOS and Linux. [Compare all five models](https://rudycelekli.github.io/pagemoe/#memory) · [Reproduce both experiments](research/memory.md)
+Omit `--window-mib` for whole-file mapping. Use `--stats` in chat to see first-token time and decode speed after each reply, plus peak process RSS on macOS and Linux. [Compare the original five models](https://rudycelekli.github.io/pagemoe/#memory) · [Reproduce both experiments](research/memory.md)
 
 For several prompts, use `--lanes` to let multiple answers share the same weight read. Each lane needs a separate attention cache. The default is one. The maximum is eight or your selected prompt tile width, whichever is smaller.
 

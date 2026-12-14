@@ -18,6 +18,10 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -e '.[text]'
+        env:
+          PAGEMOE_OPENMP: ${{ matrix.python == '3.12' && '1' || '0' }}
+      - if: matrix.python == '3.12'
+        run: python -c 'from pagemoe import _cpu; assert _cpu.MAX_READERS == 16'
       - run: python -c 'from pagemoe import _cpu'
       - run: node --check docs/model.js && node --check docs/lab.js
       - run: python -m unittest discover -s tests -v

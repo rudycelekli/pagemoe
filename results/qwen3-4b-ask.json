@@ -1,0 +1,38 @@
+{
+  "model": "Qwen3-4B-4bit",
+  "revision": "4dcb3d101c2a062e5c1d4bb173588c54ea6c4d25",
+  "tile": 8,
+  "readers": 8,
+  "load_seconds": 2.95401975,
+  "elapsed_ms": 4967.684542000001,
+  "kv_bytes": 8847360,
+  "prompt_tokens": 24,
+  "reused": 0,
+  "responses": [
+    {
+      "order": 0,
+      "prompt_tokens": 24,
+      "reused": 0,
+      "generated": [
+        59604,
+        13
+      ],
+      "text": "Paris.",
+      "first_ms": 3915.9764999999998,
+      "decode_tps": 1.961040821710147,
+      "p95_gap_ms": 509.9332910000003,
+      "total_ms": 4962.4229159999995
+    }
+  ],
+  "window": {
+    "capacity_bytes": 8388608,
+    "peak_payload_bytes": 8388576,
+    "payload_bytes": 10875101760,
+    "read_calls": 45159
+  },
+  "peak_rss_bytes": 184827904,
+  "minor_faults": 16473,
+  "major_faults": 327,
+  "identical": true,
+  "independent_ms": 18916.098625
+}

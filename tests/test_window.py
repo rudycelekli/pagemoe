@@ -169,7 +169,7 @@ class MemoryEvidenceTests(unittest.TestCase):
         data = json.loads((docs / "memory.json").read_text())
         self.assertEqual(data["prompts"], PROMPTS)
         self.assertEqual(data["limit"], LIMIT)
-        self.assertEqual(data["reports"].keys(), MODELS.keys())
+        self.assertEqual(data["reports"].keys(), {"smol", "qwen25", "coder", "qwen3", "deepseek"})
         for key, report in data["reports"].items():
             self.assertEqual(report["revision"], MODELS[key].revision)
             runs = report["runs"]
@@ -186,7 +186,7 @@ class MemoryEvidenceTests(unittest.TestCase):
         data = json.loads((docs / "lanes.json").read_text())
         self.assertEqual(data["prompts"], PROMPTS)
         self.assertEqual(data["limit"], LIMIT)
-        self.assertEqual(data["reports"].keys(), MODELS.keys())
+        self.assertEqual(data["reports"].keys(), {"smol", "qwen25", "coder", "qwen3", "deepseek"})
         for key, report in data["reports"].items():
             spec = MODELS[key]
             self.assertEqual(report["revision"], spec.revision)

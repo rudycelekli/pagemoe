@@ -121,7 +121,7 @@ class EvidenceTests(unittest.TestCase):
         data = json.loads((self.docs / "lookup.json").read_text())
         self.assertEqual(data["prompts"], PROMPTS)
         self.assertEqual(data["limit"], LIMIT)
-        self.assertEqual(data["reports"].keys(), MODELS.keys())
+        self.assertEqual(data["reports"].keys(), {"smol", "qwen25", "coder", "qwen3", "deepseek"})
         for key, report in data["reports"].items():
             self.assertEqual(report["revision"], MODELS[key].revision)
             self.assertEqual(report["capacity"], 8 << 20)

@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Run a sparse language model in your browser. Check every skipped channel against dense math and explore real Amazon Ergo measurements.">
 <title>PageMoE · Gradia Labs</title>
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css?v=7">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css?v=8">
 </head>
 <body>
 <header><a class="brand" href="./"><img src="mark.svg" alt="" width="36" height="36">PageMoE</a>
@@ -15,7 +15,7 @@
 <div class="intro"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Live CPU experiment</div>
 <h1>See what the model skips.</h1>
 <p>Write a story one token at a time. Watch five layers choose which weights to use. Run both calculations to check the result yourself.</p>
-<p><a href="#memory">See how much RAM five local models use →</a></p><p><a href="#lookup">Step through verified token guesses →</a></p></div>
+<p><a href="#readers">Replay six CPU models, including Qwen3 4B →</a></p></div>
 <div class="grid">
 <section class="paper">
 <div class="line"><h2>Start a story</h2><button class="plain" id="example">Try another ↻</button></div>
@@ -43,6 +43,45 @@
 <small id="measure-note">Run locally for browser timings. First token includes prompt processing, excluding model load.</small>
 <div class="detail"><h3>What just ran?</h3><p><a href="https://huggingface.co/AntonKorznikov/SparseTransformer">SparseTransformer</a> is a small model trained on TinyStories. Its architecture keeps up to eight positive channels per layer. This demo loads the model into memory and skips multiplications in the second feed-forward matrix. With checking enabled, it also runs the full matrix and compares every output. The percentage describes the sparse calculation alone.</p>
 <p><a href="#models">Compare five local CPU models →</a></p><p><a href="#direct">See the new Amazon Ergo CPU benchmark →</a></p></div>
+</div>
+<div id="readers" hidden>
+<div class="intro">
+<div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Six CPU models &nbsp; / &nbsp; Apple M4 Pro</div>
+<h1>Same buffer. Faster replies?</h1>
+<p>Each worker reads its own rows and starts computing right away. Compare this with filling the buffer first. Both modes share the same 8 MiB limit for packed weights. Prompt lookup is off.</p>
+</div>
+<div id="reader-models" role="group" aria-label="Select a CPU model"></div>
+<div class="grid">
+<section class="paper">
+<div class="line"><h2>Token arrivals</h2><select id="reader-pair" aria-label="Prompt and round"></select></div>
+<p id="reader-prompt"></p>
+<div id="reader-lines"></div>
+<small>Each mark is a generated token. Both timelines begin when the prompt is submitted, after loading.</small>
+<div class="line controls"><button id="reader-play">Replay</button><input id="reader-slider" type="range" min="0" max="1" step="1" value="1" aria-label="Time in milliseconds"><b id="reader-clock"></b></div>
+<div id="reader-summary" aria-live="polite"></div>
+</section>
+<section class="display">
+<div class="line"><h2 id="reader-title"></h2><b class="badge">Recorded</b></div>
+<div class="stats"><div><strong id="reader-ratio"></strong><small>total speedup</small></div><div><strong id="reader-rate"></strong><small>tokens/s with 8 readers</small></div></div>
+<div id="reader-metrics"></div>
+<small id="reader-note"></small>
+</section>
+</div>
+<section class="stream">
+<div class="line"><h2>What the model wrote</h2><small id="reader-check"></small></div>
+<p id="reader-output"></p>
+<small id="reader-stop"></small>
+</section>
+<section class="detail">
+<h3>What changed?</h3>
+<p>The standard reader loads the codes, scales and biases for a block before handing it to the CPU. The new path splits large blocks into eight parts. Each worker reads from fixed file offsets into its own part of one buffer and immediately runs the same arithmetic. This increases the number of read calls. Try both on your hardware.</p>
+<p>The table above shows one paired run. Peak RSS covers a fresh process that loaded the model and ran both prompts. The 8 MiB setting applies to packed matrix rows only. File data can remain in the OS cache. We did not measure physical disk traffic or minimum machine RAM.</p>
+<h3>Test it on your CPU</h3>
+<pre id="reader-command"></pre>
+<p>Use a <a href="https://github.com/rudycelekli/pagemoe#quick-start">native macOS or Linux OpenMP build</a>. Chat downloads the verified checkpoint once. Type <code>/quit</code> before running the second command. It compares both modes offline and prints a suggested command for your machine. The default stays unchanged.</p>
+<p>On a busy repeat with SmolLM2, parallel reads lost all four comparisons. <a href="https://github.com/rudycelekli/pagemoe/blob/main/results/smol-tune-busy.json">See why the tuner kept standard reads.</a></p>
+<p><a href="readers.json">All 24 paired runs</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/readers.md">Methods and limitations ↗</a> &nbsp; / &nbsp; <a href="#memory">Memory study →</a></p>
+</section>
 </div>
 <div id="lookup" hidden>
 <div class="intro">
@@ -96,7 +135,7 @@
 <div class="intro">
 <div class="eyebrow">Gradia Labs &nbsp; / &nbsp; CPU benchmark &nbsp; / &nbsp; Apple M4 Pro</div>
 <h1>How much RAM can you save?</h1>
-<p>Compare two ways of running the same model. One maps the whole checkpoint. The other reads just enough rows to fill an 8 MiB buffer, then reuses it. See the memory savings and the cost in seconds.</p><p><a href="#lookup">Can the CPU skip repeated passes? →</a></p>
+<p>Compare two ways of running the same model. One maps the whole checkpoint. The other reads just enough rows to fill an 8 MiB buffer, then reuses it. See the memory savings and the cost in seconds.</p><p><a href="#readers">Try parallel reads →</a></p><p><a href="#lookup">Can the CPU skip repeated passes? →</a></p>
 </div>
 <div id="memory-models" role="group" aria-label="Model for memory comparison"></div>
 <div class="grid">
@@ -139,7 +178,7 @@
 <div id="models" hidden>
 <div class="intro"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Recorded on Apple M4 Pro</div>
 <h1>Read once. Ask three times.</h1>
-<p>Five small models read the same note. Compare the time each took with and without prefix reuse, then see exactly what it answered.</p><p><a href="#memory">Compare memory use and speed →</a></p></div>
+<p>Five small models read the same note. Compare the time each took with and without prefix reuse, then see exactly what it answered.</p><p><a href="#readers">Compare six models with parallel reads →</a></p><p><a href="#memory">Compare memory use and speed →</a></p></div>
 <div id="choices" aria-label="Select a model" role="group"></div>
 <div class="grid">
 <section class="paper">
@@ -233,7 +272,7 @@
 <div id="perf" hidden>
 <div class="intro"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; CPU benchmark &nbsp; / &nbsp; Apple M4 Pro</div>
 <h1>How soon does it answer?</h1>
-<p>Replay the first twelve tokens at their recorded speed. The new engine reads a block of weights once for up to eight prompt positions. The original kernel handles one position at a time.</p><p><a href="#memory">Measure the cost of using less RAM →</a></p><p><a href="#lookup">Compare prompt lookup with ordinary decoding →</a></p></div>
+<p>Replay the first twelve tokens at their recorded speed. The new engine reads a block of weights once for up to eight prompt positions. The original kernel handles one position at a time.</p><p><a href="#readers">See the parallel reader on Qwen3 4B →</a></p><p><a href="#memory">Measure the cost of using less RAM →</a></p><p><a href="#lookup">Compare prompt lookup with ordinary decoding →</a></p></div>
 <div id="fast-models" role="group" aria-label="Select a CPU benchmark"></div>
 <div class="grid" id="race">
 <section class="paper">
@@ -286,4 +325,4 @@
 <p><a href="response.json">All token timings</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/README.md">Read the Gradia Labs research log ↗</a></p></div></details></div>
 </main>
 <footer><span>PageMoE by <a href="https://gradiahq.com">Gradia Labs ↗</a></span><a href="https://github.com/rudycelekli/pagemoe">Get the CPU runtime ↗</a></footer>
-<script src="lab.js?v=7" defer></script></body></html>
+<script src="lab.js?v=8" defer></script></body></html>

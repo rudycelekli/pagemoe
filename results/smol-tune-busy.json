@@ -1,0 +1,34 @@
+{
+  "name": "SmolLM2-135M-Instruct-8bit",
+  "revision": "0f0d9b8218915bc34d401e1a340b8c049d300d5e",
+  "paired_ids": 54,
+  "standard": {
+    "peak_rss_bytes": 101072896.0,
+    "read_calls": 50520,
+    "payload_bytes": 10483381296,
+    "first_ms": 712.5711039999999,
+    "total_ms": 6920.377,
+    "decode_tps": 14.39028851233341
+  },
+  "parallel": {
+    "peak_rss_bytes": 96411648.0,
+    "read_calls": 300924,
+    "payload_bytes": 10483381296,
+    "first_ms": 875.272062,
+    "total_ms": 8238.14754,
+    "decode_tps": 10.777136532717615
+  },
+  "recommendation": {
+    "readers": 0,
+    "faster_pairs": 0,
+    "total_speedup": 0.8400404297687536,
+    "first_token_ratio": 1.2283294355983319,
+    "reasons": [
+      "Fewer than three of four replies finished faster.",
+      "The gain did not repeat in both rounds.",
+      "Total time fell by less than 10% or increased.",
+      "Median first token was more than 10% slower."
+    ]
+  },
+  "command": "pagemoe chat smol --cache .cache --window-mib 8 --stats"
+}

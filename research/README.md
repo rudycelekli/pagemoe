@@ -4,6 +4,12 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## Can a CPU read and compute at the same time?
+
+[Parallel reads and local tuning](readers.md) · [Replay six models](https://rudycelekli.github.io/pagemoe/#readers)
+
+With an 8 MiB buffer and prompt lookup disabled, eight readers finished sooner in 23 of 24 paired trials. A busy repeat reversed the outcome for SmolLM2. Use `pagemoe tune` on a cached model to test both settings on your own machine.
+
 ## Can a single response use fewer weight scans?
 
 [Verified prompt lookup](lookup.md) · [Step through every proposal](https://rudycelekli.github.io/pagemoe/#lookup)
