@@ -20,9 +20,9 @@ FILES = {
 }
 
 
-def fetch(key):
-    size, digest = FILES[key]
-    with urllib.request.urlopen(URL+"test.buggy-fixed."+key, timeout=90) as src:
+def fetch(key, base=URL, files=FILES):
+    size, digest = files[key]
+    with urllib.request.urlopen(base+"test.buggy-fixed."+key, timeout=90) as src:
         data = src.read(size+1)
     if len(data)!=size or hashlib.sha1(f"blob {size}\0".encode()+data).hexdigest()!=digest:
         raise ValueError("unexpected CodeXGLUE Git blob")

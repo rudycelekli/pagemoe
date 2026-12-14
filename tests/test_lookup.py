@@ -162,3 +162,27 @@ class EvidenceTests(unittest.TestCase):
             for name in MODES:
                 self.assertEqual(row["modes"][name]["ids"], ids)
             self.assertEqual(row["stop"], "eos" if len(ids) < LIMIT else "limit")
+
+
+class RepairTests(unittest.TestCase):
+    def test_transfer_and_rollback(self):
+        from pagemoe.lookup import repair
+        source = [1,2,3,4,5,6,7,8,3,10,11,12,13,14,3,16]
+        observed = [1,2,23,4,5,6,7]
+        self.assertEqual(repair(source, observed, 3), [8,23,10])
+        self.assertEqual(repair(source, observed, 3, False), [8,3,10])
+        observed += [8,3,10,11,12]
+        self.assertEqual(repair(source, observed, 4), [13,14,3,16])
+        self.assertEqual(repair([1,2,3,4,1,2,3,5],[1,2,3],3), [])
+
+    def test_mistaken_transfer_does_not_override_target(self):
+        prompt = [1,2,3,4,5,6,7,8,3,10,11,12,13,14,3,16]
+        for alt in (0,3,23,29):
+            seq = [1,2,23,4,5,6,7,8,alt,10,11,12,13,14,3,16]
+            model = Script(prompt, seq)
+            model.lookup = "repair"
+            for cap in range(1,19):
+                stats = dict(passes=0, drafted=0, accepted=0, rejected=0, blocks=0, spans=[])
+                output = list(decode(model, prompt, cap, prompt+[-1]*cap, seq[0], stats))
+                expected = seq[:seq.index(0)] if 0 in seq else seq
+                self.assertEqual(output, expected[:cap])

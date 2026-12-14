@@ -65,6 +65,11 @@ def repair(source, output, limit, learn=True):
 def decode(model, prompt, count, kv, first, stats):
     """The cursor always points to the last emitted token, still to be evaluated."""
     history = list(prompt)
+    guard = None
+    mode = getattr(model, "lookup", True)
+    if mode == "guarded":
+        from .guard import PassGuard
+        guard = PassGuard(lambda prefix, k: propose(list(prompt)+prefix, k), model.tile, count)
     next_id = first
     remaining = count
     while next_id not in model.spec.eos and remaining:
@@ -74,8 +79,12 @@ def decode(model, prompt, count, kv, first, stats):
         if not remaining:
             break
         limit = min(model.tile, remaining)-1
-        mode = getattr(model, "lookup", True)
-        if mode in ("align", "repair"):
+        if guard:
+            output = history[len(prompt):]
+            draft = guard.choose(output, repair(prompt, output, limit))
+            stats["protected"] = guard.protected
+            stats["spent"] = guard.spent
+        elif mode in ("align", "repair"):
             draft = repair(prompt, history[len(prompt):], limit, mode == "repair")
         else:
             draft = propose(history, limit)
