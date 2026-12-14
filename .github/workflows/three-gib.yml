@@ -1,0 +1,53 @@
+name: Exercise local benchmark under 3 GiB
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare verified files and two binaries outside the measured container
+        run: |
+          mkdir "$RUNNER_TEMP/lab"
+          git archive HEAD pagemoe research integrations setup.py pyproject.toml README.md LICENSE | tar -x -C "$RUNNER_TEMP/lab"
+          docker pull python:3.12-bookworm
+          docker run --rm -v "$RUNNER_TEMP/lab:/lab" -w /lab -e GITHUB_ACTIONS=true python:3.12-bookworm sh -ec '
+            python -m venv venv
+            . venv/bin/activate
+            python -m pip install cmake ninja -e ".[text]"
+            sh integrations/llama/build.sh backend --pair
+            mkdir models
+            python -c "from pathlib import Path; from research.sustained import stage; stage(Path(\"models\"), \"4B\", draft=False)"
+          '
+      - name: Run with no network and verify hard limits
+        run: |
+          lscpu
+          docker run --rm --cpus=1 --memory=3g --memory-swap=3g --network=none \
+            -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 -e PYTHONDONTWRITEBYTECODE=1 \
+            -v "$RUNNER_TEMP/lab:/lab:ro" -w /lab python:3.12-bookworm \
+            sh -ec '
+              mkdir /tmp/weights
+              for file in models/*; do cat "$file" > "/tmp/weights/${file##*/}"; done
+              venv/bin/python - <<PY
+            from pathlib import Path
+            group = Path("/sys/fs/cgroup")
+            cpu = (group/"cpu.max").read_text().split()
+            memory = int((group/"memory.max").read_text())
+            swap = int((group/"memory.swap.max").read_text())
+            print("LIMITS", cpu, memory, swap)
+            assert int(cpu[0]) == int(cpu[1]) and memory == 3*2**30 and not swap
+            PY
+              venv/bin/python -m research.replicate /tmp/weights backend --task train --out /tmp/records.jsonl
+              venv/bin/python - <<PY
+            import json
+            for record in map(json.loads,open("/tmp/records.jsonl")):
+                print(record["type"],json.dumps(record["data"],separators=(",",":")))
+            PY
+              echo "Cgroup memory peak $(cat /sys/fs/cgroup/memory.peak)"
+            '
