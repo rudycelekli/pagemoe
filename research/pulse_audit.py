@@ -5,6 +5,21 @@ import doctest
 import re
 
 
+def allowance(base,slope,probabilities):
+    """Largest estimated replay price in microseconds that leaves a useful width.
+
+    A tied pause ceiling is permitted. A tied throughput hurdle is rejected.
+    Negative limits mean even free replay cannot make the width competitive.
+    """
+    cumulative = 0.
+    limits = []
+    for k,prefix_mass in enumerate(probabilities,1):
+        cumulative += prefix_mass
+        fixed = base+k*slope
+        limits.append(min(2.8*base, .98*base*(1+cumulative))-fixed)
+    return max(limits)
+
+
 def decisions(events, rounds):
     """Reproduce decisions before observing the next prefix or acceptance."""
     base = slope = replay = 0.
@@ -12,6 +27,7 @@ def decisions(events, rounds):
     hits = [0.]*4
     trials = [0.]*4
     j = 0
+    states = []
     for i,(pos,debt,elapsed,depth) in enumerate(events):
         if i:
             prev,old_debt,_,k = events[i-1]
@@ -39,19 +55,29 @@ def decisions(events, rounds):
         elif elapsed!=0 or debt!=0:
             raise ValueError("unexpected initial state")
         expected = 0
+        reason = "calibrate" if i<3 else "refresh"
+        limit = None
         if i>=3 and consecutive<16:
             if probes<2:
                 expected = 2
+                reason = "probe"
             else:
+                mass = []
                 best, survival, gain = base*.98, 1., 1.
                 for k in range(1,5):
                     survival *= (hits[k-1]+2.1)/(trials[k-1]+3)
+                    mass.append(survival)
                     gain += survival
                     cost = base+k*slope+debt*replay
                     if cost<=2.8*base and cost/gain<best:
                         best, expected = cost/gain, k
+                limit = allowance(base,slope,mass)
+                reason = "draft" if expected else "debt" if limit>0 else "price"
                 if not expected and idle>=20 and debt*replay<.8*base and slope<base:
                     expected = 1
+                    reason = "retry"
+        states.append(dict(reason=reason,base_us=round(base),step_us=round(slope),
+                           replay_us=round(replay*debt),allowance_us=None if limit is None else round(limit)))
         if expected!=depth or debt<0:
             raise ValueError(f"depth mismatch on round {i}")
         if depth:
@@ -69,7 +95,7 @@ def decisions(events, rounds):
                 raise ValueError("draft replay mismatch")
     if j!=len(rounds):
         raise ValueError("unused draft round")
-    return dict(widths=dict(sorted(Counter(str(e[3]) for e in events).items())),
+    return dict(states=states,widths=dict(sorted(Counter(str(e[3]) for e in events).items())),
                 calls=len(events),plain_calls=len(events)-j,probes=probes,
                 max_debt=max(e[1] for e in events))
 
@@ -148,3 +174,37 @@ def code_check(text):
     except (SyntaxError,ValueError,TypeError,RecursionError,OverflowError):
         pass
     return result
+
+
+def screen_audit(row):
+    """Check offer thresholds before consuming the current outcome."""
+    events,rounds = row["screen"],row["rounds"]
+    if not events or events[0][0]!=len(row["input_ids"]):
+        raise ValueError("missing screen prefix")
+    prices = [0.,0.]
+    j = 0
+    for i,(pos,debt,elapsed,confidence,threshold,offer) in enumerate(events):
+        if i:
+            prev=events[i-1]
+            paid=prev[-1]
+            if (elapsed<=0 or debt!=pos-prev[0] or not 1<=debt<=1+paid
+                    or (paid and rounds[j-1][2]!=debt-1)):
+                raise ValueError("invalid screen transition")
+            prices[paid] = .875*prices[paid]+.125*elapsed if prices[paid] else elapsed
+        elif debt or elapsed:
+            raise ValueError("invalid initial screen state")
+        price = prices[1]/prices[0]-1 if all(prices) else .65
+        expected = int(1e6*min(.96,max(.55,price+.08)))
+        if threshold!=expected or not 0<=confidence<=1000000 or offer!=int(confidence>=threshold):
+            raise ValueError("invalid verification choice")
+        if offer:
+            if (j>=len(rounds) or rounds[j][:2]!=[1,0] or rounds[j][3]!=debt or rounds[j][2] not in (0,1)
+                    or rounds[j][4]<0 or rounds[j][5]<=0):
+                raise ValueError("invalid screen round")
+            j += 1
+    accepted = sum(r[2] for r in rounds)
+    if (j!=len(rounds) or j!=row["server"].get("draft_n",0) or
+            accepted!=row["server"].get("draft_n_accepted",0) or
+            1+len(events)+accepted!=row["server"]["predicted_n"]):
+        raise ValueError("invalid screen totals")
+    return dict(calls=len(events),plain_calls=len(events)-j,accepted=accepted)

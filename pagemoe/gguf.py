@@ -215,11 +215,20 @@ def serve(command, policy, ids, limit, emit, *, capture=None):
         log.seek(0)
         prefix = {"pulse":b"PMPULSE ", "screen":b"PMSCREEN ", "guarded":b"PMGUARD "}.get(
             policy, b"PMMETER " if policy in METERED else (b"PMROUND ",b"PMEDIT "))
-        records = [line for line in log if line.startswith(prefix)]
+        records = []
+        if capture is not None and policy in ("adaptive","pulse","screen","stock"):
+            capture["rounds"] = []
+        for line in log:
+            if line.startswith(prefix):
+                records.append(line)
+            if capture is not None and "rounds" in capture and line.startswith(b"PMROUND "):
+                capture["rounds"].append(list(map(int,line.split()[1:])))
         result["controller_rounds"] = len(records)
         if policy in ("pulse","screen"):
             from collections import Counter
             result["draft_widths"] = dict(Counter(int(line.split()[-1]) for line in records))
+            if capture is not None:
+                capture[policy] = [list(map(int,line.split()[1:])) for line in records]
         if policy in METERED:
             from .meter import audit
             rows = [list(map(int, line.split()[1:])) for line in records]

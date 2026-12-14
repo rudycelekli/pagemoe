@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from pagemoe.gguf_fit import estimate,threads
 from pagemoe.gguf import MODELS_GGUF,gguf_base,gguf_name,flags
-from research.pulse_audit import decisions,code_check,oracle
+from research.pulse_audit import decisions,code_check,oracle,screen_audit,allowance
 from research.pulse_report import comparison
 
 
@@ -17,6 +17,16 @@ class Hardware(unittest.TestCase):
             exe=Path(d)/"probe"
             subprocess.run(["c++","-std=c++17","-Wall","-Wextra","-Werror",
                             str(Path(__file__).with_name("pulse.cpp")),"-o",str(exe)],check=True)
+            log=subprocess.run([str(exe),"0"],text=True,capture_output=True,check=True).stderr
+            trace=[list(map(int,l.split()[1:])) for l in log.splitlines() if l.startswith("PMSCREEN")]
+            row=dict(input_ids=[0]*22,screen=trace,rounds=[[1,0,1,1,50,100],[1,0,0,1,50,100]],
+                     server=dict(draft_n=2,draft_n_accepted=1,predicted_n=6))
+            self.assertEqual(screen_audit(row),dict(calls=4,plain_calls=2,accepted=1))
+            for field in range(6):
+                bad=copy.deepcopy(row)
+                bad["screen"][1][field]=-1
+                with self.assertRaises(ValueError):
+                    screen_audit(bad)
             stats=[]
             for price in (80,1500):
                 lines=subprocess.run([str(exe),str(price)],text=True,capture_output=True,check=True).stderr.splitlines()
@@ -53,13 +63,18 @@ class Hardware(unittest.TestCase):
         self.assertEqual(gguf_name(q2),"Qwen3-32B-Q2_K.gguf")
         self.assertIn("Qwen/",gguf_base(MODELS_GGUF["14B"]))
         for size in ["14B","32B-Q2"]:
-            for mode in ("plain","pulse","stock2","stock5","adaptive"):
+            for mode in ("plain","pulse","screen","stock1","stock2","stock5","adaptive"):
                 cmd=flags(Path("."),size,mode,4)
                 self.assertEqual(cmd[1],gguf_name(MODELS_GGUF[size]))
                 self.assertEqual("-md" in cmd,mode!="plain")
 
 
 class Checks(unittest.TestCase):
+    def test_allowance(self):
+        self.assertAlmostEqual(allowance(100,40,[.50]),7.)
+        self.assertLess(allowance(100,70,[.50,.25]),0.)
+        self.assertAlmostEqual(allowance(100,5,[1.,1.,1.]),170.)
+
     def test_oracle(self):
         self.assertEqual(oracle([(6,7),(2,4),(4,5),(1,3),(7,7)]),[(1,5),(6,7)])
         self.assertEqual(oracle([]),[])

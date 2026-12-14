@@ -33,3 +33,10 @@ jobs:
               -v "$RUNNER_TEMP/lab:/lab:ro" -w /tmp python:3.12-bookworm \
               /lab/venv/bin/python /lab/research/cli_smoke.py
           done
+      - name: Exercise both orders in the private socket replication tool
+        run: |
+          docker run --rm --cpus=4 --memory=8g --memory-swap=8g --network=none \
+            -e OPENBLAS_NUM_THREADS=1 -e PYTHONDONTWRITEBYTECODE=1 \
+            -v "$RUNNER_TEMP/lab:/lab:ro" -w /lab python:3.12-bookworm \
+            venv/bin/python -m research.replicate_cpu models backend --size 4B \
+            --task writing --method screen --out /tmp/local.jsonl
