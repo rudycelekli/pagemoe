@@ -5,10 +5,20 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from pagemoe.gguf import LOOKUP, checkpoint, flags, stream_reply
+from pagemoe.gguf import LOOKUP, _trace_record, checkpoint, flags, stream_reply
 
 
 class AdapterTests(unittest.TestCase):
+    def test_progress_fragment_before_record(self):
+        for marker,row in [(b"PMDEVICE ",b"123 2510042 1 8 5101123 4\n"),
+                           (b"PMPROBE ",b"12 13230 4\n")]:
+            for fragment in (b"",b"...",b"progress 100%\r"):
+                self.assertEqual(_trace_record(fragment+marker+row,marker),marker+row)
+            self.assertIsNone(_trace_record(b"...",marker))
+            with self.assertRaises(ValueError):
+                _trace_record(marker+row+b"extra",marker)
+        self.assertIsNone(_trace_record(b"...PMROUND 1 2",(b"PMROUND ",b"PMEDIT ")))
+
     def test_target_only(self):
         for mode in LOOKUP:
             cmd = flags(Path("."), "4B", mode, 2)

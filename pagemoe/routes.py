@@ -6,8 +6,9 @@ import time
 
 from .device import TTL, identify, save
 
-TASKS = ("revision", "refactor", "code", "writing")
-MODES = ("plain", "device", "paced", "lookup8", "lookup24")
+EXTENDED = ("letter", "rename")
+TASKS = ("revision", "refactor", "code", "writing", *EXTENDED)
+MODES = ("plain", "device", "paced", "lookup8", "lookup24", "lookup48", "wide")
 
 
 def choose(rows):
@@ -46,6 +47,10 @@ def choose(rows):
 def remember(root, binary, size, threads, task, prices, decision):
     if task not in TASKS or decision["mode"] not in MODES:
         raise ValueError("unsupported workload or mode")
+    if task not in EXTENDED and decision["mode"] in ("wide","lookup48"):
+        raise ValueError("unsupported selection")
+    if decision["mode"] != "wide":
+        prices = prices[:5]
     key = identify(binary, size, threads)
     record = dict(version=1, device=f"route-{task}-{key}", created=int(time.time()),
                   mode=decision["mode"], margin=decision["margin"], prices_us=prices)
@@ -64,7 +69,8 @@ def recall(root, binary, size, threads, task):
         if (record["version"] == 1 and record["device"] == key and mode in MODES
                 and type(record["created"]) is int and 0 <= time.time()-record["created"] < TTL
                 and type(margin) in (float, int) and (margin == 0 if mode == "plain" else .05 <= margin < 1)
-                and isinstance(prices, list) and len(prices) == 5
+                and (task in EXTENDED or mode not in ("wide", "lookup48"))
+                and isinstance(prices, list) and len(prices) == (7 if mode=="wide" else 5)
                 and all(type(p) is int and 1 <= p <= 600000000 for p in prices)):
             return record
     except (OSError, ValueError, KeyError, TypeError, RecursionError):

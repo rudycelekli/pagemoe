@@ -168,6 +168,21 @@ def stream_reply(response, prompt_size, limit, emit, start=None, *, capture=None
                 first_text_s=first, max_text_gap_s=longest, predictions=t["predicted_n"])
 
 
+def _trace_record(line, prefix):
+    # llama.cpp also writes progress fragments without a newline on stderr.
+    # A controller record is a single fprintf ending in a newline. Preserve
+    # the entire numeric suffix even when a progress fragment preceded it.
+    if prefix in (b"PMDEVICE ", b"PMPROBE "):
+        head, marker, payload = line.rpartition(prefix)
+        if not marker:
+            return None
+        fields = payload.split()
+        if len(fields)!=(6 if prefix==b"PMDEVICE " else 3) or not all(x.isdigit() for x in fields):
+            raise ValueError("malformed PageMoE trace")
+        return marker+payload
+    return line if line.startswith(prefix) else None
+
+
 def serve(command, policy, ids, limit, emit, *, capture=None, prices=None):
     secret = secrets.token_hex(32)
     headers = {"Authorization": "Bearer "+secret, "Content-Type": "application/json"}
@@ -230,8 +245,9 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None):
         if capture is not None and policy in ("adaptive","pulse","screen","stock"):
             capture["rounds"] = []
         for line in log:
-            if line.startswith(prefix):
-                records.append(line)
+            record = _trace_record(line, prefix)
+            if record is not None:
+                records.append(record)
             if capture is not None and "rounds" in capture and line.startswith(b"PMROUND "):
                 capture["rounds"].append(list(map(int,line.split()[1:])))
         result["controller_rounds"] = len(records)
@@ -289,16 +305,18 @@ def ask(args):
             from .routes import recall
             route = recall(profiles,args.binary,args.size,args.threads,args.workload) if args.tokens>=128 else None
             args.mode = route["mode"] if route else "plain"
-            if args.mode == "device":
+            if args.mode in ("device","wide"):
                 prices = route["prices_us"]
             admission.update(mode=args.mode, workload=args.workload,
                              reason="Paired local comparison" if route else "Short cap or no matching comparison",
                              measured_margin=route["margin"] if route else None)
-        elif not args.refresh_device and (device or args.tokens>=64):
-            prices = load(profiles,args.binary,args.size,args.threads,wide=wide)
-        args.mode = "wide" if wide else "device" if device or prices else admission["mode"]
-        if args.mode in ("device","wide") and not args.workload:
-            admission.update(mode=args.mode,reason="Target only with a local verifier timing profile")
+        else:
+            if not args.refresh_device and (device or args.tokens>=64):
+                prices = load(profiles,args.binary,args.size,args.threads,wide=wide)
+            if automatic:
+                args.mode = "device" if prices else admission["mode"]
+            if args.mode in ("device","wide"):
+                admission.update(mode=args.mode,reason="Target only with a local verifier timing profile")
         print(json.dumps(dict(admission=admission,threads=args.threads)),file=sys.stderr)
     args.threads = args.threads or 2
     path = checkpoint(args.directory, args.size, args.mode not in ("plain", *LOOKUP), args.tokenizer, args.download)
