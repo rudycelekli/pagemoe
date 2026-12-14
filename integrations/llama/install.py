@@ -92,13 +92,15 @@ def install(root):
     start, section = tail.split("struct common_speculative_impl_ngram_simple :", 1)
     ngram, end = section.split("struct common_speculative_impl_ngram_map_k :", 1)
     ngram = ngram.replace("    common_ngram_simple_config config;", """    common_ngram_simple_config config;
-    pagemoe_repair edit;""")
+    pagemoe_repair edit;
+    pagemoe_device device;""")
     ngram = ngram.replace("const llama_tokens & /*prompt*/) override {", """const llama_tokens & prompt) override {
         edit.reset(int(prompt.size()));
         device.reset(int(prompt.size()));
         if ((device.active || edit.active) && n_seq != 1) throw std::runtime_error("PageMoE requires one slot");""")
     anchor = "            *dp.result = common_ngram_simple_draft(config, *dp.prompt, dp.id_last);"
-    if ngram.count(anchor) != 1 or "edit.reset" not in ngram or "pagemoe_repair edit;" not in ngram:
+    if ngram.count(anchor)!=1 or any(ngram.count(part)!=1 for part in
+            ("edit.reset","device.reset","pagemoe_repair edit;","pagemoe_device device;")):
         raise ValueError("unexpected upstream lookup implementation")
     ngram = ngram.replace(anchor, """            if (device.active) {
                 if (dp.result_q || !dp.prompt || int(dp.prompt->size()) != dp.pos0)
