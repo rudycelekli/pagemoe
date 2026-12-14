@@ -1,5 +1,6 @@
 """Reconstruct complete paired trials. Recheck with the pinned local tokenizer."""
 import argparse
+from copy import deepcopy
 import hashlib
 import json
 import math
@@ -78,7 +79,7 @@ def check(row,tok,reviews,*,threads=4):
     if task=="code":
         code = row["code"] = code_check(row["output"])
         correct = (approved and code["syntax"] and code["examples"]==code["correct"]==2
-                   and code["unsorted_overlap"] and code["touching"])
+                   and code["separate"])
     else:
         row["words"] = len(row["output"].split())
         correct = approved and 110<=row["words"]<=150 and "help@example.com" in row["output"]
@@ -107,7 +108,10 @@ def comparison(rows,method="pulse"):
 
 
 def report(studies,tok,reviews,partial=False):
+    studies = deepcopy(studies)
     seen = set()
+    jobs = set()
+    runs = {}
     for s in studies:
         host,rows = s["host"],s["rows"]
         size,task = host["size"],host["task"]
@@ -119,9 +123,15 @@ def report(studies,tok,reviews,partial=False):
         method = "screen" if any(r["mode"]=="screen" for r in rows) else "pulse"
         sequence = follow_up if method=="screen" else order
         s["candidate"] = method
-        if (size,task,method) in seen:
+        group = "repeat" if s.get("replication") else method
+        if host["job"] in jobs or runs.setdefault(group,host["run"])!=host["run"]:
+            raise ValueError("duplicate job or inconsistent run")
+        jobs.add(host["job"])
+        if group=="repeat" and (size,task,method)!=("14B","writing","screen"):
+            raise ValueError("unexpected replication")
+        if (size,task,group) in seen:
             raise ValueError("duplicate study")
-        seen.add((size,task,method))
+        seen.add((size,task,group))
         if [(r["size"],r["task"],r["repeat"],r["mode"]) for r in rows]!=[
                 (size,task,i,m) for i in (0,1) for m in sequence(task,i)]:
             raise ValueError("incomplete or reordered trials")
@@ -129,11 +139,12 @@ def report(studies,tok,reviews,partial=False):
             check(r,tok,reviews)
         s["result"] = comparison(rows,method)
     if not partial:
-        if seen!={(size,t,"pulse") for size in RAM for t in TASKS}|{("14B",t,"screen") for t in TASKS}:
+        expected = {(size,t,"pulse") for size in RAM for t in TASKS}|{("14B",t,"screen") for t in TASKS}
+        if len(set(runs.values()))!=len(runs) or seen!=expected|{("14B","writing","repeat")}:
             raise ValueError("missing study")
         if set(reviews)!={r["digest"] for s in studies for r in s["rows"]}:
             raise ValueError("missing or unrelated manual review")
-    return dict(studies=sorted(studies,key=lambda s:(s["candidate"],s["host"]["size"],s["host"]["task"])),
+    return dict(studies=sorted(studies,key=lambda s:(s.get("replication",False),s["candidate"],s["host"]["size"],s["host"]["task"])),
                 prompts=TASKS,reviews=reviews,draft_sha256=GGUF[1][-1])
 
 
@@ -142,6 +153,8 @@ def main():
     p.add_argument("tokenizer",type=Path)
     p.add_argument("file",type=Path)
     p.add_argument("--run",type=int)
+    p.add_argument("--repeat-run",type=int)
+    p.add_argument("--repeat-log",type=Path)
     p.add_argument("--screen-run",type=int)
     p.add_argument("--screen-logs",nargs="+",type=Path)
     p.add_argument("--logs",nargs="+",type=Path)
@@ -152,8 +165,11 @@ def main():
     if args.logs:
         if not args.run or not args.reviews or not args.screen_run or not args.screen_logs:
             p.error("supply --run, --screen-run, --screen-logs and --reviews when importing logs")
+        if not args.repeat_run or not args.repeat_log:
+            p.error("include the separate --repeat-log and --repeat-run")
         sources=[extract(log,args.run) for log in args.logs]
         sources.extend(extract(log,args.screen_run) for log in args.screen_logs)
+        sources.append(dict(extract(args.repeat_log,args.repeat_run),replication=True))
         data=report(sources,tok,json.loads(args.reviews.read_text()))
         args.file.write_text(json.dumps(data,separators=(",",":"),allow_nan=False)+"\n")
     else:
@@ -162,7 +178,7 @@ def main():
         if data!=json.loads(args.file.read_text()):
             raise ValueError("stale results")
     for s in data["studies"]:
-        print(s["host"]["size"],s["host"]["task"],len(s["rows"]),s["result"]["win"])
+        print(s["candidate"],s["host"]["run"],s["host"]["size"],s["host"]["task"],len(s["rows"]),s["result"]["win"])
 
 
 if __name__=="__main__":

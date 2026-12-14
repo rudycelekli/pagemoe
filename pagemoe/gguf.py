@@ -83,7 +83,8 @@ def configure(parser):
     parser.add_argument("--tokens", type=int, default=512)
     parser.add_argument("--download", action="store_true", help="fetch missing pinned files from Hugging Face")
     parser.add_argument("--tokenizer", type=Path, help="use an existing tokenizer.json")
-    parser.add_argument("--mode", choices=("auto", "adaptive", "pulse", "screen", "stock1", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="adaptive")
+    parser.add_argument("--mode", choices=("auto", "adaptive", "pulse", "screen", "stock1", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="auto",
+                        help="default auto checks memory and storage and only uses an already cached draft")
 
 
 def checkpoint(root, size, draft, tokenizer, download):

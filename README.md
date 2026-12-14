@@ -1,8 +1,22 @@
 # PageMoE · Gradia Labs
 
-**A CPU inference lab for machines with limited memory.** Run nine language models locally, from 135M to 32B parameters, watch a language model choose its active channels in a browser, or study selective reads on real Amazon Ergo weights.
+**Run language models on a CPU and see exactly where the time goes.** PageMoE experiments with small memory windows, adaptive reads and speculative decoding. Choose a local model, inspect the replies and compare them with unmodified llama.cpp.
 
-[**Try it in your browser →**](https://rudycelekli.github.io/pagemoe/) · [Qwen3 8B, 14B and 32B](https://rudycelekli.github.io/pagemoe/#scale) · [Performance](https://rudycelekli.github.io/pagemoe/#speed) · [Ergo explorer](https://rudycelekli.github.io/pagemoe/#ergo) · [Research log](research/README.md) · [Gradia Labs](https://gradiahq.com)
+[**Try the browser demo →**](https://rudycelekli.github.io/pagemoe/) · [**14B and 32B coding & writing →**](https://rudycelekli.github.io/pagemoe/pulse.html) · [**CPU setup →**](integrations/llama/README.md) · [Research](research/README.md) · [Gradia Labs](https://gradiahq.com)
+
+| What you want to do | Start here |
+| --- | --- |
+| See a model running without installation | [TinyStories in your browser](https://rudycelekli.github.io/pagemoe/). The first run downloads 131 MB. |
+| Check a laptop before downloading weights | [Install locally](#quick-start) and run `pagemoe gguf-fit` for GGUF or `pagemoe fit` for native checkpoints. |
+| Run 14B or 32B on CPU | [Choose a quantization](integrations/llama/README.md#check-your-machine-first) or [try native windowed reads](#check-what-fits-before-downloading). |
+| Audit a result | [Inspect recorded replies](https://rudycelekli.github.io/pagemoe/pulse.html), [replay an edit](https://rudycelekli.github.io/pagemoe/metered.html) or [repeat the comparison](integrations/llama/README.md#compare-on-your-own-computer). |
+
+**Same 145 tokens, different winner.** On one Qwen3 14B email, [PageMoE Screen](https://rudycelekli.github.io/pagemoe/pulse.html?size=follow&task=writing) finished before the faster of two fixed llama.cpp drafts in all four runs. It beat plain decoding on one Linux VM and lost on the other. First tokens arrived later. [Inspect all 70 replies, including Python failures and 32B results](research/pulse.md).
+
+The GGUF CLI now checks memory and storage by default and avoids downloading an extra model unless requested. For free-form generation start with `--mode plain`. [Repeat the study on your laptop and open your own offline HTML report](integrations/llama/README.md#repeat-the-coding-and-writing-experiment).
+
+<details>
+<summary>Earlier CPU results, including losses and memory limits</summary>
 
 **[Replay a 4B model under a 3 GiB limit](https://rudycelekli.github.io/pagemoe/metered.html)** · In an offline Linux container with one CPU quota and zero swap, Qwen3 4B completed a 161-token edit in **23.00 and 23.01 seconds**. Unmodified llama.cpp took 29.08 and 29.06 seconds at its fastest tested lookup width. The token IDs matched. PageMoE reused the prompt without another model. Plain decoding streamed more evenly. Python and open-ended prose showed no qualifying speed win. [Run the paired benchmark](integrations/llama/README.md#compare-on-your-own-computer) · [Methods, counterexamples and work bound](research/metered.md)
 
@@ -17,6 +31,8 @@
 On one eight-token counting prompt, Qwen3 0.6B drafting and a 4 GiB packed cache reduced PageMoE generation time from 270.16 to 108.18 seconds. In a separate same-VM comparison, speculative llama.cpp won at 72.51 seconds versus PageMoE at 108.99. The formats differ. [Inspect the timestamps, the failed AMX allocation and the prefill experiment](research/duel.md).
 
 A [follow-up test](research/depth-plan.md) predicted that six guesses would finish the remaining seven predictions in one scan. It worked on the two development prefixes and one new prompt. The new prefix took 136.19 seconds versus 179.57 at depth five. All runs stopped after eight tokens. [Read the result and the limitations](research/duel.md#from-diagnosis-to-a-prospective-prediction).
+
+</details>
 
 ## What works
 

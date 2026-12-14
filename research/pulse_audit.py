@@ -184,7 +184,7 @@ def oracle(pairs):
 
 def code_check(text):
     """No generated code is imported, evaluated or executed."""
-    result = dict(syntax=False,examples=0,correct=0,unsorted_overlap=False,touching=False)
+    result = dict(syntax=False,examples=0,correct=0,unsorted_overlap=False,touching=False,separate=False)
     match = re.fullmatch(r"```python\s*\n(.+?)\n```",text.strip(),re.S)
     if not match or len(text)>12000:
         return result
@@ -196,7 +196,8 @@ def code_check(text):
         result["syntax"] = True
         examples = doctest.DocTestParser().get_examples(ast.get_docstring(functions[0]) or "")
         result["examples"] = len(examples)
-        for example in examples:
+        overlaps,touches = set(),set()
+        for index,example in enumerate(examples):
             call = ast.parse(example.source,mode="eval").body
             if not (isinstance(call,ast.Call) and isinstance(call.func,ast.Name)
                     and call.func.id=="merge_ranges" and len(call.args)==1 and not call.keywords):
@@ -208,8 +209,12 @@ def code_check(text):
             result["correct"] += 1
             for i,(a,b) in enumerate(pairs):
                 for c,d in pairs[i+1:]:
-                    result["touching"] |= b==c or d==a
-                    result["unsorted_overlap"] |= pairs!=sorted(pairs) and max(a,c)<min(b,d)
+                    if b==c or d==a:
+                        touches.add(index)
+                    if pairs!=sorted(pairs) and max(a,c)<min(b,d):
+                        overlaps.add(index)
+        result.update(touching=bool(touches),unsorted_overlap=bool(overlaps),
+                      separate=any(x!=y for x in overlaps for y in touches))
     except (SyntaxError,ValueError,TypeError,RecursionError,OverflowError):
         pass
     return result

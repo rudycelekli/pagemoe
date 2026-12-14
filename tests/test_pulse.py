@@ -1,3 +1,4 @@
+import argparse
 import copy
 from pathlib import Path
 import subprocess
@@ -6,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from pagemoe.gguf_fit import estimate,threads
-from pagemoe.gguf import MODELS_GGUF,gguf_base,gguf_name,flags
+from pagemoe.gguf import MODELS_GGUF,gguf_base,gguf_name,flags,configure
 from research.pulse_audit import decisions,code_check,oracle,screen_audit,allowance,terminal_tail,last_affordable_percent
 from research.pulse_report import comparison
 
@@ -43,6 +44,13 @@ class Hardware(unittest.TestCase):
                     decisions(events,rounds[:-1])
             self.assertGreater(stats[0]["widths"]["4"],30)
             self.assertEqual(stats[1]["plain_calls"],46)
+
+    def test_default_uses_admission(self):
+        parser=argparse.ArgumentParser()
+        configure(parser)
+        args=["--binary","backend/metered","--directory","models"]
+        self.assertEqual(parser.parse_args(args).mode,"auto")
+        self.assertEqual(parser.parse_args(args+["--mode","adaptive"]).mode,"adaptive")
 
     def test_budget_and_threads(self):
         with tempfile.TemporaryDirectory() as folder, patch("pagemoe.resources.volume",return_value=(1,24<<30)):
@@ -102,6 +110,11 @@ def merge_ranges(ranges):
     raise RuntimeError()
 ```'''
         self.assertEqual(code_check(text)["correct"],2)
+        self.assertTrue(code_check(text)["separate"])
+        shared = text.replace("(3,6),(1,4)","(1,4),(3,6)").replace("(1,2),(2,4)","(2,4),(1,2),(1,3)")
+        self.assertTrue(code_check(shared)["unsorted_overlap"])
+        self.assertTrue(code_check(shared)["touching"])
+        self.assertFalse(code_check(shared)["separate"])
         self.assertEqual(code_check(text.replace("(1,6)","(1,8)"))["correct"],1)
         self.assertEqual(code_check(text.replace(">>> merge_ranges",">>> exit"))["correct"],0)
 

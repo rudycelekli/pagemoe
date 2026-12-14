@@ -4,6 +4,12 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## When does drafting pay on a CPU?
+
+[Compare 14B and 32B](https://rudycelekli.github.io/pagemoe/pulse.html) · [Study](pulse.md) · [Frozen plan](pulse-plan.md) · [C++ controller](../integrations/llama/pulse.h)
+
+The draft model can fall behind when a CPU skips a guess. Pulse measures the cost of restoring those inputs alongside verification and agreement. Inspect the exact decisions on coding and writing tasks, including where plain decoding wins.
+
 ## How much work can a wrong guess cost?
 
 [Study and proof](metered.md) · [Replay individual replies](https://rudycelekli.github.io/pagemoe/metered.html) · [Run on your laptop](../integrations/llama/README.md#compare-on-your-own-computer)

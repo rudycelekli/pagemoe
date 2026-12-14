@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>When does drafting pay? · PageMoE / Gradia Labs</title>
+<meta name="description" content="Compare full CPU answers from Qwen3 14B and 32B. Inspect the work, compare code and email, and see when speculative decoding costs more than it saves.">
+<link rel="icon" href="mark.svg">
+<style>
+:root{--paper:oklch(97.5% .009 110);--ink:oklch(27% .04 177);--muted:oklch(45% .026 171);--line:oklch(84% .02 130);--green:oklch(45% .095 170);--mint:oklch(92% .17 127);--peach:oklch(82% .123 54);--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1216px;padding:0 clamp(16px,5vw,64px);font:16px/1.5 system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+a{color:var(--green);text-underline-offset:.25em}
+header,nav,.flex,.selectors,.line,.toolbar,footer{display:flex;align-items:center;flex-wrap:wrap;gap:16px;justify-content:space-between}
+header{padding:18px 0;border-bottom:1px solid var(--line)}
+header a{text-decoration:none;font-size:14px;font-weight:600}
+.brand{display:flex;align-items:center;gap:10px;font-size:22px;color:var(--ink);letter-spacing:-.055em}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2.55rem,5.3vw,4.6rem);letter-spacing:-.046em;line-height:1.04;margin:10px 0 12px}
+h2{font-size:1.7rem;letter-spacing:-.03em;line-height:1.2}
+p{max-width:77ch}small,.cap,output,.metric,td{font:13px/1.45 var(--mono)}
+.cap{color:var(--green);font-size:12px;text-transform:uppercase;letter-spacing:.07em;font-weight:bold}
+.intro{padding:32px 0 22px}
+.intro p{font-size:1.1rem;max-width:800px;color:var(--muted)}
+button,select{font:600 14px system-ui;color:var(--ink);background:transparent;cursor:pointer;border:0;border-radius:7px;padding:10px 16px}
+select{border:1px solid var(--line);padding:9px}
+button:hover{background:oklch(89% .026 133)}
+:focus-visible{outline:3px solid oklch(65% .16 46);outline-offset:3px}
+.switch{display:flex;gap:4px;padding:4px;border-radius:10px;background:oklch(93% .016 123)}
+button[aria-pressed=true]{background:var(--ink);color:var(--mint)}
+.selectors{justify-content:flex-start;gap:12px;margin-bottom:16px}
+.selectors label{margin-left:auto;color:var(--muted);font-size:14px}
+.band{background:var(--ink);color:var(--paper);padding:24px 28px;border-radius:16px}
+.band .cap{color:var(--mint)}
+.band p{margin-top:8px;font-size:15px;color:oklch(91% .02 143)}
+.band h2{margin-top:6px}
+.band p{max-width:none}#versus{font:13px/1.55 var(--mono);color:var(--mint)}
+#badge{color:var(--peach)}#badge.win{color:var(--mint)}
+#machine,#status,.note{font-size:14px;color:var(--muted);margin:12px 0;max-width:none}
+#status:empty{display:none}
+[hidden]{display:none!important}
+#chart{margin:16px 0}
+.row{display:grid;width:100%;align-items:center;grid-template-columns:165px 1fr 96px 96px;gap:14px;padding:8px 10px;text-align:left;border:1px solid transparent}
+.row[aria-pressed=true]{color:var(--ink);background:oklch(93% .045 135);border-color:oklch(72% .05 150)}
+.head{color:var(--muted);font:12px var(--mono)}
+.row span{text-align:right;white-space:nowrap}
+.row i{display:grid;gap:3px}
+.row em{height:11px;min-width:1px;border-radius:2px;background:var(--green)}
+.row em+em{background:oklch(68% .061 151)}
+section+section{border-top:1px solid var(--line);padding-top:24px;margin-top:24px}
+#movement{position:relative;display:flex;align-items:end;height:96px;gap:1px;margin:20px 0 6px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(0deg,transparent 0,transparent 23px,var(--line) 24px)}
+#movement i{flex:1;background:var(--green);min-width:0}
+#movement .zero{background:var(--muted)}
+#movement .here{background:oklch(62% .17 42)}
+input[type=range]{width:100%;accent-color:var(--green);cursor:pointer;margin:0;min-height:28px}
+#step,#changed{display:block;margin:8px 0 12px}
+#intervention{padding:16px 20px;background:oklch(94% .017 136);border-radius:12px;font-size:14px}
+#intervention h3{margin:0;font-size:18px}
+#jump{background:var(--ink);color:var(--mint)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:14px 0}
+article{min-width:0}
+article h3{font-size:16px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4;font:14px/1.55 var(--mono);padding:16px;background:oklch(99% .004 113);border:1px solid var(--line);border-radius:10px;max-height:420px;overflow:auto}
+pre.mail{font:16px/1.55 system-ui}
+summary{color:var(--green);font-weight:600;cursor:pointer;margin:12px 0}
+#controls b{font-weight:600}
+#reading{color:var(--muted)}
+.warn{color:oklch(42% .11 42)}
+footer{padding:32px 0;font-size:14px;justify-content:flex-start}
+@media(max-width:760px){
+#movement{gap:0}#movement .here{outline:1px solid oklch(62% .17 42)}
+#share{margin-top:0}.line:has(#machine){gap:0}
+header{padding:12px 0}.brand{font-size:20px}nav a:first-child{display:none}
+.intro{padding:22px 0 16px}.intro p{font-size:1rem}
+.selectors label{margin:0}.selectors{gap:10px}
+.switch{width:100%}.switch button{flex:1;padding:11px 5px;font-size:13px}
+.band{padding:17px}.band h2,h2{font-size:1.36rem}
+.row{grid-template-columns:1fr 71px 71px;gap:7px;padding:8px 6px;font-size:13px}
+.row i{grid-area:2/1/3/4}.head i{display:none}.metric,.head{font-size:11px}.grid{grid-template-columns:1fr}pre{max-height:320px}
+}
+</style>
+</head>
+<body>
+<header><a class="brand" href="./"><img width="34" height="34" src="mark.svg" alt="">PageMoE</a><nav><a href="metered.html">4B edits</a><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/pulse.md">Methods ↗</a><a href="#try">Run locally ↓</a></nav></header>
+<main>
+<div class="intro">
+<div id="dataset" class="cap">Gradia Labs &nbsp; / &nbsp; CPU research</div>
+<h1>When does drafting pay?</h1>
+<p>A small model can guess the next few tokens. Checking those guesses takes time. PageMoE measures that cost during the reply and can turn drafting off.</p>
+</div>
+<p id="status" role="status">Loading recorded replies…</p>
+<div id="results" hidden>
+<div class="selectors">
+<div class="switch" id="models" role="group" aria-label="Target model"></div>
+<div class="switch" id="tasks" role="group" aria-label="Task"></div>
+<div class="switch" id="runs" role="group" aria-label="Follow-up machine" hidden></div>
+<label>Compare <select id="metric"><option value="total_ms">Full reply</option><option value="first_ms">First token</option><option value="decode_tps">Decode speed</option><option value="p95_gap_ms">95th percentile pause</option><option value="max_gap_ms">Longest pause</option><option id="rss" value="peak_rss_bytes">Server memory</option><option value="start">Including setup</option></select></label>
+</div>
+<section aria-label="Experiment result">
+<div class="band" aria-live="polite">
+<div class="cap" id="badge"></div>
+<h2 id="headline"></h2>
+<p id="verdict"></p>
+<p id="versus"></p>
+</div>
+<div class="line"><p id="machine"></p><a id="share" class="note">Link to this comparison ↗</a></div>
+<div id="chart"></div>
+<p id="reading" class="note"></p>
+</section>
+<section>
+<div class="line"><h2 id="inspect-title">Inside the Pulse controller</h2><label>Run <select id="repeat"><option value="0">Forward</option><option value="1">Reverse</option></select></label></div>
+<p class="note" id="calls"></p>
+<div id="movement" aria-hidden="true"></div>
+<input id="seek" type="range" min="0" step="1" value="0" aria-label="Verification step on the recorded reply">
+<output id="step" for="seek"></output>
+<p id="explain"></p>
+<p class="note" id="legend"></p>
+<div id="intervention" hidden>
+<h3>What if catching up cost less?</h3>
+<p class="note">Move the slider to change the estimated cost of restoring the small model’s missing inputs. Each step starts from its recorded state. This counts decisions that would change, without predicting a new completion time.</p>
+<label for="price">Catch-up price as a percentage of the estimate</label>
+<input id="price" type="range" min="0" max="100" step="1" value="5">
+<output id="changed" for="price"></output>
+<button id="jump">Inspect the first changed decision ↑</button>
+</div></section>
+<section>
+<div class="line"><h2>Read the answers</h2><a href="#chart">Select a different row ↑</a></div>
+<details><summary>Show the exact request</summary><pre id="prompt"></pre></details>
+<p class="note" id="parity"></p>
+<div class="grid" id="responses"></div>
+<p class="note">Code reviews use static inspection and a separate check of the example answers. Generated code was never run. Timing excludes loading unless you select “Including setup”.</p>
+<a id="job">Open the original job log ↗</a>
+</section>
+</div>
+<section id="try">
+<h2>Try it on your CPU</h2>
+<p class="note">From a checkout with Python 3.12, start with the offline fit check. It estimates memory and missing disk space without downloading a model.</p>
+<pre>python -m pip install -e '.[text]'
+python -m pagemoe gguf-fit</pre>
+<p><a href="https://github.com/rudycelekli/pagemoe/tree/main/integrations/llama">Build the CPU adapter and run a prompt ↗</a></p>
+<p class="note"><a href="https://github.com/rudycelekli/pagemoe/tree/main/integrations/llama#repeat-the-coding-and-writing-experiment">Repeat this comparison and create an offline report ↗</a></p>
+</section>
+</main>
+<footer><a href="./">Browser demo</a><a id="raw" href="pulse.json">Raw responses and traces</a><a href="https://github.com/rudycelekli/pagemoe">Source code</a><a href="https://gradiahq.com">Gradia Labs</a></footer>
+<script src="pulse.js"></script>
+</body>
+</html>
