@@ -33,6 +33,13 @@ def install(root):
             pm.pending = -1;
             return true;
         }
+        // With one prediction left the server bypasses draft() completely.
+        // A skipped prefix may leave a gap in the draft KV. No subsequent
+        // proposal can use this final input in our one-request server.
+        if (pm.strategy == pagemoe_policy::pulse && pm.clock.position >= 0 &&
+            batch_in.size() == 1 && batch_in.tokens[0].pos[0] > pm.clock.position) {
+            return true;
+        }
         // copy the entries""")
     insert("            batch.add(dp.id_last, dp.pos0, seq_id, true);", """            if (pm.active()) {
                 if (dp.result_q || !dp.prompt || int(dp.prompt->size()) != dp.pos0) {

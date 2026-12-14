@@ -2,7 +2,6 @@
 import json
 from pathlib import Path
 import subprocess
-import sys
 
 
 def main():
@@ -10,8 +9,12 @@ def main():
     expected = {3840<<20:"plain",6<<30:"pulse"}[limit]
     common = ["--directory","/lab/models"]
     def run(*args, prompt=None):
-        return subprocess.run(["/lab/venv/bin/pagemoe",*args],input=prompt,capture_output=True,
-                              check=True,text=True,cwd="/tmp",timeout=600)
+        result = subprocess.run(["/lab/venv/bin/pagemoe",*args],input=prompt,capture_output=True,
+                              text=True,cwd="/tmp",timeout=600)
+        if result.returncode:
+            print(result.stderr[-1200:],flush=True)
+            result.check_returncode()
+        return result
     plan = json.loads(run("gguf-fit","--json",*common).stdout)
     if plan["threads"]!=2 or plan["forecasts"][0]["mode"]!=expected:
         raise ValueError("incorrect admission")

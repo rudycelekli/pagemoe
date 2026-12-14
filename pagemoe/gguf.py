@@ -152,7 +152,9 @@ def stream_reply(response, prompt_size, limit, emit, start=None, *, capture=None
     if (not count or t.get("prompt_n") != prompt_size or t.get("cache_n", 0)
             or t.get("predicted_n") not in (count, count+1) or t["predicted_n"] > limit
             or final.get("stop_type") not in ("eos", "limit")):
-        raise ValueError("incomplete or inconsistent server reply")
+        raise ValueError(f"incomplete or inconsistent server reply (received={count}, "
+                         f"predicted={t.get('predicted_n')}, prompt={t.get('prompt_n')}, "
+                         f"cache={t.get('cache_n')}, limit={limit})")
     if capture is not None:
         capture["server"] = t
     return dict(tokens=count, stop=final["stop_type"], decode_tps=t.get("predicted_per_second"),
