@@ -113,9 +113,10 @@ class LocalConnection(http.client.HTTPConnection):
         self.sock.connect(self.path)
 
 
-def stream_reply(response, prompt_size, limit, emit):
+def stream_reply(response, prompt_size, limit, emit, start=None):
     count, final, first = 0, None, None
-    start = time.monotonic()
+    if start is None:
+        start = time.monotonic()
     for line in response:
         if not line.startswith(b"data: ") or line.strip() == b"data: [DONE]":
             continue
@@ -135,7 +136,7 @@ def stream_reply(response, prompt_size, limit, emit):
             or final.get("stop_type") not in ("eos", "limit")):
         raise ValueError("incomplete or inconsistent server reply")
     return dict(tokens=count, stop=final["stop_type"], decode_tps=t.get("predicted_per_second"),
-                first_body_s=first)
+                first_text_s=first)
 
 
 def serve(command, policy, ids, limit, emit):
@@ -171,7 +172,7 @@ def serve(command, policy, ids, limit, emit):
                 with conn.getresponse() as response:
                     if response.status != 200:
                         raise ValueError(f"local server returned HTTP {response.status}")
-                    result = stream_reply(response, len(ids), limit, emit)
+                    result = stream_reply(response, len(ids), limit, emit, begin)
                     result.update(setup_s=begin-start, request_s=time.monotonic()-begin)
             finally:
                 conn.close()
@@ -186,7 +187,7 @@ def serve(command, policy, ids, limit, emit):
         log.seek(0)
         prefix = b"PMGUARD " if policy == "guarded" else (b"PMROUND ", b"PMEDIT ")
         result["controller_rounds"] = sum(line.startswith(prefix) for line in log)
-        if policy == "adaptive" and result["tokens"] > 1 and not result["controller_rounds"]:
+        if policy in ("adaptive", "guarded") and result["tokens"] > 2 and not result["controller_rounds"]:
             raise ValueError("response unverified, missing PageMoE trace. Check the patched build")
         return result
 

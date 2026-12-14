@@ -4,6 +4,8 @@
 
 [**Try it in your browser →**](https://rudycelekli.github.io/pagemoe/) · [Qwen3 8B, 14B and 32B](https://rudycelekli.github.io/pagemoe/#scale) · [Performance](https://rudycelekli.github.io/pagemoe/#speed) · [Ergo explorer](https://rudycelekli.github.io/pagemoe/#ergo) · [Research log](research/README.md) · [Gradia Labs](https://gradiahq.com)
 
+**[When a correction predicts the next edit](https://rudycelekli.github.io/pagemoe/sustained.html)** · In a Linux container limited to two CPUs and 6 GiB, Qwen3 4B revised a 333-token guide in **38.6–39.4 seconds** with PageMoE on llama.cpp. Plain greedy took 48.4–48.8 seconds. The faster of two tested speculative controls took 63.8–64.7 seconds. All produced identical IDs. First tokens still took about 13 seconds. We built a [guard with two work bounds](research/guard.md) after unrestricted transfer regressed on general Java edit replay. [Try it locally](integrations/llama/README.md) · [Read the results and limits](research/sustained.md)
+
 **Qwen3 32B ran on a CPU machine with less RAM than the checkpoint.** A 16.76 GB Linux VM read 18.43 GB of weights in blocks. It took 56.4 seconds to produce the first token of a one-word answer. In a separate six-token test, automatic sizing took 175 seconds versus 322 seconds at the earlier prompt width. That is one paired measurement and remains slow for chat. The 16 MiB weight buffer is only part of memory use. [Inspect the times, answers and machine specs](https://rudycelekli.github.io/pagemoe/#scale).
 
 **[32B vs llama.cpp · explore the CPU runs](https://rudycelekli.github.io/pagemoe/duel.html)**

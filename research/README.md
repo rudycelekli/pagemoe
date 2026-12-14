@@ -4,6 +4,12 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## Can a decoder learn from the last correction?
+
+[Full CPU replies](sustained.md) · [Inspect each run](https://rudycelekli.github.io/pagemoe/sustained.html) · [The guard and its assumptions](guard.md)
+
+The comparison spans complete edits, open-ended work, both CPU backends and an external Java replay. Repeated substitutions helped in the edit pilot and failed to generalize. Replaying lookup on committed tokens gives us a way to bound calls and extra positions on a fixed transcript.
+
 ## When is an extra guess worth a scan?
 
 [Qwen3 32B, residency and llama.cpp](duel.md) · [Compare individual token arrivals](https://rudycelekli.github.io/pagemoe/duel.html)

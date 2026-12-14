@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Inspect complete CPU replies, speculative decoding controls, answer quality and every measured pause on Qwen3.">
+<title>Timing a full reply · PageMoE / Gradia Labs</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css?v=10">
+<style>
+header,.choose,.readings,.ends,.split,.keys{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header,.readings,.ends,.split{justify-content:space-between}
+.intro{margin:32px 0 20px}.intro p{max-width:780px}
+.choose{margin:16px 0 22px}.choose label{display:grid;gap:6px;font:12px var(--mono)}
+select{padding:10px 8px;font:15px system-ui;max-width:100%}
+#verdict{padding:17px 20px;border-left:4px solid #e7984c;background:#faebd9;font-weight:600}
+#verdict.win{background:#e1edd9;border-color:var(--green)}
+#status,#check,#trace,#review,#hardware{max-width:100%;font-size:14px}
+#bars button{border:1px solid transparent;display:grid;width:100%;grid-template-columns:177px 1fr 88px;align-items:center;gap:10px;padding:10px;text-align:left;color:var(--ink);font-size:14px;border-radius:7px}
+#bars button:hover{background:#e6eadd}#bars button[aria-pressed=true]{background:#e6f2dc;border-color:var(--green)}
+#bars b{text-align:right;font:14px var(--mono)}
+#bars i{height:21px;background:#e7eadd;border-radius:3px;overflow:hidden;display:flex}
+#bars i span{background:#659582}#bars button[aria-pressed=true] i span{background:var(--green)}
+#bars span:first-child{white-space:nowrap}
+article{padding:23px clamp(14px,3vw,32px);background:white;border:1px solid var(--line);border-radius:14px;margin:1.2rem 0}
+article h2{font-size:24px;margin:0;letter-spacing:-.04em}
+.readings{margin:1rem 0}.readings div{display:grid;gap:3px}.readings b{font-size:23px;letter-spacing:-.04em}
+#plot{display:block;width:100%;height:156px;background:repeating-linear-gradient(#f1f5f0 0 1px,transparent 1px 25%);border-bottom:1px solid var(--line)}
+.ends,.keys{font:12px var(--mono)}.ends{margin-top:4px}.keys{margin:18px 0 6px}
+.keys span:before{display:inline-block;content:"";height:3px;width:21px;background:var(--green);margin-right:6px;vertical-align:middle}
+.keys span+span:before{background:#bd621d}
+#answer,#prompt,#tokens{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.65 var(--mono);margin:14px 0}
+#tokens{font-size:12px}summary{cursor:pointer;color:var(--green);padding:10px 0}
+#review{background:#f4f5ec;padding:10px 14px}#review:empty{display:none}
+footer{margin-top:34px;flex-wrap:wrap}main{padding-bottom:24px}
+@media(max-width:630px){header{padding:14px 0}.choose{gap:10px}.choose label:first-child{width:100%}.choose label{min-width:0}#bars button{grid-template-columns:1fr 80px;gap:4px}#bars i{grid-area:2/1/3/3;height:12px}.readings{display:grid;grid-template-columns:1fr 1fr}.keys{gap:7px}.readings b{font-size:20px}.intro{margin-top:20px}}
+#switches{display:flex;flex-wrap:wrap;gap:6px;margin:15px 0}
+#switches button{padding:11px 14px;background:#eff1ec;color:var(--ink);border-radius:7px;font:14px var(--mono)}
+#switches button[aria-pressed=true]{background:var(--ink);color:var(--mint)}
+#effect{font:600 22px/1.3 system-ui;letter-spacing:-.04em;color:var(--green)}
+#population{font:13px/1.6 var(--mono)}
+@media(max-width:630px){
+header>a:nth-child(2){display:none}
+.intro p{font-size:16px}
+.intro{margin:17px 0 12px}
+#pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px; margin:10px 0 14px}
+#pick label:first-child{grid-column:1/-1}
+#pick label:last-child{grid-column:1/-1;display:flex;align-items:center;gap:12px}
+#pick label:last-child select{flex:1}
+#pick select{font-size:14px;padding:7px}
+#verdict{padding:12px}
+}
+</style>
+</head>
+<body>
+<header><a class="brand" href="./"><img src="mark.svg" alt="" width="36" height="36">PageMoE</a>
+<a href="duel.html">8-token pilot</a><a class="repo" href="https://github.com/rudycelekli/pagemoe/blob/main/research/sustained.md">Methods ↗</a></header>
+<main>
+<div class="intro">
+<div class="eyebrow">Gradia Labs &nbsp; / &nbsp; CPU inference &nbsp; / &nbsp; Qwen3</div>
+<h1>Time the whole reply.</h1>
+<p>When does guessing ahead actually save time? Compare the same request across decoders. Inspect the words, the pauses and the fastest competing method.</p>
+</div>
+<div class="choose" id="pick">
+<label>Experiment<select id="study"></select></label>
+<label>Workload<select id="task"></select></label>
+<label>Run<select id="repeat"></select></label>
+<label>Measure<select id="metric">
+<option value="total_ms">Full request</option><option value="cold">With server setup</option>
+<option value="first_ms">First token</option><option value="decode_tps">Decode rate</option>
+<option value="p95_gap_ms">p95 token gap</option><option value="max_gap_ms">Longest gap</option>
+<option value="glance_ms">Expected wait</option><option value="peak_rss_bytes">Peak RSS</option>
+<option value="storage_read_bytes">Disk reads</option>
+</select></label>
+</div>
+<div id="verdict" aria-live="polite">Reading measured runs…</div>
+<p id="hardware"></p><p id="status"></p>
+<div id="bars"></div>
+<article id="card">
+<div class="split"><h2 id="current"></h2><small id="stop"></small></div>
+<div class="readings" id="summary"></div>
+<div class="keys"><span id="selected"></span><span id="control"></span></div>
+<svg id="plot" viewBox="0 0 800 160" preserveAspectRatio="none" role="img" aria-label="Cumulative token arrivals over request time"></svg>
+<div class="ends"><span>0 seconds</span><span id="axis"></span></div>
+<p id="check"></p><p id="trace"></p>
+<details><summary>Read the exact request</summary><div id="prompt"></div></details>
+<div id="answer"></div>
+<p id="review"></p>
+<details><summary>Inspect token IDs and arrival times</summary><div id="tokens"></div></details>
+</article>
+<article>
+<div class="eyebrow">Counterfactual replay · simulated</div>
+<h2>What if only some words change?</h2>
+<p>Toggle each occurrence in reading order. A highlighted word is changed. The target transcript is fixed by your choices. Both policies see only the prompt and the verified prefix at each step.</p>
+<div class="choose"><label>Source<select id="document"><option value="visitor">Visitor notice</option><option value="meeting">Meeting notes</option></select></label>
+<label>Verification width<select id="width"><option>8</option><option>16</option><option selected>32</option><option>49</option></select></label>
+<button id="all">Change all</button><button id="exception">Show a loss</button></div>
+<div id="switches"></div><p id="effect" aria-live="polite"></p>
+<p id="positions"></p><p id="population"></p>
+<p>Replay counts target calls after the first token. Each call processes the last token and all guesses, including guesses later rejected. This simulation measures work on hypothetical transcripts. It cannot predict seconds or how often people request each edit.</p>
+<a href="scope.json">Download every replay →</a>
+</article>
+<article>
+<div class="eyebrow">Stress test &nbsp; / &nbsp; CodeXGLUE &nbsp; / &nbsp; simulated</div>
+<h2>What happens when copying fails?</h2>
+<p>We replayed 12,380 reference Java edits. The unrestricted rule often spent more calls than PageMoE lookup. The guarded version tracks the guesses lookup would have made and protects the unfinished part of each block. The second limit allows eight extra positions per answer.</p>
+<div class="readings"><div><small>Fewer calls</small><b>1,702</b></div><div><small>Same calls</small><b>10,678</b></div><div><small>More calls</small><b>0</b></div></div>
+<p>The guard processed more positions overall. Both splits informed development of the second limit. These are counts for fixed token sequences. They do not measure Java repair accuracy or real elapsed time.</p>
+<a href="https://github.com/rudycelekli/pagemoe/blob/main/research/guard.md">Check the proof and failures →</a>
+</article>
+<h2>Reading this experiment</h2>
+<p>Full request time includes the prompt and the final stop event. Setup starts when the server launches or the native model opens. Downloads and separate file checks are excluded. The last token may be an end marker. A flat segment in the chart means no new tokens arrived.</p>
+<p>Expected wait is the mean delay until the next token if you look at a random time between the first and last arrivals. Long pauses can hide behind a low p95 when many tokens arrive together. Disk reads count Linux process I/O during the request. Native peak memory is cumulative across runs.</p>
+<p>These are individual observations. Two repetitions cannot establish statistical significance. Missing replies and different outputs disqualify a strict win. Each experiment uses its own controls.</p>
+<footer><a href="sustained.json">Download the records</a><a href="https://github.com/rudycelekli/pagemoe/tree/main/integrations/llama">Build the adapter</a><a href="https://gradiahq.com">Gradia Labs ↗</a></footer>
+</main>
+<script src="sustained.js"></script>
+</body>
+</html>

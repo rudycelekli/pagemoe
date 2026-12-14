@@ -16,3 +16,7 @@ run.json
 *.so
 *.pyd
 tokenizer.json
+
+# Local GGUF development builds and model files
+.cache-llama/
+*.gguf

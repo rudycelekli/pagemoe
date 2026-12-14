@@ -35,6 +35,9 @@ class AdapterTests(unittest.TestCase):
         pieces = []
         self.assertEqual(stream_reply(BytesIO(data), 2, 2, pieces.append)["stop"], "eos")
         self.assertEqual(pieces, ["a"])
+        with patch("pagemoe.gguf.time.monotonic",return_value=19):
+            stats = stream_reply(BytesIO(data), 2, 2, pieces.append, 12)
+        self.assertEqual(stats["first_text_s"], 7)
         for body, size in ((b"",2),(data,1),(data*2,2)):
             with self.assertRaises(ValueError):
                 stream_reply(BytesIO(body), size, 2, pieces.append)
