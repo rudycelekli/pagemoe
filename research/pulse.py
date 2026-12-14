@@ -34,7 +34,7 @@ def order(task, repeat):
     return modes[::-1] if repeat else modes
 
 
-def main():
+def main(sequence=order):
     size, task = sys.argv[1:]
     root = Path("models")
     group = Path("/sys/fs/cgroup")
@@ -47,8 +47,8 @@ def main():
             host_ram=psutil.virtual_memory().total,model_sha256=MODELS_GGUF[size][-1])),flush=True)
     tok = Tokenizer.from_file(str(checkpoint(root,size,True,None,False)))
     for repeat in range(2):
-        for mode in order(task,repeat):
-            binary = "metered" if mode in ("adaptive","pulse") else "upstream"
+        for mode in sequence(task,repeat):
+            binary = "metered" if mode in ("adaptive","pulse","screen") else "upstream"
             print("Starting",mode,repeat,flush=True)
             row = run(Path("backend")/binary,root,size,mode,task,4,tok,edit_prompt=TASKS[task])
             row.update(binary=binary,repeat=repeat)

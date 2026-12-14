@@ -93,7 +93,7 @@ def run(binary, root, size, mode, task, threads, tokenizer, *, edit_prompt=None)
         port = str(s.getsockname()[1])
     url = "http://127.0.0.1:"+port
     args = [str(binary), *flags(root, size, mode, threads), "--host", "127.0.0.1", "--port", port]
-    env = dict(os.environ, PAGEMOE_POLICY=mode if mode in (*POLICIES, "pulse", "align", "repair", "guarded", *METERED) else "stock")
+    env = dict(os.environ, PAGEMOE_POLICY=mode if mode in (*POLICIES, "pulse", "screen", "align", "repair", "guarded", *METERED) else "stock")
     ids = tokenizer.encode(MODELS["qwen3"].chat(TASKS[task] if edit_prompt is None else edit_prompt), add_special_tokens=False).ids
     with tempfile.TemporaryFile(mode="w+") as log:
         begin = time.perf_counter()
@@ -133,7 +133,12 @@ def run(binary, root, size, mode, task, threads, tokenizer, *, edit_prompt=None)
             if "reply" not in locals():
                 print(lines[-1600:], flush=True)
     rounds = [list(map(int, r)) for r in re.findall(r"PMROUND (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)", lines)]
-    if mode=="pulse":
+    if mode=="screen":
+        reply["screen"] = [list(map(int,r)) for r in re.findall(
+            r"PMSCREEN (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)",lines)]
+        if not reply["screen"]:
+            raise ValueError("missing screen trace")
+    elif mode=="pulse":
         reply["pulse"] = [list(map(int,r)) for r in re.findall(r"PMPULSE (\d+) (\d+) (\d+) (\d+)",lines)]
         if not reply["pulse"]:
             raise ValueError("missing Pulse trace")

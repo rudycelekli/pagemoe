@@ -66,7 +66,7 @@ def flags(root, size, mode, threads):
                        "--spec-ngram-simple-size-m", cap]
     if mode != "plain":
         spec = "ngram-simple,draft-simple" if mode == "ngram" else "draft-simple"
-        depth = {"stock2": 2, "stock12": 12, "adaptive": 32, "splice": 32}.get(mode, 5)
+        depth = {"screen": 1, "stock1": 1, "stock2": 2, "stock12": 12, "adaptive": 32, "splice": 32}.get(mode, 5)
         args += ["--spec-type", spec, "-md", str(root/gguf_name(GGUF[1])), "-ngld", "0",
                  "--spec-draft-n-max", str(depth)]
         if mode == "ngram":
@@ -83,7 +83,7 @@ def configure(parser):
     parser.add_argument("--tokens", type=int, default=512)
     parser.add_argument("--download", action="store_true", help="fetch missing pinned files from Hugging Face")
     parser.add_argument("--tokenizer", type=Path, help="use an existing tokenizer.json")
-    parser.add_argument("--mode", choices=("auto", "adaptive", "pulse", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="adaptive")
+    parser.add_argument("--mode", choices=("auto", "adaptive", "pulse", "screen", "stock1", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="adaptive")
 
 
 def checkpoint(root, size, draft, tokenizer, download):
@@ -213,10 +213,11 @@ def serve(command, policy, ids, limit, emit, *, capture=None):
                     proc.kill()
                     proc.wait()
         log.seek(0)
-        prefix = b"PMPULSE " if policy=="pulse" else b"PMMETER " if policy in METERED else (b"PMGUARD " if policy=="guarded" else (b"PMROUND ", b"PMEDIT "))
+        prefix = {"pulse":b"PMPULSE ", "screen":b"PMSCREEN ", "guarded":b"PMGUARD "}.get(
+            policy, b"PMMETER " if policy in METERED else (b"PMROUND ",b"PMEDIT "))
         records = [line for line in log if line.startswith(prefix)]
         result["controller_rounds"] = len(records)
-        if policy=="pulse":
+        if policy in ("pulse","screen"):
             from collections import Counter
             result["draft_widths"] = dict(Counter(int(line.split()[-1]) for line in records))
         if policy in METERED:
@@ -230,7 +231,7 @@ def serve(command, policy, ids, limit, emit, *, capture=None):
                 result["work"] = None
             else:
                 result["work"] = audit(rows, result["predictions"])
-        if policy in ("adaptive", "pulse", "guarded", *METERED) and result["tokens"] > 2 and not result["controller_rounds"]:
+        if policy in ("adaptive", "pulse", "screen", "guarded", *METERED) and result["tokens"] > 2 and not result["controller_rounds"]:
             raise ValueError("response unverified, missing PageMoE trace. Check the patched build")
         return result
 
@@ -269,7 +270,7 @@ def ask(args):
             args.mode = "plain"
             print("Headroom fell during verification. Running target only.",file=sys.stderr)
     cmd = [str(args.binary.resolve()), *flags(args.directory.resolve(), args.size, args.mode, args.threads)]
-    stats = serve(cmd, args.mode if args.mode in ("adaptive", "pulse", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
+    stats = serve(cmd, args.mode if args.mode in ("adaptive", "pulse", "screen", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
                   lambda piece: print(piece, end="", flush=True))
     print()
     print(json.dumps(dict(mode=args.mode, **stats)), file=sys.stderr)

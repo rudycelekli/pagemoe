@@ -36,8 +36,8 @@ def install(root):
         // With one prediction left the server bypasses draft() completely.
         // A skipped prefix may leave a gap in the draft KV. No subsequent
         // proposal can use this final input in our one-request server.
-        if (pm.strategy == pagemoe_policy::pulse && pm.clock.position >= 0 &&
-            batch_in.size() == 1 && batch_in.tokens[0].pos[0] > pm.clock.position) {
+        const int frontier = pm.strategy == pagemoe_policy::screen ? pm.last_position : pm.clock.position;
+        if (frontier >= 0 && batch_in.size() == 1 && batch_in.tokens[0].pos[0] > frontier) {
             return true;
         }
         // copy the entries""")
@@ -74,6 +74,10 @@ def install(root):
                         z += std::exp(double(cur_p->data[j].logit)-cur_p->data[0].logit);
                     }
                     pm_stop = pm.stop(1.0/z);
+                    if (pm.strategy == pagemoe_policy::screen) {
+                        if (!pm.offer(1.0/z)) result.clear();
+                        pm_stop = true;
+                    }
                     const int limit = dp.n_max > 0 ? std::min(dp.n_max, params.n_max) : params.n_max;
                     // A partial model proposal may now identify a unique source
                     // span. Splice it into THIS verification, even at cutoff.

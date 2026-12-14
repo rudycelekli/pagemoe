@@ -2,6 +2,10 @@ name: Hardware-aware CPU generation
 on:
   workflow_dispatch:
     inputs:
+      method:
+        type: choice
+        options: [pulse, screen]
+        default: pulse
       sizes:
         type: choice
         options: [both, 14B, 32B-Q2]
@@ -23,6 +27,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 160
     env:
+      METHOD: ${{ inputs.method }}
       SIZE: ${{ matrix.size }}
       TASK: ${{ matrix.task }}
       RAM: ${{ matrix.size == '14B' && '10g' || '14g' }}
@@ -60,4 +65,4 @@ jobs:
           docker run --rm --cpus=4 --memory="$RAM" --memory-swap="$RAM" --network=none \
             -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=4 -e PYTHONDONTWRITEBYTECODE=1 \
             -e SIZE -e TASK -v "$RUNNER_TEMP/lab:/lab:ro" -w /lab python:3.12-bookworm \
-            venv/bin/python -m research.pulse "$SIZE" "$TASK"
+            venv/bin/python -m "research.$METHOD" "$SIZE" "$TASK"
