@@ -56,6 +56,14 @@ int main() {
     // No uniquely best position.
     edit.source=8;
     assert(edit.draft({1,2,3,4,1,2,3,5,1,2},3,4).empty());
+    edit.reset(3);
+    auto base = [](const Policy::ids &, int32_t) { return Policy::ids{4,5,6}; };
+    assert((edit.guard({1,2,3},1,32,{9,8},base)==Policy::ids{4,5,6}));
+    assert((edit.guard({1,2,3,1,4,5,6},7,32,{4,5,6,7},base)==Policy::ids{4,5,6,7}));
+    edit.reset(3);
+    auto blank = [](const Policy::ids &, int32_t) { return Policy::ids{}; };
+    assert(edit.guard({1,2,3},1,32,Policy::ids(25,3),blank).size()==8);
+    assert(edit.guard({1,2,3,1},2,31,Policy::ids(25,3),blank).empty());
     std::mt19937 rng(132);
     for(int i=0;i<3000;++i) {
         Policy::ids prefix(rng()%256);

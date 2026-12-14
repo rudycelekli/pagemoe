@@ -7,15 +7,16 @@ from research.guarded import guarded
 from research.corpus import lookup
 
 
-def calls(target, width, base, other=None):
+def calls(target, width, base, other=None, extra=None):
     cap=len(target)+1
-    guard = PassGuard(base,width,cap) if other else None
+    guard = PassGuard(base,width,cap,extra) if other else None
     prefix = target[:1]
-    count = 0
+    count = positions = 0
     while len(prefix) <= len(target):
         k=min(width,cap-len(prefix))-1
         draft = guard.choose(prefix,other(prefix,k)) if guard else base(prefix,k)
         assert len(draft) <= k
+        positions += 1+len(draft)
         count += 1
         for token in draft:
             if token != target[len(prefix)]:
@@ -24,7 +25,7 @@ def calls(target, width, base, other=None):
         if len(prefix)==len(target):
             break
         prefix=target[:len(prefix)+1]
-    return count
+    return count, positions
 
 
 class GuardTests(unittest.TestCase):
@@ -37,7 +38,11 @@ class GuardTests(unittest.TestCase):
                               lambda x,k:[0]*(k if len(x)%2 else 0)):
                         expected=calls(target,width,b)
                         for challenger in (lambda x,k:[1]*k, lambda x,k:[1-x[-1]]*k, lambda x,k:[]):
-                            self.assertLessEqual(calls(target,width,b,challenger),expected)
+                            for extra in (0,1,3,None):
+                                steps, work = calls(target,width,b,challenger,extra)
+                                self.assertLessEqual(steps,expected[0])
+                                if extra is not None:
+                                    self.assertLessEqual(work,expected[1]+extra)
 
     def test_random_early_eos(self):
         rng=random.Random(1900)
@@ -45,7 +50,11 @@ class GuardTests(unittest.TestCase):
             source=rng.choices(range(3),k=60)
             target=source[:rng.randrange(1,61)]
             target[rng.randrange(len(target))]=7
-            self.assertLessEqual(guarded(source,target)[0],lookup(source,target)[0])
+            expected=lookup(source,target)
+            for extra in (0,1,3,8,32):
+                steps,work=guarded(source,target,extra=extra)
+                self.assertLessEqual(steps,expected[0])
+                self.assertLessEqual(work,expected[1]+extra)
 
     def test_residual(self):
         g=PassGuard(lambda prefix,k:[1,2,3][:k],4,40)

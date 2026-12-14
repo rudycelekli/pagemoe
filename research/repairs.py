@@ -34,7 +34,7 @@ ORDER = ("lookup24", "repair", "ngram", "align", "lookup48", "plain")
 
 
 def prompt(task):
-    doc, old, new = CASES[task]
+    doc, old, new = (LONG, "Cedar", "Maple") if task == "visit" else CASES[task]
     if task == "single":
         return EDIT
     return (f"Return only the complete revised text. Change every occurrence of {old} to {new}. "
@@ -42,9 +42,24 @@ def prompt(task):
 
 
 def reference(task):
-    doc, old, new = CASES[task]
+    doc, old, new = (LONG, "Cedar", "Maple") if task == "visit" else CASES[task]
     text = doc.replace(old, new)
     return text.replace("blue", "green") if task == "single" else text
+
+
+LONG = """On the first morning, the coordinator will meet the research team outside the Cedar building. Each visitor should bring a photo ID and the number printed on the confirmation email. Security will issue temporary passes at the main desk. The passes work only in the Cedar building and must be returned at the end of the visit.
+
+The first session covers the history of the collection and the changes made during the winter. It takes place in the reading room on the second floor of the Cedar building. Please leave bags and coats in the lockers at the entrance. Pencils and plain paper are available on the tables beside the windows.
+
+After a short break, the group will leave the Cedar building and walk across the garden to the workshop. The path is level, but the stones can become slippery in wet weather. Anyone who prefers an indoor route can follow the covered walkway from the east side of the Cedar building.
+
+Lunch will be served in the cafeteria at noon. Staff members will be available to answer questions about the afternoon schedule. The group will meet again at the west door of the Cedar building at one. Please allow enough time to collect your notes and return to the meeting point.
+
+The afternoon session in the Cedar building includes a demonstration of the new catalog and a chance to request copies of public records. Staff can help visitors search for materials by subject, date or author. The catalog is also available from home through the library website.
+
+Before leaving the Cedar building, please check that you have collected all your personal items. Return your temporary pass to the volunteer at the desk and sign the visitor book. The last shuttle leaves from the corner across from the Cedar building at five."""
+GUARD_ORDER = ("lookup48", "guarded", "plain", "ngram", "repair")
+GUARD_TASKS = ("visit", "meeting")
 
 
 def main():
@@ -53,14 +68,16 @@ def main():
     p.add_argument("binary", type=Path)
     p.add_argument("--ci-fetch", action="store_true")
     p.add_argument("--size", choices=["4B", "32B"], default="4B")
+    p.add_argument("--guard-study", action="store_true")
     args = p.parse_args()
     if args.ci_fetch:
         stage(args.root, args.size)
     tok = Tokenizer.from_file(str(checkpoint(args.root, args.size, True, None, False)))
     print("HOST", json.dumps(dict(system=platform.system(), arch=platform.machine(),
                                   ram=psutil.virtual_memory().total, cpus=psutil.cpu_count())), flush=True)
-    for j, task in enumerate(CASES):
-        order = ORDER[2*j:]+ORDER[:2*j]
+    modes = GUARD_ORDER if args.guard_study else ORDER
+    for j, task in enumerate(GUARD_TASKS if args.guard_study else CASES):
+        order = modes[2*j:]+modes[:2*j]
         for repeat in range(2):
             for mode in (order if not repeat else order[::-1]):
                 print("Starting", task, mode, repeat, flush=True)

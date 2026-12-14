@@ -9,9 +9,13 @@ class PassGuard:
     The baseline takes (committed output prefix, maximum guesses) and returns
     a deterministic list of IDs. It must not consult the challenger.
     """
-    def __init__(self, baseline, width, count):
+    def __init__(self, baseline, width, count, extra=None):
         if width < 1 or count < 1:
             raise ValueError("positive width and horizon required")
+        if extra is not None and (type(extra) is not int or extra < 0):
+            raise ValueError("extra positions must be a nonnegative integer")
+        self.extra = extra
+        self.paid = self.completed_positions = self.limited = 0
         self.baseline = baseline
         self.width = width
         self.count = count
@@ -40,6 +44,7 @@ class PassGuard:
                 matched += 1
             if available == matched:
                 break
+            self.completed_positions += 1+len(self.block)
             self.virtual += 1
             self.start += matched+1
             self.block = None
@@ -55,5 +60,20 @@ class PassGuard:
                 new = residual
             else:
                 self.spent += 1
+        if self.extra is not None:
+            # Credit only the matched part of an unfinished virtual block.
+            # The shared prefix plus one more position is guaranteed progress.
+            budget = self.completed_positions+matched+self.extra-self.paid
+            if budget < 0:
+                raise ValueError("virtual position budget exceeded")
+            shared = 0
+            for left, right in zip(new, residual):
+                if left != right:
+                    break
+                shared += 1
+            if len(new) > shared+budget:
+                self.limited += 1
+                new = new[:shared+budget] if budget else residual
+        self.paid += 1+len(new)
         self.actual += 1
         return new

@@ -93,7 +93,7 @@ def run(binary, root, size, mode, task, threads, tokenizer, *, edit_prompt=None)
         port = str(s.getsockname()[1])
     url = "http://127.0.0.1:"+port
     args = [str(binary), *flags(root, size, mode, threads), "--host", "127.0.0.1", "--port", port]
-    env = dict(os.environ, PAGEMOE_POLICY=mode if mode in (*POLICIES, "align", "repair") else "stock")
+    env = dict(os.environ, PAGEMOE_POLICY=mode if mode in (*POLICIES, "align", "repair", "guarded") else "stock")
     ids = tokenizer.encode(MODELS["qwen3"].chat(TASKS[task] if edit_prompt is None else edit_prompt), add_special_tokens=False).ids
     with tempfile.TemporaryFile(mode="w+") as log:
         begin = time.perf_counter()
@@ -136,6 +136,9 @@ def run(binary, root, size, mode, task, threads, tokenizer, *, edit_prompt=None)
     if bool(rounds) != (mode in POLICIES):
         raise ValueError("missing or unexpected adapter trace")
     if edit_prompt is not None:
+        if mode == "guarded":
+            reply["guard"] = [list(map(int, r)) for r in re.findall(
+                r"PMGUARD (\d+) (\d+) (\d+) (\d+) (\d+)", lines)]
         reply["edits"] = [list(map(int, r)) for r in re.findall(r"PMEDIT (\d+) (\d+) (\d+)", lines)]
     return dict(mode=mode, task=task, size=size, threads=threads, load_s=load, rounds=rounds,
                 peak_rss_bytes=peak, storage_read_bytes=read, **reply)

@@ -93,6 +93,12 @@ def install(root):
                 }
                 const int cap = dp.n_max > 0 ? std::min(dp.n_max, int(params.size_m)) : int(params.size_m);
                 *dp.result = edit.draft(*dp.prompt, dp.id_last, cap);
+                if (edit.guarded) {
+                    *dp.result = edit.guard(*dp.prompt, dp.id_last, dp.n_max, *dp.result,
+                        [&](const llama_tokens & history, llama_token last) {
+                            return common_ngram_simple_draft(config, history, last);
+                        });
+                }
             } else {
                 *dp.result = common_ngram_simple_draft(config, *dp.prompt, dp.id_last);
             }""")

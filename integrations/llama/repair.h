@@ -7,18 +7,65 @@
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <stdexcept>
 #include <vector>
 
 struct pagemoe_repair {
     using ids = std::vector<int32_t>;
     int source = 0;
-    bool active = false, learn = false;
+    bool active = false, learn = false, guarded = false;
+    int cursor = 1, calls = 0, completed = 0, work = 0, credit = 0, previous = 0;
 
     void reset(int n) {
+        *this = pagemoe_repair();
         source = n;
         const char * mode = std::getenv("PAGEMOE_POLICY");
-        learn = mode && !std::strcmp(mode, "repair");
+        guarded = mode && !std::strcmp(mode, "guarded");
+        learn = guarded || (mode && !std::strcmp(mode, "repair"));
         active = learn || (mode && !std::strcmp(mode, "align"));
+    }
+
+    // Replay the pinned upstream lookup on committed output only. The
+    // virtual call starting at cursor had that many more slots available.
+    template<typename F>
+    ids guard(const ids & prefix, int32_t last, int available, ids candidate, F lookup) {
+        ids history(prefix);
+        history.push_back(last);
+        const int n = int(history.size())-source;
+        if (n <= previous || (previous == 0 && n != 1)) {
+            throw std::runtime_error("PageMoE requires contiguous calls after prefill");
+        }
+        previous = n;
+        ids remaining;
+        int matched = 0;
+        for (;;) {
+            const int pos = source+cursor-1;
+            remaining = lookup(ids(history.begin(), history.begin()+pos), history[pos]);
+            if (available > 0 && int(remaining.size()) > available+n-cursor)
+                remaining.resize(available+n-cursor);
+            matched = 0;
+            while (matched < int(remaining.size()) && cursor+matched < n &&
+                    remaining[matched] == history[source+cursor+matched]) ++matched;
+            if (cursor+matched == n) break;
+            ++completed;
+            credit += 1+int(remaining.size());
+            cursor += matched+1;
+        }
+        remaining.erase(remaining.begin(), remaining.begin()+matched);
+        const int budget = credit+matched+8-work;
+        if (budget < 0 || calls > completed) throw std::runtime_error("PageMoE guard invariant");
+        int common = 0;
+        while (common < int(candidate.size()) && common < int(remaining.size()) &&
+               candidate[common] == remaining[common]) ++common;
+        if (candidate.empty() || budget == 0 || (calls == completed && common < int(remaining.size()))) {
+            candidate = remaining;
+        } else if (int(candidate.size()) > common+budget) {
+            candidate.resize(common+budget);
+        }
+        ++calls;
+        work += 1+int(candidate.size());
+        std::fprintf(stderr, "PMGUARD %d %d %d %d %d\n", n, calls, work, completed, budget);
+        return candidate;
     }
 
     ids draft(const ids & prefix, int32_t last, int cap) const {

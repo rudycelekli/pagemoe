@@ -1,0 +1,51 @@
+name: Guarded lookup on two CPUs
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  constrained:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    container:
+      image: python:3.12-bookworm
+      options: --cpus=2 --memory=6g --memory-swap=6g
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify real container resource ceilings
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          group=Path('/sys/fs/cgroup')
+          cpu=(group/'cpu.max').read_text().split()
+          memory=int((group/'memory.max').read_text())
+          swap=int((group/'memory.swap.max').read_text())
+          print('LIMITS',cpu,memory,swap)
+          assert int(cpu[0])==2*int(cpu[1]) and memory==6*2**30 and not swap
+          PY
+          lscpu
+      - run: python -m pip install cmake ninja -e '.[text]'
+      - name: Build the shared CPU backend
+        run: sh integrations/llama/build.sh "$RUNNER_TEMP/backend"
+      - name: Check guarded lookup and a longer untouched document
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/models"
+          python -m research.repairs "$RUNNER_TEMP/models" "$RUNNER_TEMP/backend/src/out/bin/llama-server" --ci-fetch --guard-study | tee "$RUNNER_TEMP/records.txt"
+          python - "$RUNNER_TEMP/records.txt" <<'PYTHON'
+          import json,sys
+          from pathlib import Path
+          rows=[json.loads(s[6:]) for s in Path(sys.argv[1]).read_text().splitlines() if s.startswith("REPLY ")]
+          assert len(rows)==20
+          assert all(r["ids"] and r["threads"]==2 and bool(r.get("guard"))==(r["mode"]=="guarded") for r in rows)
+          print("Cgroup memory peak",Path("/sys/fs/cgroup/memory.peak").read_text())
+          PYTHON
+      - name: Smoke test the private socket CLI
+        run: |
+          echo "What is the capital of France?" | python -m pagemoe gguf --directory "$RUNNER_TEMP/models" --binary "$RUNNER_TEMP/backend/src/out/bin/llama-server" --mode guarded --tokens 12

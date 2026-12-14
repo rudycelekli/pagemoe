@@ -20,3 +20,15 @@ This proof permits a challenger that is wrong every time. It concerns the number
 ## Prospective test
 
 Freeze before evaluating on the [CodeXGLUE small test split](https://github.com/microsoft/CodeXGLUE/tree/ac74a62802a0dd159b3258c78a2df8ad36cdf2b9/Code-Code/code-refinement/data/small). Keep the earlier Java refinement prompt and width 32. Run every pair. Check the invariant on each transcript and report strict wins, ties, losses and total positions against original PageMoE lookup. One extra call on any row refutes the implementation. Zero violations with no strict wins is safe but unhelpful. Rerun medium only as development evidence. This is a separate split of the same corpus, with possible source overlap. Neither split measures model speed.
+
+## Bounding the work inside calls
+
+The first guard increased total positions on both splits. Add a second constraint after inspecting those outcomes. Permit eight additional verified positions over the entire answer. Both splits are now development evidence for this extension.
+
+Let V count all positions in completed virtual calls, including rejected guesses. Let m count guesses matched in the current incomplete virtual call. Let U be the positions spent by real calls. Maintain U ≤ V + m + 8. For a proposed draft with a shared prefix of length L with the residual, allow at most L + (V + m + 8 − U) guesses. At equality in the call constraint we still require the whole residual. Falling back to it is always feasible.
+
+A call increases V + m by at least L + 1. Either the first mismatch or termination completes the virtual call, paying for all its remaining guesses and bonus, or at least L + 1 additional positions match or complete it. The real call costs one plus its draft length. Thus the same inequality holds after the call. At termination m is zero. This bounds issued verifier positions in the stated linear model. It excludes prefill, backend padding and speculative state reconstruction. The two limits protect different resources.
+
+## Prospective guarded llama.cpp pilot
+
+On a separate 6 GiB, two CPU, no-swap runner, compare the revised guard against upstream lookup 48, lookup 24 with neural fallback, plain decoding and unrestricted transfer. The guard's virtual baseline calls the pinned upstream lookup 48 directly. Test a new long visitor document and reuse the meeting notes for regression. Run both orders with a two-place rotation by task. Apply the same eligibility, exact-answer and parity requirements as the earlier edit study. Require both repetitions to beat both speculative controls for a timing win. Keep every failure. Check the guard inequalities by independent replay on each actual guarded transcript and separately compare measured token IDs. A change in greedy IDs invalidates a direct speed claim.

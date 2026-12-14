@@ -18,8 +18,8 @@ SMALL = {
 }
 
 
-def guarded(source, target, width=32):
-    guard = PassGuard(lambda prefix, k: propose(source+prefix, k), width, len(target)+width+1)
+def guarded(source, target, width=32, extra=None):
+    guard = PassGuard(lambda prefix, k: propose(source+prefix, k), width, len(target)+width+1, extra)
     n, positions = 1, 0
     while n <= len(target):
         prefix = target[:n]
@@ -52,7 +52,8 @@ def main():
             source=tok.encode(prompt,add_special_tokens=False).ids
             target=tok.encode(y,add_special_tokens=False).ids
             rows.append(dict(line=i, length=len(target), lookup=corpus.lookup(source,target),
-                             repair=replay(source,target,32,True), guarded=guarded(source,target)))
+                             repair=replay(source,target,32,True), guarded=guarded(source,target),
+                             bounded=guarded(source,target,extra=8)))
         print(split,len(rows),flush=True)
         data[split]=rows
     args.out.write_text(json.dumps(data,separators=(",",":"))+"\n")

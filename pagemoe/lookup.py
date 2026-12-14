@@ -69,7 +69,7 @@ def decode(model, prompt, count, kv, first, stats):
     mode = getattr(model, "lookup", True)
     if mode == "guarded":
         from .guard import PassGuard
-        guard = PassGuard(lambda prefix, k: propose(list(prompt)+prefix, k), model.tile, count)
+        guard = PassGuard(lambda prefix, k: propose(list(prompt)+prefix, k), model.tile, count, extra=8)
     next_id = first
     remaining = count
     while next_id not in model.spec.eos and remaining:
@@ -84,6 +84,8 @@ def decode(model, prompt, count, kv, first, stats):
             draft = guard.choose(output, repair(prompt, output, limit))
             stats["protected"] = guard.protected
             stats["spent"] = guard.spent
+            stats["limited"] = guard.limited
+            stats["positions"] = guard.paid
         elif mode in ("align", "repair"):
             draft = repair(prompt, history[len(prompt):], limit, mode == "repair")
         else:
