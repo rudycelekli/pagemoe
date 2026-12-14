@@ -70,4 +70,5 @@ def display(report):
                 "low RAM" if r["target_budget_bytes"]>report["available_bytes"] else "low disk")
         print(f"{r['size']:9} {r['quant']:8}  {r['target_download_bytes']/1e9:5.2f} GB    "
               f"{r['target_budget_bytes']/2**30:5.2f} GiB    {r['with_draft_budget_bytes']/2**30:5.2f} GiB   {label}")
-    print("Estimates for one request. Download excludes the optional draft. Auto uses only a cached draft.")
+    print("Estimates before any matching device profile. Download excludes the optional draft. Auto uses a matching profile first for 64+ tokens.")
+    print("Optional neural drafting requires a cached draft.")

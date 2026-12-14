@@ -68,6 +68,17 @@ def decode(model, prompt, count, kv, first, stats):
     guard = None
     mode = getattr(model, "lookup", True)
     pace = None
+    if mode=="device":
+        from .horizon import Horizon, native_prices
+        import time
+        before = time.perf_counter()
+        if getattr(model,"device_tile",None)!=model.tile:
+            model.device_prices,_ = native_prices(model)
+            model.device_tile = model.tile
+        clock = Horizon(model.device_prices,len(prompt),model.spec.eos)
+        stats.update(policy=mode,prices_us=model.device_prices,device=clock.trace,
+                     calibration_s=time.perf_counter()-before)
+        elapsed = 0
     if mode in ("metered", "paced"):
         from .meter import Meter, Pace
         if mode == "paced":
@@ -85,7 +96,10 @@ def decode(model, prompt, count, kv, first, stats):
         if not remaining:
             break
         limit = min(model.tile, remaining)-1
-        if mode in ("metered", "paced"):
+        if mode=="device":
+            draft = clock.advance(history,limit,elapsed)
+            begin = time.perf_counter_ns()
+        elif mode in ("metered", "paced"):
             n = len(history)-len(prompt)
             cap = min(limit, meter.allowance(n))
             draft = repair(prompt, history[len(prompt):], cap, min_score=8)
@@ -109,8 +123,12 @@ def decode(model, prompt, count, kv, first, stats):
         stats["passes"] += 1
         if not draft:
             next_id = int(model.step(next_id, cursor, kv, True).argmax())
+            if mode=="device":
+                elapsed = max(1,(time.perf_counter_ns()-begin)//1000)
             continue
         votes = model._chunk([next_id, *draft], cursor, kv, True, greedy_rows=True)
+        if mode=="device":
+            elapsed = max(1,(time.perf_counter_ns()-begin)//1000)
         accepted = 0
         for guess, vote in zip(draft, votes):
             if guess != vote or guess in model.spec.eos:

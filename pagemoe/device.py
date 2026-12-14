@@ -76,6 +76,8 @@ def save(root,profile):
 
 
 def load(root,binary,size,threads):
+    if not root.is_dir() or not any(root.glob(".pagemoe-*.json")):
+        return None
     key = identify(binary,size,threads)
     path = root/(".pagemoe-"+key+".json")
     try:

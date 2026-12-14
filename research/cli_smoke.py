@@ -22,6 +22,21 @@ def main():
                  prompt="In one paragraph, describe how trees change through the four seasons.")
     stats = json.loads(result.stderr.splitlines()[-1])
     print("CLIENT",limit,json.dumps(stats))
+    if limit==3840<<20:
+        controls = [*common,"--tokens","96","--binary","/lab/backend/metered","--profile-dir","/tmp/prices"]
+        source="The tea shop serves black tea, green tea, fruit tea and herbal tea on the patio. "
+        prompt="Repeat the following paragraph exactly. Return only the paragraph.\n\n"+source*7
+        for mode in ("device","auto"):
+            trial = run("gguf",*controls,"--mode",mode,prompt=prompt)
+            s = json.loads(trial.stderr.splitlines()[-1])
+            print("DEVICE",json.dumps(s),flush=True)
+            if (s["mode"]!="device" or s["profile_reused"]!=(mode=="auto")
+                    or (s["calibration_s"]>0)!=(mode=="device") or not trial.stdout.strip()
+                    or s["controller_rounds"]<1 or s["tokens"]<16):
+                raise ValueError("profile was not measured and reused")
+        path,=Path("/tmp/prices").glob(".pagemoe-*.json")
+        if set(json.loads(path.read_text()))!={"version","device","created","prices_us"}:
+            raise ValueError("unexpected profile fields")
     if (stats["mode"]!=expected or stats["tokens"]<16 or not result.stdout.strip()
             or (expected=="pulse" and not stats["draft_widths"].get("2"))):
         raise ValueError("auto did not execute the expected path")

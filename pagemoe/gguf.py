@@ -83,6 +83,7 @@ def configure(parser):
     parser.add_argument("--tokens", type=int, default=512)
     parser.add_argument("--download", action="store_true", help="fetch missing pinned files from Hugging Face")
     parser.add_argument("--tokenizer", type=Path, help="use an existing tokenizer.json")
+    parser.add_argument("--profile-dir",type=Path,help="local timing profiles, defaults to the GGUF cache")
     parser.add_argument("--refresh-device", action="store_true",
                         help="repeat the public cost probe with --mode device")
     parser.add_argument("--mode", choices=("auto", "adaptive", "pulse", "screen", "stock1", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="auto",
@@ -264,6 +265,9 @@ def ask(args):
         raise ValueError("expected a nonempty prompt up to 65536 characters")
     automatic = args.mode=="auto"
     device = args.mode=="device"
+    profiles = args.profile_dir or args.directory
+    if device and args.profile_dir:
+        profiles.mkdir(mode=0o700,parents=True,exist_ok=True)
     if args.refresh_device and not device:
         raise ValueError("--refresh-device requires --mode device")
     prices = None
@@ -276,7 +280,7 @@ def ask(args):
             raise ValueError(admission["reason"])
         args.threads = args.threads or threads()
         if not args.refresh_device and (device or args.tokens>=64):
-            prices = load(args.directory,args.binary,args.size,args.threads)
+            prices = load(profiles,args.binary,args.size,args.threads)
         args.mode = "device" if device or prices else admission["mode"]
         if args.mode=="device":
             admission.update(mode="device",reason="Target only with a local verifier timing profile")
@@ -295,10 +299,14 @@ def ask(args):
             args.mode = "plain"
             print("Headroom fell during verification. Running target only.",file=sys.stderr)
     if args.mode=="device":
-        if prices is None:
+        calibrated = prices is None
+        calibration_s = 0.
+        if calibrated:
+            started=time.monotonic()
             print("Measuring verification cost with a separate public 48-token probe.",file=sys.stderr)
             profile,probe = calibrate(args.binary,args.directory,args.size,args.threads,tokenizer)
-            save(args.directory,profile)
+            save(profiles,profile)
+            calibration_s=time.monotonic()-started
             prices = profile["prices_us"]
             print(json.dumps(dict(calibration=probe)),file=sys.stderr)
             if memory_available()<admission["target_budget_bytes"]:
@@ -308,4 +316,6 @@ def ask(args):
     stats = serve(cmd, args.mode if args.mode in ("device", "adaptive", "pulse", "screen", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
                   lambda piece: print(piece, end="", flush=True),prices=prices)
     print()
+    if args.mode=="device":
+        stats.update(profile_reused=not calibrated,calibration_s=calibration_s)
     print(json.dumps(dict(mode=args.mode, **stats)), file=sys.stderr)
