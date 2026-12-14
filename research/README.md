@@ -4,6 +4,12 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## How much work can a wrong guess cost?
+
+[Study and proof](metered.md) · [Replay individual replies](https://rudycelekli.github.io/pagemoe/metered.html) · [Run on your laptop](../integrations/llama/README.md#compare-on-your-own-computer)
+
+We limit work relative to plain decoding after every verification step. Compare token arrivals on CPU, inspect the quality failures, then vary the cost of each call across 6,004 simulated corrections. The proof covers a work score on a fixed output. Timing still needs to be measured.
+
 ## Can a decoder learn from the last correction?
 
 [Full CPU replies](sustained.md) · [Inspect each run](https://rudycelekli.github.io/pagemoe/sustained.html) · [The guard and its assumptions](guard.md)

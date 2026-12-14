@@ -11,7 +11,7 @@ from pagemoe.adapters import MODELS
 from pagemoe.gguf import verify
 from pagemoe.guard import PassGuard
 from pagemoe.lookup import propose, repair
-from pagemoe.meter import Meter
+from pagemoe.meter import Meter, Pace
 
 REV = "ee06ff806a208aba815ac45313f4e750a48330a5"
 FILES = {
@@ -21,12 +21,19 @@ FILES = {
     "ref2": (73018, "b8b6d7311daad3e252a9722f375bb91d66477e19"),
     "ref3": (73365, "2de73d34d43b329e4e6f3491469fdbb501a48119"),
 }
-MODES = ("greedy", "guarded", "uncapped", "metered")
+DEV = {
+    "src": (72726, "0547c8628268bca7ebc7edcfd2a3545ea1169a0b"),
+    "ref0": (73216, "2910b381d154ca974a549fd3c7e3e851c3921c00"),
+    "ref1": (73129, "339536e66a656da094364c7cc32cf0c848708a1e"),
+    "ref2": (73394, "0bd272534a7568cb974098aae60eb3ed88b8f6f9"),
+    "ref3": (73164, "0c2aaa3cb216dae0eeb3b3fb84378a2cebd7acec"),
+}
+MODES = ("greedy", "guarded", "uncapped", "metered", "clipped", "paced")
 
 
-def fetch(key):
-    size, digest = FILES[key]
-    url = f"https://raw.githubusercontent.com/keisks/jfleg/{REV}/test/test.{key}"
+def fetch(key, split="test"):
+    size, digest = (DEV if split=="dev" else FILES)[key]
+    url = f"https://raw.githubusercontent.com/keisks/jfleg/{REV}/{split}/{split}.{key}"
     with urllib.request.urlopen(url, timeout=60) as src:
         data = src.read(size+1)
     if len(data) != size or hashlib.sha1(f"blob {size}\0".encode()+data).hexdigest() != digest:
@@ -34,13 +41,14 @@ def fetch(key):
     return data.decode().splitlines()
 
 
-def replay(source, target, mode):
+def replay(source, target, mode, start=1):
     """target includes terminal event. First ID from prefill, one correction/bonus per pass."""
     if not target or mode not in MODES:
         raise ValueError("missing transcript or unknown method")
     n, calls, positions, worst, drafts = 1, 0, 0, 0, 0
     guard = PassGuard(lambda prefix, k: propose(source+prefix, k), 32, 512, extra=8)
     meter = Meter()
+    pace = Pace(MODELS["qwen3"].eos, start)
     while n < len(target):
         prefix = target[:n]
         if mode == "guarded":
@@ -48,9 +56,13 @@ def replay(source, target, mode):
         elif mode == "greedy":
             guess = []
         else:
-            cap = meter.allowance(n) if mode == "metered" else 16
+            cap = 16 if mode == "uncapped" else meter.allowance(n)
             guess = repair(source, prefix, cap, min_score=8)
-            if mode == "metered":
+            if mode == "clipped":
+                guess = guess[:next((j for j,g in enumerate(guess) if g in pace.eos), len(guess))]
+            elif mode == "paced":
+                guess = pace.select(n, guess)
+            if mode != "uncapped":
                 meter.issue(n, len(guess))
         drafts += bool(guess)
         calls += 1
@@ -61,7 +73,7 @@ def replay(source, target, mode):
             n += 1
         n += 1
         worst = max(worst, calls+2*positions-3*(n-1))
-        if mode == "metered" and worst > 8:
+        if mode in ("metered","clipped","paced") and worst > 8:
             raise ValueError("work bound violated")
     return [calls, positions, worst, drafts]
 
@@ -81,13 +93,14 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("tokenizer", type=Path)
     p.add_argument("out", type=Path)
+    p.add_argument("--split", choices=("test", "dev"), default="test")
     args = p.parse_args()
     verify(args.tokenizer, *MODELS["qwen3"].tokenizer)
     tok = Tokenizer.from_file(str(args.tokenizer))
-    inputs = fetch("src")
+    inputs = fetch("src", args.split)
     rows = []
     for ref in range(4):
-        references = fetch(f"ref{ref}")
+        references = fetch(f"ref{ref}", args.split)
         if len(inputs) != len(references):
             raise ValueError("unpaired JFLEG split")
         for i, (x, y) in enumerate(zip(inputs, references), 1):
@@ -99,8 +112,11 @@ def main():
             row = dict(line=i, ref=ref, length=len(target)-1)
             for mode in MODES:
                 row[mode] = replay(source, target, mode)
+            if args.split == "test":
+                for start in (2, 3):
+                    row[f"start{start}"] = replay(source, target, "paced", start)
             rows.append(row)
-    report = dict(revision=REV, simulated=True, sentences=len(inputs),
+    report = dict(split=args.split, revision=REV, simulated=True, sentences=len(inputs),
                   summaries=summary(rows), rows=rows)
     args.out.write_text(json.dumps(report, separators=(",", ":"))+"\n")
     print(len(inputs), len(rows), report["summaries"])

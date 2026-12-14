@@ -24,6 +24,7 @@ jobs:
         run: python -c 'from pagemoe import _cpu; assert _cpu.MAX_READERS == 16'
       - run: python -c 'from pagemoe import _cpu'
       - run: node --check docs/model.js && node --check docs/lab.js && node --check docs/scale.js
+      - run: node --check docs/metered.js && node tests/check_metered.cjs
       - run: node --check docs/sustained.js && node tests/check_sustained.cjs
       - run: node --check docs/duel.js && node tests/check_duel.cjs
       - run: python -m unittest discover -s tests -v

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="When should a local language model guess ahead? Compare Qwen3 4B CPU results, pauses, exact tokens and the cost of rejected guesses.">
+<title>When to guess ahead · PageMoE / Gradia Labs</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css?v=10">
+<style>
+header{gap:14px}header nav{margin-left:auto}
+main{padding-bottom:2rem}.intro{margin:34px 0 24px}.intro p{max-width:740px}
+#hardware{display:flex;gap:6px;padding:5px;background:#e6ebe1;border-radius:12px;width:fit-content}
+#hardware button{padding:10px 16px;border-radius:8px;font:600 14px system-ui;color:var(--ink)}
+#hardware [aria-pressed=true]{background:var(--ink);color:var(--mint)}
+.pickers, .keys, .big, .strip, .pair, .headrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.pickers,.headrow, .strip{justify-content:space-between}.pickers{margin:20px 0}
+select{font:14px system-ui;padding:10px 12px}label{font:12px var(--mono)}
+.pair label{display:grid;gap:4px}.pair{gap:9px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;margin:12px 0 26px;padding:clamp(14px,2.2vw,28px)}
+#judgment{font-size:clamp(22px,3vw,34px);letter-spacing:-.035em;line-height:1.13;margin:0;max-width:100%}
+#why{font-size:15px;margin:8px 0 20px;max-width:860px}
+#status{background:#f8e8d2;color:#724318;padding:5px 10px;display:inline-block;border-radius:6px;font:12px var(--mono);margin-bottom:12px}
+#status.good{background:#d6fac1;color:var(--ink)}
+#bars{display:grid;gap:4px;margin-bottom:9px}
+#bars button{display:grid;grid-template-columns:165px 1fr 83px 83px;align-items:center;gap:14px;padding:10px;border:1px solid transparent;border-radius:7px;text-align:left;color:var(--ink)}
+#bars button:hover{background:#f3f6f0}
+#bars [aria-pressed=true]{border-color:#749480;background:#eef6e9}
+#bars b{font:600 14px system-ui}#bars span{font:13px var(--mono);text-align:right}
+#bars i{display:flex;flex-direction:column;gap:3px}
+#bars em{height:11px;border-radius:2px;background:var(--green)}
+#bars em+em{background:#7fad95}.keys{font:12px var(--mono);margin:15px 0 6px;gap:10px}
+.keys i{background:var(--green);width:10px;height:10px}.keys i:nth-of-type(2){background:#7fad95}
+#secondary:empty{display:none}#secondary,#hint,#machine,#answer-note{font-size:14px;max-width:100%}
+#detail{border-top:1px solid var(--line);margin-top:18px;padding-top:18px}
+.headrow h2, .panel h2{margin:0;font-size:24px;letter-spacing:-.04em}
+.strip{margin:20px 0}.strip div{display:grid;gap:2px}
+.strip b{font-size:clamp(18px,2vw,26px);letter-spacing:-.04em}
+#timeline{width:100%;height:75px;display:block;border:1px solid var(--line);background:#f3f4ed;border-radius:6px}
+summary{padding:12px 0;cursor:pointer;color:var(--green);font-weight:600}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 var(--mono);color:var(--ink)}
+#testbed{background:var(--ink);color:white;border-radius:16px;padding:clamp(16px,3vw,36px)}
+#testbed p,#testbed label,#testbed small{color:#e3efdb;max-width:770px}
+#testbed a{color:var(--mint)}#testbed h2{font-size:clamp(25px,3vw,37px);letter-spacing:-.04em;margin:7px 0}
+#testbed .eyebrow{color:var(--mint)}#testbed .strip{justify-content:flex-start;gap:4vw}
+#testbed .strip b{color:var(--mint)}
+input[type=range]{width:100%;accent-color:var(--mint);margin:16px 0}
+#curve{display:flex;align-items:end;gap:1px;height:104px;border-bottom:1px solid #789283;padding:0 1px}
+#curve i{flex:1;background:#87bc9d;min-width:0}#curve .more{background:#ffb78e}#curve .equal{background:#667e75}#curve .chosen{background:var(--mint)}
+#edge{display:flex;justify-content:space-between;font:11px var(--mono);margin:7px 0 20px;gap:8px}
+#testbed .pair{margin-top:20px}#testbed .pair label{min-width:0;max-width:100%}
+#playback{background:#f0f5ee;padding:16px;border-radius:12px;margin:18px 0}
+#playback button{padding:9px 14px;border-radius:8px;background:var(--green);color:white;font-size:14px}
+#seek{accent-color:var(--green);margin:12px 0}
+#streams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}
+#streams div{min-width:0}#streams pre{height:146px;overflow:auto;resize:none;font-size:13px;margin:6px 0 0;background:white}
+#streams b{font:600 14px system-ui}#streams small{display:block}
+#playback p{font-size:14px;margin:8px 0}
+#clock{font:13px var(--mono)}
+footer{margin-top:30px;flex-wrap:wrap}
+@media(max-width:700px){header nav{display:none}header{min-height:60px}.intro{margin:18px 0}.intro p{font-size:16px}
+#hardware{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}#hardware button{flex:1;padding:8px 4px;font-size:12px;min-height:44px}
+.pickers{gap:10px}.pair{gap:8px}.pair label{font-size:11px}select{font-size:13px;max-width:100%;padding:7px}
+#bars button{grid-template-columns:1fr 63px 63px;gap:6px;padding:8px}
+#bars i{grid-area:2/1/3/4}#bars em{height:8px}#bars span{font-size:12px}#bars b{font-size:13px}
+.strip,#testbed .strip{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.keys{gap:6px}#edge{font-size:10px}.headrow{gap:8px}.panel{margin-bottom:15px}
+}
+</style>
+</head>
+<body>
+<header><a class="brand" href="./"><img src="mark.svg" width="36" height="36" alt="">PageMoE</a><nav><a href="sustained.html">Earlier 4B and 32B tests</a></nav>
+<a class="repo" href="https://github.com/rudycelekli/pagemoe/blob/main/research/metered.md">Methods ↗</a></header>
+<main>
+<div class="intro">
+<div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Qwen3 4B &nbsp; / &nbsp; CPU inference</div>
+<h1>When to guess ahead.</h1>
+<p>Each bad guess adds work. PageMoE limits how much it can spend and lets successful guesses pay for longer drafts. Compare full answers, including the cases where plain decoding wins.</p>
+</div>
+<div class="pickers">
+<div id="hardware" aria-label="Hardware"></div>
+<div class="pair">
+<label>Prompt<select id="task"></select></label>
+<label>Measure<select id="metric">
+<option value="total_ms">Full reply</option><option value="first_ms">First ID</option><option value="max_gap_ms">Longest pause</option>
+<option value="glance_ms">Expected wait</option><option value="decode_tps">Decode rate</option><option value="setup">With setup</option>
+</select></label>
+</div>
+</div>
+<p id="machine"></p>
+<div class="panel">
+<div id="status">Loading records…</div>
+<h2 id="judgment" aria-live="polite"></h2>
+<p id="why"></p><p id="secondary"></p>
+<div class="keys"><i></i>Forward order<i></i>Reverse order</div>
+<div id="bars"></div>
+<p id="hint"></p>
+<div id="detail">
+<div class="headrow"><h2 id="mode"></h2><select aria-label="Inspect repetition" id="repeat"><option value="0">Forward</option><option value="1">Reverse</option></select></div>
+<div id="summary" class="strip"></div>
+<svg role="img" aria-label="Each vertical line marks a token arrival. Gaps are pauses." id="timeline" viewBox="0 0 1000 80" preserveAspectRatio="none"></svg>
+<p id="answer-note"></p>
+<section id="playback" aria-label="Recorded token playback">
+<div class="headrow"><button id="play">Replay at 5×</button><label for="seek" id="clock">Time</label></div>
+<input id="seek" min="0" max="1000" type="range" value="0" aria-label="Recorded request time">
+<div id="streams"></div>
+<p id="difference"></p>
+</section>
+<details><summary>Inspect the request and answer</summary><pre id="input"></pre><hr><pre id="output"></pre><p id="review"></p></details>
+<details><summary>Inspect the work and ID timings</summary><p id="work"></p><pre id="raw"></pre></details>
+</div>
+</div>
+<div id="testbed">
+<div class="eyebrow">JFLEG &nbsp; / &nbsp; Simulated edits</div>
+<h2>How expensive is a mistake?</h2>
+<p>Move the slider to change the assumed cost of a verifier call relative to processing one token position. The rule was designed for a call costing half a position. These are fixed reference edits, with no model or clock involved.</p>
+<div class="pair">
+<label>Policy<select id="policy"><option value="paced">Paced</option><option value="clipped">Stop at end marker</option><option value="metered">Metered</option><option value="uncapped">Fixed cap, no budget</option><option value="guarded">Previous guard</option></select></label>
+<label>Corpus<select id="split"><option value="dev">Separate dev split</option><option value="test">Development on test split</option></select></label>
+</div>
+<div class="strip" id="counts"></div>
+<div id="curve" aria-label="Distribution of simulated work difference per edit"></div>
+<div id="edge"><span>Less work</span><span>Gray marks a tie</span><span>More work</span></div>
+<label for="price" id="label">Relative call cost</label>
+<input id="price" type="range" min="0" max="40" step="1" value="5">
+<p id="trade" aria-live="polite"></p>
+<p>Each input has four alternative reference edits. The first experiments used JFLEG test to develop the policy. The dev split was opened after choosing the pacing rule. References from one input are correlated.</p>
+<a href="https://github.com/rudycelekli/pagemoe/blob/main/research/metered.md">Read the bound and assumptions ↗</a>
+</div>
+<footer><a href="metered.json">All response records</a><a href="metered-dev.json">JFLEG dev counts</a><a href="metered-replay.json">JFLEG test counts</a><a href="https://github.com/rudycelekli/pagemoe/tree/main/integrations/llama">Try it locally</a></footer>
+</main>
+<script src="metered.js"></script>
+</body>
+</html>
