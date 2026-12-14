@@ -87,6 +87,8 @@ def configure(parser):
     parser.add_argument("--download", action="store_true", help="fetch missing pinned files from Hugging Face")
     parser.add_argument("--tokenizer", type=Path, help="use an existing tokenizer.json")
     parser.add_argument("--profile-dir",type=Path,help="local timing profiles, defaults to the GGUF cache")
+    parser.add_argument("--reserve-restart",action="store_true",
+                        help="experimental: protect one retry on weak matches with device or wide")
     parser.add_argument("--refresh-device", action="store_true",
                         help="repeat the public cost probe with --mode device or wide")
     parser.add_argument("--mode", choices=("auto", "adaptive", "pulse", "screen", "stock1", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="auto",
@@ -183,7 +185,7 @@ def _trace_record(line, prefix):
     return line if line.startswith(prefix) else None
 
 
-def serve(command, policy, ids, limit, emit, *, capture=None, prices=None):
+def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reserve=False):
     secret = secrets.token_hex(32)
     headers = {"Authorization": "Bearer "+secret, "Content-Type": "application/json"}
     body = json.dumps(dict(prompt=ids, n_predict=limit, seed=42, temperature=0,
@@ -193,6 +195,8 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None):
     if policy in ("device","wide"):
         if not prices or len(prices)!=(7 if policy=="wide" else 5) or any(type(v) is not int or not 1<=v<=600000000 for v in prices):
             raise ValueError("missing or invalid device calibration")
+        if reserve:
+            env["PAGEMOE_RESERVE"]="1"
         env["PAGEMOE_PRICES"] = ",".join(map(str,prices))
     with tempfile.TemporaryDirectory(dir="/tmp") as folder, tempfile.TemporaryFile() as log:
         path = folder+"/local.sock"
@@ -285,6 +289,8 @@ def ask(args):
     automatic = args.mode=="auto"
     wide = args.mode=="wide"
     device = wide or args.mode=="device"
+    if args.reserve_restart and not device:
+        raise ValueError("--reserve-restart requires explicit device or wide mode")
     if args.workload and not automatic:
         raise ValueError("--workload requires auto mode")
     profiles = args.profile_dir or args.directory
@@ -347,8 +353,8 @@ def ask(args):
         print(json.dumps(dict(prices_us=prices)),file=sys.stderr)
     cmd = [str(args.binary.resolve()), *flags(args.directory.resolve(), args.size, args.mode, args.threads)]
     stats = serve(cmd, args.mode if args.mode in ("device", "wide", "adaptive", "pulse", "screen", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
-                  lambda piece: print(piece, end="", flush=True),prices=prices)
+                  lambda piece: print(piece, end="", flush=True),prices=prices,reserve=args.reserve_restart)
     print()
     if args.mode in ("device","wide"):
-        stats.update(profile_reused=not calibrated,calibration_s=calibration_s)
+        stats.update(profile_reused=not calibrated,calibration_s=calibration_s,reserve_restart=args.reserve_restart)
     print(json.dumps(dict(mode=args.mode, **stats)), file=sys.stderr)

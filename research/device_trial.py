@@ -12,6 +12,7 @@ from pagemoe.bench import timing
 from pagemoe.device import calibrate, load, save
 from pagemoe.gguf import checkpoint, flags, serve, MODELS_GGUF
 from research.pulse import RAM
+from research import wide_trial as wide
 from research.replicate import digest
 
 NOTICE = """We are moving the Saturday pottery workshop to the Willow building. Please use the garden entrance and follow the signs to the studio on the ground floor. The session begins at ten in the morning and ends at one in the afternoon.
@@ -86,14 +87,20 @@ def order(task, repeat):
 
 
 def trial(root,bins,size,task,mode,repeat,workers,tok,prices):
-    ids = tok.encode(MODELS["qwen3"].chat(TASKS[task]),add_special_tokens=False).ids
-    key = "upstream" if mode in CONTROLS else "metered"
+    extended = task in wide.TASKS
+    prompt = wide.TASKS[task] if extended else TASKS[task]
+    ids = tok.encode(MODELS["qwen3"].chat(prompt),add_special_tokens=False).ids
+    key = "upstream" if mode in (wide.CLEAN if extended else CONTROLS) else "metered"
     action = "device" if mode=="fixed" else mode
     cmd = [str(bins[key].resolve()), *flags(root.resolve(),size,action,workers)]
     capture = dict(ids=[],token_ms=[])
     pieces = []
+    if mode == "fixed":
+        prices = [v*prices[0]//FIXED[0] for v in FIXED]
+    elif mode == "device":
+        prices = prices[:5]
     result = serve(cmd,"stock" if key=="upstream" else action,ids,512,pieces.append,
-                   capture=capture,prices=[v*prices[0]//FIXED[0] for v in FIXED] if mode=="fixed" else prices)
+                   capture=capture,prices=prices)
     return dict(task=task,repeat=repeat,mode=mode,binary=key,size=size,threads=workers,input_ids=ids,
                 output="".join(pieces),stop=result["stop"],load_s=result["setup_s"],**capture,
                 **timing(capture["token_ms"],result["request_s"]*1000))
@@ -101,14 +108,24 @@ def trial(root,bins,size,task,mode,repeat,workers,tok,prices):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("size",choices=RAM)
-    p.add_argument("task",choices=TASKS)
+    p.add_argument("size",choices=MODELS_GGUF)
+    p.add_argument("task",choices=(*TASKS,*wide.TASKS))
     p.add_argument("--directory",type=Path,default=Path("models"))
     p.add_argument("--pair",type=Path,default=Path("backend"))
     p.add_argument("--threads",type=int,choices=range(1,17),default=4)
+    p.add_argument("--target-only",action="store_true",help="skip both neural controls")
+    p.add_argument("--learn-dir",type=Path,help="save a local workload choice after checking --report")
+    p.add_argument("--report",type=Path,help="write a new self-contained local HTML comparison")
     p.add_argument("--constrained",action="store_true",help="require the registered Linux limits")
     args = p.parse_args()
     size,task,root = args.size,args.task,args.directory
+    extended = task in wide.TASKS
+    if args.constrained and (extended or size not in RAM or args.target_only or args.report):
+        p.error("use the registered sizes and all controls for constrained runs")
+    if args.learn_dir and not args.report:
+        p.error("--learn-dir requires a checked local --report")
+    if args.report and args.report.exists():
+        p.error("report path already exists")
     group = Path("/sys/fs/cgroup")
     host = dict(size=size,task=task,arch=platform.machine(),system=platform.system(),
                 threads=args.threads,model_sha256=MODELS_GGUF[size][-1])
@@ -122,7 +139,8 @@ def main():
     else:
         from pagemoe.gguf_fit import estimate
         from pagemoe.resources import memory_available
-        if not estimate(root,size,memory_available())["fits_pair"]:
+        budget = "fits_target" if args.target_only else "fits_pair"
+        if not estimate(root,size,memory_available())[budget]:
             p.error("insufficient space for the controls")
     bins = {k:args.pair/k for k in ("upstream","metered")}
     hashes = {k:digest(v) for k,v in bins.items()}
@@ -131,21 +149,40 @@ def main():
     def record(tag,data):
         print(tag,json.dumps(data,separators=(",",":"),allow_nan=False),flush=True)
     record("HOST",dict(host,builds=hashes))
-    tok = Tokenizer.from_file(str(checkpoint(root,size,True,None,False)))
+    comparison_start = time.monotonic()
+    tok = Tokenizer.from_file(str(checkpoint(root,size,not args.target_only,None,False)))
     import tempfile
     with tempfile.TemporaryDirectory() as d:
         start = time.monotonic()
-        profile,measurement = calibrate(bins["metered"],root,size,args.threads,tok)
+        profile,measurement = calibrate(bins["metered"],root,size,args.threads,tok,wide=extended)
         save(Path(d),profile)
-        prices = load(Path(d),bins["metered"],size,args.threads)
+        prices = load(Path(d),bins["metered"],size,args.threads,wide=extended)
         if prices!=profile["prices_us"]:
             raise ValueError("profile round trip failed")
-        record("CALIBRATION",dict(prices_us=prices,total_s=time.monotonic()-start,**measurement))
+        calibration=dict(prices_us=prices,total_s=time.monotonic()-start,**measurement)
+        record("CALIBRATION",calibration)
+    rows=[]
     for repeat in (0,1):
-        for mode in order(task,repeat):
+        for mode in (wide.order if extended else order)(task,repeat):
+            if args.target_only and mode in ("stock1","stock2"):
+                continue
+            if not args.constrained and not estimate(root,size,memory_available())[budget]:
+                p.error("memory fell below the estimated margin")
             print("Starting",mode,repeat,flush=True)
             row = trial(root,bins,size,task,mode,repeat,args.threads,tok,prices)
             record("REPLY",row)
+            rows.append(row)
+    if args.report:
+        from research.device_report import local_report
+        group_data=dict(host=dict(host,builds=hashes,target_only=args.target_only),rows=rows,calibration=calibration)
+        decision = local_report(group_data,tok,args.report)
+        if args.learn_dir:
+            from pagemoe.routes import remember
+            saved = remember(args.learn_dir,bins["metered"],size,args.threads,task,prices,decision)
+            spent = time.monotonic()-comparison_start
+            import math
+            record("ROUTE",dict(**decision,comparison_seconds=spent,profile=saved.name,
+                   estimated_payback_replies=math.ceil(1000*spent/decision["saved_ms"]) if decision["saved_ms"] else None))
     if args.constrained:
         print("PEAK",(group/"memory.peak").read_text(),flush=True)
 

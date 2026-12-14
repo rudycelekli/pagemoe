@@ -15,7 +15,7 @@ struct pagemoe_device {
     int actions = 5;
     bool active = false, probing = false;
     int source = 0, previous = 0, last = 0, calls = 0;
-    int64_t start = 0, spent = 0;
+    int64_t start = 0, spent = 0, reserve = 0;
     std::array<int64_t,7> price{}, live{};
 
     struct forecast {
@@ -45,6 +45,16 @@ struct pagemoe_device {
             values = *end ? end+1 : end;
         }
         live = price;
+        // Protect the premium of one retry after a weak match fails.
+        // Only a strong source anchor can spend this final reserve.
+        const char * option = std::getenv("PAGEMOE_RESERVE");
+        if (option && !std::strcmp(option,"1")) {
+            int64_t cheapest=INT64_MAX;
+            for (int i=1;i<actions;++i)
+                if (100*price[i]<98*(1+widths[i])*price[0])
+                    cheapest=std::min(cheapest,price[i]);
+            if (cheapest!=INT64_MAX) reserve=std::max<int64_t>(0,cheapest-price[0]);
+        }
     }
 
     // At prefix length n only h[0:n] may be used, even for a replayed origin.
@@ -112,7 +122,7 @@ struct pagemoe_device {
                 const int prior=j<8?initial[g][j]:std::max(0,initial[g][7]-200*(j-7));
                 gain+=(8*prior+10000*hits[g][j])/(8+trials[g][j]);
             }
-            if (price[a]>credit+price[0]) continue;
+            if (price[a]+(g==1?0:reserve)>credit+price[0]) continue;
             if (live[a]*1000000>=98*live[0]*gain) continue;
             if (live[a]*expected < live[selected]*gain) {
                 selected=a;

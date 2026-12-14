@@ -4,6 +4,12 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## Can the CPU learn which guesses to check?
+
+[Device dashboard](https://rudycelekli.github.io/pagemoe/device.html) · [Study](device.md) · [Plan](device-plan.md) · [Laptop instructions](../integrations/llama/README.md#learn-device-costs)
+
+Profile five or seven verification costs and learn from all committed prefixes. Explore 250 replies and the [inconclusive feedback test](device.md#does-learning-from-skipped-positions-help) across 1,789 Java corrections. Compare exact ID checks with request times, measure the cost of mistakes, and inspect an offline scheduler with perfect foresight.
+
 ## When does drafting pay on a CPU?
 
 [Compare 14B and 32B](https://rudycelekli.github.io/pagemoe/pulse.html) · [Study](pulse.md) · [Frozen plan](pulse-plan.md) · [C++ controller](../integrations/llama/pulse.h)

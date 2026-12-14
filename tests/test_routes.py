@@ -52,9 +52,9 @@ class RouteTests(unittest.TestCase):
             binary=root/"server"
             binary.write_bytes(b"test")
             binary.chmod(0o700)
-            def run(tokens):
+            def run(tokens,task="revision"):
                 args=parser.parse_args(["--binary",str(binary),"--directory",d,
-                      "--size","14B","--threads","2","--workload","revision",
+                      "--size","14B","--threads","2","--workload",task,
                       "--tokens",str(tokens),"private text"])
                 with patch("pagemoe.gguf.checkpoint",return_value=binary) as ck, \
                      patch("tokenizers.Tokenizer") as tok, patch("pagemoe.gguf.serve",return_value={}) as serve, \
@@ -73,6 +73,8 @@ class RouteTests(unittest.TestCase):
                 self.assertNotIn("private text",f.read_text())
                 self.assertEqual(run(64),"plain")
                 self.assertIsNone(recall(root,binary,"14B",2,"writing"))
+            remember(root,binary,"14B",2,"letter",[100]*7,dict(mode="wide",margin=.20))
+            self.assertEqual(run(512,"letter"),"wide")
             record=json.loads(f.read_text())
             for patch_data in (dict(mode="pulse"),dict(created=int(time.time())-TTL),
                                dict(prices_us=[True]*5),dict(margin=.01)):

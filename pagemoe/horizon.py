@@ -54,13 +54,20 @@ def proposal(history,source,eos,maximum=8):
     return group,guesses
 
 
+def restart_credit(prices):
+    """Premium of the cheapest width worth using on a perfect match."""
+    return min((max(0,p-prices[0]) for w,p in zip(WIDE,prices)
+                if w and p*100<98*(1+w)*prices[0]),default=0)
+
+
 class Horizon:
-    def __init__(self,prices,source,eos=(151643,151645),*,shadow=True):
+    def __init__(self,prices,source,eos=(151643,151645),*,shadow=True,reserve=False):
         if len(prices) not in (5,7) or any(type(p) is not int or p<=0 for p in prices):
             raise ValueError("five or seven positive microsecond prices required")
         self.widths = WIDE if len(prices)==7 else WIDTHS
         self.price = list(prices)
         self.live = list(prices)
+        self.reserve = restart_credit(prices) if reserve else 0
         self.source,self.eos,self.shadow = source,eos,shadow
         self.hits,self.trials = Counter(),Counter()
         self.pending = []
@@ -100,7 +107,8 @@ class Horizon:
         for a,w in enumerate(self.widths[1:],1):
             if w>min(cap,len(guess)):
                 break
-            if self.price[a]>credit+self.price[0]:
+            floor = 0 if group==1 else self.reserve
+            if self.price[a]+floor>credit+self.price[0]:
                 continue
             progress = 10000+sum((8*prior(group,j)+10000*self.hits[group,j])
                                   //(8+self.trials[group,j]) for j in range(1,w+1))

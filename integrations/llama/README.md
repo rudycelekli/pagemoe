@@ -28,13 +28,58 @@ The offline check uses available memory, the Linux cgroup quota when present, fi
 | `32B-Q2` | Unsloth Q2_K | 12.34 GB | 13.09 GiB |
 | `32B` | Qwen Q4_K_M | 19.76 GB | 20.00 GiB |
 
-**Choose precision explicitly.** The Q2 file is more compressed and quality can differ. Auto never changes the selected model or quantization. If the weights do not fit, consider a smaller model or [native windowed reads](../../README.md#check-what-fits-before-downloading).
+**Choose precision explicitly.** The Q2 file is more compressed and quality can differ. Auto never changes the selected model or quantization. [Learn a timing profile](#learn-device-costs) to speculate without separate draft weights. If the weights do not fit, consider a smaller model or [native windowed reads](../../README.md#check-what-fits-before-downloading).
+
+## Learn device costs
+
+The experimental `device` controller learns how much one, two, four and eight guesses cost relative to ordinary generation. It uses the target alone. It can reuse the source and earlier output and learns from the exact predictions the target commits. The target still verifies each guess. Batch shape can change numeric results even in greedy decoding. Use plain for a direct reference.
+
+Start with a new paired build and a verified target. The following example downloads about 9.01 GB for Qwen3 14B Q4_K_M and its tokenizer. Check free memory and disk first. Change both commands to `--size 32B-Q2` to try the more compressed 32B model with enough headroom. Omit `--download` to require a fully local cache.
+
+```sh
+pagemoe gguf-fit --directory .cache/gguf
+sh integrations/llama/build.sh .cache-llama-pair --pair
+SERVER="$PWD/.cache-llama-pair/metered"
+pagemoe gguf --binary "$SERVER" --directory .cache/gguf --size 14B --mode device --download 'Write a short introduction to pottery.'
+pagemoe gguf --binary "$SERVER" --directory .cache/gguf --size 14B --mode auto 'How do I choose a clay body?'
+```
+
+On the first explicit device request, a separate public bookshelf prompt with a 48-token cap measures 25 verification intervals. This can cost tens of seconds and will delay your first reply. The profile is a private file named `.pagemoe-<hash>.json` in the model directory. Use `--profile-dir PATH` on both calls for a read-only model cache. The only fields are version, device fingerprint, creation time and five median prices in microseconds. The profile excludes prompt text, token IDs and outputs. It is written atomically and expires after seven days. To recalibrate now, supply `--mode device --refresh-device`.
+
+For requests of 64 or more tokens, auto uses a matching profile before considering a cached neural draft. Auto never initiates the public probe. The fit table is an admission estimate before executable-specific profiles. Matching depends on the CPU description, OS, memory, CPU allowance, thread count, target and executable. Rerun calibration if power settings or sustained performance change. Credit and guess statistics reset for each request. The CLI reports `profile_reused`, `calibration_s`, time to first text, total request seconds and a width histogram on stderr. Explicit `--mode plain` bypasses the profile and uses no draft.
+
+To try the follow-up with 16 and 32 guesses, use `--mode wide`. It measures 35 intervals in a 96-token probe, saves a separate seven-price profile and reuses it only for explicit Wide requests. Longer blocks can increase pauses between bursts of text. The original Device experiment caps guesses at eight. Build a new pair from this checkout before using these flags.
+
+An additional experimental flag `--reserve-restart` works with explicit `--mode wide` or `--mode device`. It keeps enough estimated credit for another attempt after a weak guess misses. A strong source match can spend that reserve. The rule can also reject a useful guess. We have [simulation evidence](../../research/device.md#keeping-one-more-attempt-available) and separate C++ and Python replay checks. It is off by default.
+
+### Learn a preference for one workload
+
+For a local report with just the target and paired build, run this from the checkout. It uses a separate temporary calibration. This is a long comparison, with fresh processes in both orders. The report never uploads anything. The log and HTML include the built-in prompts, completions, IDs, machine metadata and timings. Use new paths and review before sharing.
+
+```sh
+python -m research.device_trial 14B revision --directory .cache/gguf --pair .cache-llama-pair --target-only --report .cache/comparison.html --learn-dir .cache/preferences > .cache/comparison.log
+pagemoe gguf --directory .cache/gguf --binary .cache-llama-pair/metered --size 14B --threads 4 --profile-dir .cache/preferences --workload revision 'Change April to May in the following notice. Keep everything else unchanged. We are moving the April meeting to the main hall.'
+```
+
+Choose `revision`, `refactor`, `code` or `writing` for the original comparison. Select `letter` or `rename` for the longer-block follow-up. Use the same task name, number of threads, binary and target for both commands. Omit `--learn-dir` for report only. Remove `--target-only` for the two additional upstream neural controls with a verified draft. Local results without those controls are a narrower comparison. The full run needs the optional 0.6B file. Use the earlier Pulse download example to stage it. Select `--threads 2` to compare on a two-thread machine. The published study used four. Unknown free-form answers remain unreviewed. A short run or early exit is incomplete.
+
+The optional workload flag uses the [paired selection rule](../../pagemoe/routes.py). It does not infer a task from private prompts. On the chosen public example, a method must match the correct, eligible plain output token for token twice and save at least 5% in **each** order, including server startup. Among qualifying target-only methods it picks the one with the largest smaller percentage saving. Neural and generic-price arms are research controls only. Plain is the fallback with no qualifying result, no matching profile, an expired entry or a requested cap under 128. Fallback addresses timing uncertainty and does not fix a wrong answer. This comparison alone cannot establish a speedup on your next request.
+
+The separate workload record keeps a hashed configuration key with the task name, mode, margin, prices, creation time and version. It expires in a week. These files stay local. The final `ROUTE` log line estimates how many similar requests would repay the **whole comparison** from checkpoint verification through report creation, at the smaller absolute saving over plain including server startup. That can be many more replies than it takes to cover calibration alone. The estimate assumes equal ongoing file verification cost. It excludes building and downloading.
+
+For an existing **native** MLX-format checkpoint, a separate implementation calibrates in memory per decoder and tile. Startup is part of the first native invocation. Chat can reuse these prices while the decoder stays open. Native and GGUF profiles are incompatible.
+
+```sh
+pagemoe ask qwen3-4b --directory .cache/qwen3-4b --adaptive --window-mib 8 --tile 32 --device-draft --tokens 256 'Write a paragraph about clay.'
+```
+
+[Inspect recorded replies](https://rudycelekli.github.io/pagemoe/device.html) · [Read the bound and its limitations](../../research/device.md)
 
 ## Generate code or prose
 
 **Default change** · An omitted mode now selects `auto`. Earlier versions used `adaptive`, which loads a draft even on a fresh cache. Select it explicitly to reproduce older runs. Auto is a resource check. It does not know which method will be fastest on your task.
 
-For an existing cache, omit `--download` for a fully offline run. If you want the neural draft, use `--mode pulse --download` on first use with enough disk and memory for both models. After that `--mode auto` can use the cached draft. It checks memory again after verifying files and defaults to at most four threads respecting the CPU quota. Explicit `--threads` overrides this. It uses plain decoding below 64 requested tokens or without space for a cached draft. Auto never downloads a draft.
+For an existing cache, omit `--download` for a fully offline run. If you want the neural draft, use `--mode pulse --download` on first use with enough disk and memory for both models. After that `--mode auto` can use the cached draft. It checks memory again after verifying files and defaults to at most four threads respecting the CPU quota. Explicit `--threads` overrides this. With no matching profile or workload selection, it uses plain decoding below 64 requested tokens or without space for a cached draft. Auto never downloads a draft.
 
 ```sh
 printf '%s\n' 'Write a Python function to merge overlapping intervals. Include two examples.' |
@@ -50,7 +95,9 @@ The first run with `--download` stages verified files from Hugging Face. Omit th
 
 | Mode | Which weights load | When to try it |
 | --- | --- | --- |
-| `auto` (default) | Target, optionally cached draft | Estimate available resources and choose plain or Pulse before the request. |
+| `auto` (default) | Target, optionally cached draft | Check headroom and choose plain, a calibrated device profile or Pulse. |
+| `device` | Target only | Measure a local price curve and learn which guesses to verify. |
+| `wide` | Target only | Extend Device to 16 and 32 guesses on edits. |
 | `pulse` | Target and draft | Measure verification, agreement and the cost of catching up on deferred inputs. May use zero to four guesses. |
 | `screen` | Target and draft | Compute one guess, then use its confidence and measured time to decide whether the target checks it. |
 | `paced` | Target only | Start with one source token and double after complete acceptance, up to 16. Stop before a chat end marker. |

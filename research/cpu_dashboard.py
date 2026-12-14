@@ -40,18 +40,18 @@ def reconstruct(records,tok,reviews):
     return dict(local=True,studies=[study],prompts=TASKS,reviews=notes)
 
 
-def standalone(data):
-    page = (DOCS/"pulse.html").read_text()
+def standalone(data,name="pulse"):
+    page = (DOCS/(name+".html")).read_text()
     icon = base64.b64encode((DOCS/"mark.svg").read_bytes()).decode()
     page = page.replace('="mark.svg"','="data:image/svg+xml;base64,'+icon+'"')
     base = "https://rudycelekli.github.io/pagemoe/"
-    for url in ("./","metered.html","pulse.json"):
+    for url in ("./","metered.html","pulse.html",name+".json"):
         page = page.replace(f'href="{url}"',f'href="{base}{url}"')
-    script = (DOCS/"pulse.js").read_text()
-    script = script[:script.index('fetch("./pulse.json")')]
+    script = (DOCS/(name+".js")).read_text()
+    script = script[:script.index(f'fetch("./{name}.json")')]
     # Treat all generated text as untrusted, including embedded closing tags.
     payload = json.dumps(data,separators=(",",":"),allow_nan=False).replace("<","\\u003c")
-    return page.replace('<script src="pulse.js"></script>','<script>'+script+'mount('+payload+');</script>')
+    return page.replace(f'<script src="{name}.js"></script>','<script>'+script+'mount('+payload+');</script>')
 
 
 def main():

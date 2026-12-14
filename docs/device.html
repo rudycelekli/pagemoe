@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What fits in one pass? · PageMoE / Gradia Labs</title>
+<meta name="description" content="Inspect device-specific CPU decoding, check the generated answers and include calibration in the timing. A recorded PageMoE study of 4B, 14B and 32B models.">
+<link rel="icon" href="mark.svg">
+<style>
+:root{--paper:#f8f8f1;--ink:#102f29;--muted:#46605b;--line:#cad2c7;--green:#146451;--mint:#c1fb7b;--warn:#903b19;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}body{margin:auto;max-width:1250px;padding:0 clamp(16px,4vw,60px);background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+a{color:var(--green);text-underline-offset:4px}nav,header,footer,.line,.switch,.brand{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+header,footer,.line{justify-content:space-between}header{padding:18px 0;border-bottom:1px solid var(--line)}header a{text-decoration:none;font-weight:600;font-size:14px}
+.brand{font-size:22px;letter-spacing:-.045em;gap:10px;color:var(--ink)}
+h1,h2,h3,p{margin:0}p{max-width:78ch}
+h1{font-size:clamp(40px,5.4vw,70px);line-height:1.06;letter-spacing:-.05em;margin:10px 0}
+h2{font-size:clamp(22px,2.2vw,31px);line-height:1.17;letter-spacing:-.035em}h3{font-size:17px;letter-spacing:-.02em}
+.intro{padding:28px 0 18px}.intro p{color:var(--muted);font-size:17px}
+.tag{font:600 12px/1.45 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--green)}
+.note,label,footer{font-size:14px;color:var(--muted)}.note{margin:10px 0;max-width:none}
+button,select{font:600 14px system-ui;color:var(--ink);border:1px solid var(--line);padding:10px 14px;border-radius:8px;background:transparent;cursor:pointer}
+.switch{gap:3px;padding:4px;border-radius:11px;background:#e9eee4}.switch button{border:0}
+button:hover{background:#d7e5d8}button[aria-pressed=true]{background:var(--ink);color:var(--mint)}
+:focus-visible{outline:3px solid #d15c20;outline-offset:3px}
+section{border-top:1px solid var(--line);margin-top:22px;padding-top:24px}
+.summary{background:var(--ink);color:var(--paper);border-radius:14px;display:grid;grid-template-columns:1fr 1fr;gap:28px;padding:22px 26px;margin:18px 0 0;align-items:center}
+.summary .tag{color:#ffb58e}.summary .pass{color:var(--mint)}
+.summary p{margin-top:8px;color:#e2ede5;font-size:15px}.summary h2{margin-top:6px}
+#chart{margin:12px 0}
+.row{display:grid;width:100%;grid-template-columns:155px 1fr 112px 112px;align-items:center;gap:12px;text-align:left;padding:7px 12px;border:1px solid transparent}
+.row i{display:grid;gap:3px}.row em{height:10px;background:var(--green);border-radius:2px;min-width:1px}.row em+em{background:#75a590}
+.row[aria-pressed=true]{background:#e4f3d6;border-color:#85ac77;color:var(--ink)}
+.row span,#price-labels,output,small{font:13px/1.45 var(--mono)}.row span{text-align:right;white-space:nowrap}
+.head{color:var(--muted);font:12px var(--mono)}
+#prices{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;align-items:end;height:84px}
+#prices div{background:var(--mint);border-radius:3px 3px 0 0;min-height:1px}
+#price-labels{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);text-align:center;gap:10px;font-size:12px}
+#price-labels span{display:grid;margin-top:5px}#price-labels b{font-weight:500;color:var(--mint)}
+#price-labels b{overflow-wrap:anywhere}#costs .tag{color:#d6e5da;letter-spacing:.04em}
+#status:empty,[hidden]{display:none!important}
+#steps{display:flex;align-items:end;height:100px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(0deg,transparent 0,transparent 24px,var(--line) 25px);gap:1px}
+#steps i{flex:1;background:var(--green);min-width:0}
+#steps i.zero{background:var(--muted)}#steps i.here{background:#eb6829;outline:1px solid #eb6829}
+input[type=range]{width:100%;margin:0;accent-color:var(--green);cursor:pointer;min-height:30px}output{display:block;margin:6px 0}
+#model,#task{max-width:100%}#model button,#task button{padding:9px 10px}#task .follow{border:1px dashed #608377}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+article{min-width:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#fffef9;padding:16px;border:1px solid var(--line);border-radius:8px;max-height:370px;overflow:auto;font:14px/1.55 var(--mono)}
+pre.mail{font:16px/1.55 system-ui}article p{overflow-wrap:anywhere}summary{color:var(--green);cursor:pointer;font-weight:600;margin:14px 0}
+.warn{color:var(--warn)}footer{padding:30px 0}
+#followup,#overview{display:grid;grid-template-columns:140px repeat(4,1fr);gap:6px;margin:14px 0;align-items:center}
+#followup button,#overview button{padding:12px 8px}#followup .won,#overview .won{background:#dff2cd;border-color:#88a678}#followup .lost,#overview .lost{background:#e9ede4}
+#followup b,#overview b{text-align:center;font-size:14px}#followup .label,#overview .label{text-align:left}
+#followup button[aria-current=true],#overview button[aria-current=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+#followup{grid-template-columns:140px repeat(2,1fr)}
+@media(max-width:1140px){.summary{grid-template-columns:1fr}.line{gap:10px}.switch{flex:1 1 100%}.switch button{flex:1}}
+@media(max-width:700px){
+header{padding:12px 0;gap:10px}nav{gap:10px}nav a:first-child{display:none}.brand{font-size:19px}
+.intro{padding:18px 0 14px}.intro p{font-size:16px}.tag{font-size:11px}
+.grid{grid-template-columns:1fr}.switch button{font-size:13px;padding:10px 3px}.summary{padding:16px;gap:18px}
+.row{grid-template-columns:1fr 75px 75px;gap:6px;padding:8px 6px}.row span,.row{font-size:12px}
+.row i{grid-area:2/1/3/4}.head i{display:none}
+#prices,#price-labels{gap:4px;font-size:10px}#prices{height:60px}
+#steps{gap:0}#overview{grid-template-columns:56px repeat(4,1fr);gap:3px}
+#followup{grid-template-columns:56px repeat(2,1fr)}#followup button,#followup b,#overview button,#overview b{padding:7px 1px;font-size:11px}#overview button{min-height:45px}
+#overview b{overflow-wrap:anywhere}#chart{margin:6px 0}
+select{padding:8px;font-size:13px}#task{display:grid;grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<header><a class="brand" href="./"><img src="mark.svg" width="34" height="34" alt="">PageMoE</a>
+<nav><a href="pulse.html">Neural drafts</a><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/device.md">Methods ↗</a><a href="#try">Run locally ↓</a></nav></header>
+<main>
+<div class="intro"><div class="tag">Gradia Labs &nbsp; / &nbsp; Recorded CPU trials</div>
+<h1>What fits in one pass?</h1>
+<p>PageMoE times different ways to check a guess on your CPU. It learns from the model’s own words, even when it made no guess. Device and Wide use only the target model.</p></div>
+<p id="status" role="status">Loading recorded results…</p>
+<div id="app" hidden>
+<div class="line">
+<div class="switch" id="model" role="group" aria-label="Model"></div>
+<div class="switch" id="task" role="group" aria-label="Task"></div>
+<a id="jump" href="#matrix" class="note">All tasks ↓</a>
+</div>
+<p class="note" id="scope"></p><div class="line" id="replica"><label>Measurement <select id="sample"><option value="0">Original job</option><option value="1">Independent repeat</option></select></label>
+<p class="note" id="coverage"></p></div>
+<div class="summary">
+<div aria-live="polite"><div class="tag" id="badge"></div><h2 id="headline"></h2><p id="verdict"></p></div>
+<div id="costs"><div class="tag">Calibration &nbsp; / &nbsp; median time per CPU pass</div><div id="prices" aria-hidden="true"></div><div id="price-labels"></div></div>
+</div>
+<div class="line"><p id="machine" class="note"></p><a class="note" id="link">Link to this trial ↗</a></div>
+<section style="margin-top:4px;padding-top:14px">
+<div class="line"><h2>Both run orders</h2>
+<label>Compare <select id="metric"><option value="total_ms">Full reply</option><option value="first_ms">First token</option><option value="decode_tps">Decode speed</option><option value="p95_gap_ms">95th percentile pause</option><option value="max_gap_ms">Longest pause</option><option value="setup">Including setup</option><option value="cold">Setup + one calibration</option></select></label>
+</div>
+<div id="chart"></div><p class="note" id="reading"></p>
+<p class="note" id="amortize"></p>
+<details id="repeat-cost"><summary>Would calibration pay back for me?</summary>
+<label for="count">Similar replies on one profile</label>
+<input type="range" min="1" max="100" value="10" id="count">
+<output id="scenario" for="count"></output>
+<p class="note">Estimate using each order separately. Each reply pays server setup and request time. Calibration is charged once, and the control with the lowest setup plus request time sets the comparison. This excludes downloads, file verification and any local workload search. Results assume unchanged timing and eligible matching answers.</p></details>
+</section>
+<section>
+<div class="line"><h2>Inside the controller</h2>
+<label>Order <select id="repeat"><option value="0">Forward</option><option value="1">Reverse</option></select></label></div>
+<p class="note" id="calls"></p>
+<div id="steps" aria-hidden="true"></div>
+<input id="seek" type="range" aria-label="Inspect a verification decision" min="0" step="1" value="0">
+<output id="step" for="seek"></output><p class="note" id="why"></p>
+<details><summary>What would perfect foresight cost?</summary>
+<p class="note">Simulation on this exact answer, using measured median prices. The oracle can see which guesses will match. Compare the cheapest path through the words with and without the controller’s spending limit. These estimates exclude prompt processing and setup.</p>
+<pre id="sim"></pre><p class="note" id="simulation"></p></details>
+</section>
+<section>
+<div class="line"><h2>Check the actual answer</h2><a href="#chart">Choose another method ↑</a></div>
+<details><summary>Show the full prompt</summary><pre id="prompt"></pre></details>
+<p id="parity" class="note"></p><div id="answers" class="grid"></div>
+<p class="note">We checked literal examples and inspected code without running it. Edit checks ignore outer whitespace only. Prose and code reviews are assistant assessments.</p>
+<a id="job">Original job ↗</a>
+</section>
+<section id="matrix"><h2>Where did it help?</h2><p class="note">Select a cell to inspect the runs. A win needs a correct, complete reply and matching IDs against plain and the fastest speculative control. The candidate must finish before every unmodified llama.cpp control twice. Other PageMoE variants are additional comparisons. The 4B native results have separate controls and hardware.</p>
+<h3>Device · up to 8 guesses</h3><div id="overview"></div><p class="note" id="overall"></p>
+<h3>Wide · up to 32 guesses</h3><div id="followup"></div><p class="note" id="extra"></p></section>
+</div>
+<section id="try"><h2>Measure your CPU</h2>
+<p class="note">With a current paired build and verified local GGUF weights, the first device request calibrates on a public bookshelf prompt. No separate draft model is needed.</p>
+<pre>pagemoe gguf-fit
+pagemoe gguf --binary .cache-llama-pair/metered --directory .cache/gguf --size 14B --mode device 'Write a short story.'</pre>
+<a href="https://github.com/rudycelekli/pagemoe/tree/main/integrations/llama#learn-device-costs">Setup and reproduction ↗</a>
+</section>
+</main>
+<footer><a href="./">Browser demo</a><a id="raw" href="device.json">Recorded results</a><a href="https://github.com/rudycelekli/pagemoe">Source code</a><a href="https://gradiahq.com">Gradia Labs</a></footer>
+<script src="device.js"></script>
+</body></html>

@@ -2,21 +2,29 @@
 
 **Run language models on a CPU and see exactly where the time goes.** PageMoE experiments with small memory windows, adaptive reads and speculative decoding. Choose a local model, inspect the replies and compare them with unmodified llama.cpp.
 
-[**Try the browser demo →**](https://rudycelekli.github.io/pagemoe/) · [**14B and 32B coding & writing →**](https://rudycelekli.github.io/pagemoe/pulse.html) · [**CPU setup →**](integrations/llama/README.md) · [Research](research/README.md) · [Gradia Labs](https://gradiahq.com)
+[**Try the browser demo →**](https://rudycelekli.github.io/pagemoe/) · [**14B and 32B results →**](https://rudycelekli.github.io/pagemoe/device.html?size=32B-Q2&task=rename) · [**CPU setup →**](integrations/llama/README.md) · [Research](research/README.md) · [Gradia Labs](https://gradiahq.com)
 
 | What you want to do | Start here |
 | --- | --- |
 | See a model running without installation | [TinyStories in your browser](https://rudycelekli.github.io/pagemoe/). The first run downloads 131 MB. |
 | Check a laptop before downloading weights | [Install locally](#quick-start) and run `pagemoe gguf-fit` for GGUF or `pagemoe fit` for native checkpoints. |
 | Run 14B or 32B on CPU | [Choose a quantization](integrations/llama/README.md#check-your-machine-first) or [try native windowed reads](#check-what-fits-before-downloading). |
-| Audit a result | [Inspect recorded replies](https://rudycelekli.github.io/pagemoe/pulse.html), [replay an edit](https://rudycelekli.github.io/pagemoe/metered.html) or [repeat the comparison](integrations/llama/README.md#compare-on-your-own-computer). |
+| Audit a result | [Inspect recorded replies](https://rudycelekli.github.io/pagemoe/device.html), [replay an edit](https://rudycelekli.github.io/pagemoe/metered.html) or [repeat the comparison](integrations/llama/README.md#compare-on-your-own-computer). |
+
+### When should a laptop guess ahead?
+
+PageMoE can measure how much it costs your CPU to check several tokens at once. It learns from the target’s output, including positions where it chose to make no guess. [Try it without a second model](integrations/llama/README.md#learn-device-costs) or [learn a local preference from two run orders](integrations/llama/README.md#learn-a-preference-for-one-workload).
+
+**One 32B Python rename took 28% less request time.** On a four-CPU Linux VM capped at 14 GiB, Qwen3 Q2_K finished in 78.67 and 77.72 seconds with PageMoE Wide. The fastest of six unmodified llama.cpp controls took 109.75 and 108.17. All 18 answers matched. Calibration alone took 182 seconds. The longest streaming pause was 8.86 seconds. [See the timing and answers](https://rudycelekli.github.io/pagemoe/device.html?size=32B-Q2&task=rename).
+
+**On a letter, the same method lost by 46–48 seconds.** Four of twelve large-model comparisons passed the full test in the two original studies, all on Python edits. Open-ended writing and Python generation missed quality requirements. The 14B rename win repeated on a second CPU family. A separate 32B refactor win reversed. These machines are CPU and memory proxies. [Read the study, the repeat runs and the inconclusive feedback experiment](research/device.md).
+
+<details>
+<summary>Earlier CPU results, including losses and memory limits</summary>
 
 **Same 145 tokens, different winner.** On one Qwen3 14B email, [PageMoE Screen](https://rudycelekli.github.io/pagemoe/pulse.html?size=follow&task=writing) finished before the faster of two fixed llama.cpp drafts in all four runs. It beat plain decoding on one Linux VM and lost on the other. First tokens arrived later. [Inspect all 70 replies, including Python failures and 32B results](research/pulse.md).
 
 The GGUF CLI now checks memory and storage by default and avoids downloading an extra model unless requested. For free-form generation start with `--mode plain`. [Repeat the study on your laptop and open your own offline HTML report](integrations/llama/README.md#repeat-the-coding-and-writing-experiment).
-
-<details>
-<summary>Earlier CPU results, including losses and memory limits</summary>
 
 **[Replay a 4B model under a 3 GiB limit](https://rudycelekli.github.io/pagemoe/metered.html)** · In an offline Linux container with one CPU quota and zero swap, Qwen3 4B completed a 161-token edit in **23.00 and 23.01 seconds**. Unmodified llama.cpp took 29.08 and 29.06 seconds at its fastest tested lookup width. The token IDs matched. PageMoE reused the prompt without another model. Plain decoding streamed more evenly. Python and open-ended prose showed no qualifying speed win. [Run the paired benchmark](integrations/llama/README.md#compare-on-your-own-computer) · [Methods, counterexamples and work bound](research/metered.md)
 

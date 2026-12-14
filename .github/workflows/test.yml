@@ -24,6 +24,7 @@ jobs:
         run: python -c 'from pagemoe import _cpu; assert _cpu.MAX_READERS == 16'
       - run: python -c 'from pagemoe import _cpu'
       - run: node --check docs/model.js && node --check docs/lab.js && node --check docs/scale.js
+      - run: node --check docs/device.js && node tests/check_device.cjs
       - run: node --check docs/pulse.js && node tests/check_pulse.cjs
       - run: python -m pagemoe gguf-fit --json
       - run: node --check docs/metered.js && node tests/check_metered.cjs
