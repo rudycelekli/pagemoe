@@ -1,0 +1,52 @@
+name: Two CPU Qwen3 integration
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  constrained:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    container:
+      image: python:3.12-bookworm
+      options: --cpus=2 --memory=6g --memory-swap=6g
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify real container resource ceilings
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          group=Path('/sys/fs/cgroup')
+          cpu=(group/'cpu.max').read_text().split()
+          memory=int((group/'memory.max').read_text())
+          swap=int((group/'memory.swap.max').read_text())
+          print('LIMITS',cpu,memory,swap)
+          assert int(cpu[0])==2*int(cpu[1]) and memory==6*2**30 and not swap
+          PY
+          lscpu
+      - run: python -m pip install cmake ninja -e '.[text]'
+      - name: Build the shared CPU backend
+        run: sh integrations/llama/build.sh "$RUNNER_TEMP/backend"
+      - name: Check responses with a 6 GiB ceiling and two CPU equivalents
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/models"
+          python -m research.sustained "$RUNNER_TEMP/models" "$RUNNER_TEMP/backend/src/out/bin/llama-server" --threads 2 --ci-fetch --size 4B --tasks memo guide code --rounds 2 --modes stock5 adaptive ngram plain stock2 stock12 deferred splice | tee "$RUNNER_TEMP/records.txt"
+          python - "$RUNNER_TEMP/records.txt" <<'PY'
+          from pathlib import Path
+          import sys, json
+          rows=[json.loads(s[6:]) for s in Path(sys.argv[1]).read_text().splitlines() if s.startswith('REPLY ')]
+          assert len(rows)==48
+          for r in rows:
+              assert r["threads"]==2 and r["size"]=="4B" and r["output"] and r["ids"]
+              assert r["stop"] in ("eos","limit")
+              if r["task"]=="memo":
+                  assert r["eligible"] and r["task_check"]
+          print('Cgroup memory peak', Path('/sys/fs/cgroup/memory.peak').read_text())
+          PY
