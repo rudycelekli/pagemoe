@@ -1,0 +1,14 @@
+# Frozen CPU experiment · llama.cpp backend
+
+The question is whether a PageMoE controller can make a complete response arrive sooner with the same GGUF files and target verifier as upstream speculative decoding. The native PageMoE weight reader is outside this experiment. Build one CPU binary from llama.cpp b13171. Environment flags enable the additional code only for candidate arms. The shipped upstream algorithms are the controls. Use one slot and greedy decoding on text, a fresh process per request and no warmup, cache reuse or weight repacking. Include the prompt pass. Time setup separately. Consume the localhost stream including the final stop event.
+
+## Comparisons
+
+- Run Qwen3 32B Q4_K_M with Qwen3 0.6B Q8_0 on a four-vCPU hosted runner. Use the memo editing workload in sustained.py. Run upstream ngram-simple (3-token match, up to 24 copied tokens) with draft-simple fallback, the adaptive controller, then upstream draft-simple with five guesses. This test stresses reuse. It cannot establish free-form performance. The VM is not a laptop.
+- Run the same test with 4B Q4_K_M on Apple Silicon using four CPU threads. Include ordinary generation, short and long fixed caps, deferred replay alone, splicing and adaptive control. Test the memo, a technical explanation and Python code. Use forward and reversed order. Run locally only on verified temporary model files. A thread limit is not a RAM limit.
+- The comparison unit is one prompt and host. Compare end-to-end generation with the fastest upstream speculative arm on that workload. Separately report plain decoding, first token, p95 gap, output length, target ID differences and task checks. Do not pool different workloads or hardware. For repeated runs require a consistent ordering in both rounds to claim a repeatable pilot win.
+- Require EOS, 128–512 visible token IDs and exact output parity for the strict win. A different greedy sequence fails the exact comparison even if both texts pass the task check. For the memo require the exact two edits preserving the remaining words, punctuation and paragraphs after trimming surrounding whitespace. For guide and Python the automatic checks are structural screens, with manual review required. Do not execute model code. Short, incomplete, invalid, crashed and missing replies remain failures, never substitute a new prompt.
+
+## Candidate mechanism
+
+Draft state can lag the verified prefix. Repair that lag in the next model call using only committed positions. If a suffix of the prompt plus the current proposals already identifies a continuation, splice that continuation within this same verifier pass. Never bypass target checks. Learn only from guesses through the first mismatch. Later guesses were not observed at a correct prefix. Adjust neural depth using the measured draft/verification time ratio and this censored feedback. No tuning on test completions. Report any implementation corrections separately.
