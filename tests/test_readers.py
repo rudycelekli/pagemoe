@@ -32,7 +32,7 @@ class ReadTests(unittest.TestCase):
                     f.write(data.tobytes())
                 f.seek(1)
                 size = p.nbytes+s.nbytes+b.nbytes
-                for tile in (0, 1, 3, 8):
+                for tile in (0, 1, 3, 8, 9, 31, 64):
                     x = rng.standard_normal((tile or 1, width)).astype("f")
                     x[0, ::2] = 0
                     expected = _cpu.affine(x, p, s, b, False, bits, fp16, tile)
@@ -50,7 +50,7 @@ class ReadTests(unittest.TestCase):
             f.write(bytes(36))
             args = [bytes(256), bytearray(36), f.fileno(), 1, 0, 32, 34, 4, True, 1, 1]
             for i, value in ((0,bytes(255)), (1,bytearray(35)), (2,-1), (3,0), (3,2**62),
-                             (4,-1), (5,2**63-1), (6,-2), (7,2), (9,9), (10,0), (10,17)):
+                             (4,-1), (5,2**63-1), (6,-2), (7,2), (9,65), (10,0), (10,17)):
                 bad = args.copy()
                 bad[i] = value
                 with self.assertRaises(ValueError):
@@ -111,7 +111,7 @@ class ReaderEvidenceTests(unittest.TestCase):
         self.assertEqual(self.study["limit"], LIMIT)
         self.assertFalse(self.study["lookup"])
         reports = self.study["reports"]
-        self.assertEqual(set(reports), set(MODELS))
+        self.assertEqual(set(reports), {"smol", "qwen25", "coder", "qwen3", "deepseek", "qwen3-4b"})
         wins = ids = 0
         for key, report in reports.items():
             self.assertEqual(report["revision"], MODELS[key].revision)

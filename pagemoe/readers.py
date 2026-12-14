@@ -115,7 +115,7 @@ def tune(key, cache):
 
     if _cpu.MAX_READERS < 8:
         raise ValueError("tuning needs macOS or a Linux PAGEMOE_OPENMP=1 build")
-    if not all((cache / key / f).is_file() for f in ("model.safetensors", "tokenizer.json")):
+    if not all((cache / key / f).is_file() for f in MODELS[key].files):
         raise ValueError(f"missing local checkpoint for {key}, first run pagemoe chat with --cache")
     try:
         d = compare(key, cache)

@@ -18,31 +18,35 @@ class WeightWindow:
     def __init__(self, root, spec, mib):
         if root is None or type(mib) is not int or mib < 1:
             raise ValueError("a positive weight window needs a local checkpoint")
-        size, digest = spec.weights
-        self.capacity = min(size, mib << 20)
+        shards = getattr(spec, "weight_files", {"model.safetensors": spec.weights})
+        self.capacity = min(max(v[0] for v in shards.values()), mib << 20)
         self.buffer = memoryview(bytearray(self.capacity))
         self.bytes_read = self.reads = self.peak = 0
         self.vectors = {}
         self.matrices = {}
-        self.file = (Path(root) / "model.safetensors").open("rb", buffering=0)
+        self.files = []
         try:
-            if os.fstat(self.file.fileno()).st_size != size:
-                raise ValueError("wrong checkpoint size")
-            h = hashlib.sha256()
-            while True:
-                n = self.file.readinto(self.buffer)
-                if not n:
-                    break
-                h.update(self.buffer[:n])
-            if h.hexdigest() != digest:
-                raise ValueError("wrong revision or corrupt model.safetensors")
-            self._index(size, spec.arch != "qwen3")
+            for name, (size, digest) in shards.items():
+                self.file = (Path(root) / name).open("rb", buffering=0)
+                self.files.append(self.file)
+                if os.fstat(self.file.fileno()).st_size != size:
+                    raise ValueError(f"wrong checkpoint size for {name}")
+                h = hashlib.sha256()
+                while True:
+                    n = self.file.readinto(self.buffer)
+                    if not n:
+                        break
+                    h.update(self.buffer[:n])
+                if h.hexdigest() != digest:
+                    raise ValueError(f"wrong revision or corrupt {name}")
+                self._index(size, spec.arch != "qwen3")
         except BaseException:
             self.close()
             raise
 
     def close(self):
-        self.file.close()
+        for file in self.files:
+            file.close()
         self.buffer.release()
 
     def _index(self, size, fp16):
@@ -53,6 +57,8 @@ class WeightWindow:
         for key, t in json.loads(self.file.read(n)).items():
             if key == "__metadata__":
                 continue
+            if key in self.matrices or key in self.vectors:
+                raise ValueError(f"duplicate tensor across shards: {key}")
             a, b = t["data_offsets"]
             shape, dtype = t["shape"], t["dtype"]
             if dtype not in ("U32", "F16" if fp16 else "BF16") or len(shape) not in (1, 2):
@@ -69,7 +75,7 @@ class WeightWindow:
                 v = np.frombuffer(self.file.read(b-a), "<f2" if fp16 else "<u2", count=rows)
                 self.vectors[key] = v.astype("f") if fp16 else (v.astype("<u4") << 16).view("<f4")
             else:
-                self.matrices[key] = offset, rows, stride
+                self.matrices[key] = offset, rows, stride, self.file
 
     def _parts(self, name):
         parts = tuple(self.matrices[name + "." + k] for k in ("weight", "scales", "biases"))
@@ -80,13 +86,13 @@ class WeightWindow:
     def _read(self, parts, first, count):
         used = 0
         views = []
-        for offset, rows, stride in parts:
+        for offset, rows, stride, file in parts:
             end = used + count * stride
             if first < 0 or count < 1 or first + count > rows or end > len(self.buffer):
                 raise ValueError("row or weight window overflow")
             view = self.buffer[used:end]
-            self.file.seek(offset + first * stride)
-            if self.file.readinto(view) != len(view):
+            file.seek(offset + first * stride)
+            if file.readinto(view) != len(view):
                 raise ValueError("short weight read")
             self.reads += 1
             self.bytes_read += len(view)
@@ -98,7 +104,7 @@ class WeightWindow:
     def embeddings(self, indices):
         parts = self._parts("model.embed_tokens")
         result = [np.empty((len(indices), stride // dtype.itemsize), dtype)
-                  for (_, _, stride), dtype in zip(parts, map(np.dtype, ("u1", "<u2", "<u2")))]
+                  for (_, _, stride, _), dtype in zip(parts, map(np.dtype, ("u1", "<u2", "<u2")))]
         for i, index in enumerate(indices):
             for array, view in zip(result, self._read(parts, int(index), 1)):
                 array[i] = np.frombuffer(view, array.dtype)
@@ -106,6 +112,10 @@ class WeightWindow:
 
     def project(self, name, batch, apply, *, top1=False, reader=None):
         parts = self._parts(name)
+        # One projection may cross a shard boundary. Read its three components
+        # from their owning files before handing the block to the same kernel.
+        if reader and len({p[3] for p in parts}) > 1:
+            reader = None
         rows = parts[0][1]
         row_bytes = sum(p[2] for p in parts)
         block = len(self.buffer) // row_bytes

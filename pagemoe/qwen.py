@@ -21,6 +21,8 @@ BASE, FILES = DEFAULT.base, DEFAULT.files
 def checked(name, root=None, spec=DEFAULT):
     n, digest = spec.files[name]
     if root is None:
+        if spec.weight_bytes >= 4 << 30:
+            raise ValueError("large checkpoints need --cache or --directory")
         buf = bytearray(n)
         with urllib.request.urlopen(spec.base + name, timeout=180) as response:
             offset = 0
@@ -80,8 +82,8 @@ class Decoder:
 
         from . import _cpu
 
-        if type(tile) is not int or not 0 <= tile <= 8:
-            raise ValueError("use a prompt tile size from 1 to 8, or 0 for the original kernel")
+        if type(tile) is not int or not 0 <= tile <= 64:
+            raise ValueError("use a prompt tile size from 1 to 64, or 0 for the original kernel")
         if type(window_mib) is not int or window_mib < 0 or (window_mib and root is None):
             raise ValueError("use a nonnegative weight window with a local directory or cache")
         if lookup and tile < 2:
@@ -110,12 +112,17 @@ class Decoder:
             self.window = WeightWindow(root, spec, window_mib)
             self.w = self.window.vectors
             return
-        data = checked("model.safetensors", root, spec)
-        base = int.from_bytes(data[:8], "little") + 8
         self.w = {}
+        for name in spec.weight_files:
+            self._map_shard(checked(name, root, spec))
+
+    def _map_shard(self, data):
+        base = int.from_bytes(data[:8], "little") + 8
         for key, t in json.loads(data[8:base]).items():
             if key == "__metadata__":
                 continue
+            if key in self.w:
+                raise ValueError(f"duplicate tensor across shards: {key}")
             a, b = t["data_offsets"]
             view = memoryview(data)[base + a : base + b]
             if t["dtype"] == "U32":
@@ -150,9 +157,9 @@ class Decoder:
                 strides = [width*self.spec.bits//8, width//32, width//32]
                 if [p[2] for p in parts] != strides:
                     raise ValueError("inconsistent packed row stride")
-                offsets = [a+start*stride for a, _, stride in parts]
+                offsets = [a+start*stride for a, _, stride, _ in parts]
                 splits = min(n, readers) if self.parallel and n >= 512 else 1
-                data = _cpu.read_affine(value, self.window.buffer, self.window.file.fileno(),
+                data = _cpu.read_affine(value, self.window.buffer, parts[0][3].fileno(),
                                         n, *offsets, self.spec.bits, self.fp16,
                                         rows if self.tile else 0, splits)
                 return data, 3*splits
@@ -312,6 +319,9 @@ Qwen = Decoder  # Existing Qwen3 API
 
 def prepare(root, spec=DEFAULT):
     """Stream to a verified local file. Never replace an existing user file."""
+    from .resources import preflight
+
+    preflight(root, spec)
     root.mkdir(parents=True, exist_ok=True)
     for name, (size, digest) in spec.files.items():
         dest = root / name

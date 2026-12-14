@@ -49,7 +49,7 @@ static PyObject *read_affine(PyObject *self, PyObject *args) {
             offsets, offsets+1, offsets+2, &bits, &fp16, &tile, &parts)) return NULL;
     PyObject *out = NULL;
     int batch = tile ? tile : 1;
-    if (fd < 0 || rows < 1 || tile < 0 || tile > 8 || parts < 1 || parts > MAX_READERS ||
+    if (fd < 0 || rows < 1 || tile < 0 || tile > 64 || parts < 1 || parts > MAX_READERS ||
         (bits != 4 && bits != 8) || !aligned4(x) || !x.len || x.len%(batch*64*4)) {
         PyErr_SetString(PyExc_ValueError, "invalid row reader parameters");
         goto done;

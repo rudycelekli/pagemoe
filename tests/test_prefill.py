@@ -72,7 +72,7 @@ class TileTests(unittest.TestCase):
                 np.testing.assert_allclose(actual, expected[:n], atol=3e-5, rtol=1e-5)
 
     def test_tile_buffer_bounds(self):
-        for n, width in [(9, 64), (-1, 64), (3, 64), (8, 0), (4, 252), (2, 63)]:
+        for n, width in [(65, 64), (-1, 64), (3, 64), (8, 0), (4, 252), (2, 63)]:
             with self.assertRaises(ValueError):
                 _cpu.affine(bytes(width * 4), bytes(32), bytes(2), bytes(2), False, 4, False, n)
 

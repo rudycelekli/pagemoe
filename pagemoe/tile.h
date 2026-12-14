@@ -74,7 +74,7 @@ static inline void tile_rows(const AffineTask *task, size_t lo, size_t hi,
 
 // The common cases have constant loop bounds so the compiler can keep lane
 // accumulators in registers. Any shorter final tile uses the same layout.
-static void tiled_rows(void *context, size_t index) {
+static void tile_eight(void *context, size_t index) {
     const AffineTask *task=context;
 #if !defined(__aarch64__) || !defined(__ARM_NEON)
     if (task->batch==1) {
@@ -104,5 +104,22 @@ static void tiled_rows(void *context, size_t index) {
         else if (task->batch==6) tile_rows(task,lo,hi,6,8);
         else if (task->batch==7) tile_rows(task,lo,hi,7,8);
         else tile_rows(task,lo,hi,task->batch,8);
+    }
+}
+
+// Keep one packed row block live across several groups of prompt positions.
+// Each group gets at most eight accumulators. Read boundaries stay unchanged.
+static void tiled_rows(void *context, size_t index) {
+    const AffineTask *task = context;
+    if (task->batch <= 8) {
+        tile_eight(context,index);
+        return;
+    }
+    for (int start=0; start<task->batch; start+=8) {
+        AffineTask block = *task;
+        block.input += start*task->n;
+        block.output += start*task->rows;
+        block.batch = task->batch-start < 8 ? task->batch-start : 8;
+        tile_eight(&block,index);
     }
 }

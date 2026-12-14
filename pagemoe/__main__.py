@@ -183,7 +183,7 @@ def main():
             help="stream packed matrices through this many MiB (local files only, 0 maps all)",
         )
         command.add_argument(
-            "--tile", type=int, choices=range(9), default=8,
+            "--tile", type=int, choices=range(65), default=8, metavar="0..64",
             help="prompt positions per packed weight scan (default 8, 0 uses the original kernel)",
         )
     for command in (chat, qwen):
@@ -218,7 +218,7 @@ def main():
         if args.window_mib <= 0 or args.readers > getattr(_cpu, "MAX_READERS", 0):
             p.error("use --readers with --window-mib on macOS or a Linux PAGEMOE_OPENMP=1 build")
     if getattr(args, "lookup", False) and (args.tile < 2 or getattr(args, "lanes", 1) != 1):
-        p.error("--lookup requires one lane and --tile 2 through 8")
+        p.error("--lookup requires one lane and --tile 2 through 64")
     if getattr(args, "window_mib", 0) and (args.window_mib < 0 or args.fetch):
         p.error("use a positive --window-mib with --directory or --cache")
     try:
@@ -231,7 +231,7 @@ def main():
 
             result = tune(args.model, args.cache)
         elif args.cmd == "models":
-            result = {key: dict(model=s.name, download_bytes=s.weights[0] + s.tokenizer[0],
+            result = {key: dict(model=s.name, download_bytes=s.weight_bytes + s.tokenizer[0],
                                 kv_bytes_per_token=s.kv_bytes, revision=s.revision)
                       for key, s in MODELS.items()}
         elif args.cmd in ("ask", "chat"):

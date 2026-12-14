@@ -12,7 +12,7 @@ readme = "README.md"
 license = {file = "LICENSE"}
 
 [project.optional-dependencies]
-text = ["tokenizers>=0.22,<1"]
+text = ["tokenizers>=0.22,<1", "psutil>=5.9"]
 adapter-reference = ["tokenizers>=0.22,<0.23", "transformers==4.57.3", "torch>=2.8"]
 reference = ["transformers==5.27.1", "torch>=2.8"]
 

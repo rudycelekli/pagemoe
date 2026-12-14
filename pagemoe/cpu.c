@@ -3,6 +3,9 @@
 #include <Python.h>
 #include <stdint.h>
 #include <math.h>
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 #ifdef __APPLE__
 #include <dispatch/dispatch.h>
 #endif
@@ -198,7 +201,7 @@ static PyObject *affine(PyObject *self, PyObject *args) {
     int parallel=0, bits=4, fp16=0, tile=0;
     if (!PyArg_ParseTuple(args, "y*y*y*y*|pipi", &x,&p,&s,&b,&parallel,&bits,&fp16,&tile)) return NULL;
     PyObject *out=NULL;
-    if (tile < 0 || tile > 8 || (tile && (x.len/4)%tile)) {
+    if (tile < 0 || tile > 64 || (tile && (x.len/4)%tile)) {
         PyErr_SetString(PyExc_ValueError, "invalid affine tile size");
         goto done;
     }
@@ -211,6 +214,10 @@ static PyObject *affine(PyObject *self, PyObject *args) {
         goto done;
     }
     Py_ssize_t rows=p.len/stride;
+    if (rows > PY_SSIZE_T_MAX/(4*batch)) {
+        PyErr_SetString(PyExc_ValueError, "too many output elements");
+        goto done;
+    }
     out=PyBytes_FromStringAndSize(NULL,rows*4*batch);
     if (!out) goto done;
     AffineTask task={x.buf,p.buf,s.buf,b.buf,(float*)PyBytes_AS_STRING(out),n,rows,1,bits,fp16,batch};
@@ -221,6 +228,14 @@ static PyObject *affine(PyObject *self, PyObject *args) {
         task.parts=16;
         dispatch_apply_f(task.parts,dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT,0),
                          &task,compute);
+    } else
+#elif defined(__linux__) && defined(_OPENMP)
+    if (parallel && rows >= 512) {
+        int threads=omp_get_max_threads();
+        if (threads>8) threads=8;
+        task.parts=threads;
+#pragma omp parallel for num_threads(threads)
+        for (int i=0; i<threads; ++i) compute(&task,i);
     } else
 #endif
     {
