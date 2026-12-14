@@ -49,7 +49,7 @@ def stage(root):
         download(SimpleNamespace(base=base, files={name: (length, sha)}), name, root)
 
 
-def page(root, mode, text, *, fuse=False):
+def page(root, mode, text, *, fuse=False, depth=5):
     start = time.perf_counter()
     m = Decoder(root/TARGET, MODELS[TARGET], auto=True)
     draft = None
@@ -57,7 +57,7 @@ def page(root, mode, text, *, fuse=False):
         if mode in ("joint", "draft", "fixed"):
             draft = Decoder(root/"qwen3", MODELS["qwen3"], tile=32)
         m.accelerate(resident_mib=4096 if mode in ("resident", "joint", "fixed") else 0,
-                     draft=draft, fixed=mode == "fixed", prefill=fuse)
+                     draft=draft, fixed=mode == "fixed", prefill=fuse, draft_tokens=depth)
         ids = m.ids(text)
         load = time.perf_counter()-start
         before = psutil.Process().io_counters().read_bytes

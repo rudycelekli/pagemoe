@@ -1,0 +1,415 @@
+{
+  "run": 49211459758,
+  "commit": "6031c63aa5ab859abc7fa88cb8ec9865e7dedef6",
+  "job": 151391916054,
+  "rows": [
+    {
+      "ids": [
+        39814,
+        0,
+        5692,
+        594,
+        264,
+        4285,
+        13027,
+        729
+      ],
+      "token_ms": [
+        71097.41819299999,
+        106424.40676100002,
+        106424.409256,
+        106424.40973700001,
+        106424.410007,
+        106424.41051799999,
+        106424.413353,
+        139254.76103799997
+      ],
+      "first_ms": 71097.41819299999,
+      "decode_tps": 0.10270353431939168,
+      "p95_gap_ms": 34577.99630310001,
+      "total_ms": 139254.772259,
+      "peak_rss_bytes": 4842434560,
+      "minor_faults": 1107584,
+      "major_faults": 22,
+      "load_s": 28.313170326999995,
+      "input_ids": [
+        151644,
+        872,
+        198,
+        7985,
+        264,
+        13027,
+        729,
+        311,
+        912,
+        1378,
+        5109,
+        13,
+        151645,
+        198,
+        151644,
+        77091,
+        198,
+        151667,
+        271,
+        151668,
+        271
+      ],
+      "output": "Sure! Here's a simple Python function",
+      "window": {
+        "capacity_bytes": 16777216,
+        "current_capacity_bytes": 16777216,
+        "peak_payload_bytes": 16776000,
+        "payload_bytes": 45384079680,
+        "read_calls": 26580,
+        "residency": {
+          "limit_bytes": 4294967296,
+          "budget_bytes": 4294967296,
+          "held_bytes": 4294111680,
+          "peak_bytes": 4294111680,
+          "hits": 660,
+          "bypassed_bytes": 8588223360,
+          "evicted": 0
+        }
+      },
+      "storage_read_bytes": 41374322688,
+      "speculative": {
+        "passes": 2,
+        "drafted": 5,
+        "accepted": 5,
+        "cutoffs": 0,
+        "draft_s": 1.6901669319999968,
+        "spans": [
+          {
+            "at": 21,
+            "drafted": 5,
+            "accepted": 5,
+            "marginal": 0
+          },
+          {
+            "at": 27,
+            "drafted": 0,
+            "accepted": 0,
+            "marginal": 0
+          }
+        ],
+        "probes": null,
+        "prefill": {
+          "positions": 21,
+          "drafted": 3,
+          "accepted": 0
+        }
+      },
+      "tile": 64,
+      "fuse": true,
+      "task": "code",
+      "prompt": "Write a Python function to add two numbers."
+    },
+    {
+      "ids": [
+        39814,
+        0,
+        5692,
+        594,
+        264,
+        4285,
+        13027,
+        729
+      ],
+      "token_ms": [
+        60892.157950000015,
+        96849.060796,
+        96849.063081,
+        96849.063542,
+        96849.06384200002,
+        96849.06429300003,
+        96849.06665800003,
+        129626.81650800005
+      ],
+      "first_ms": 60892.157950000015,
+      "decode_tps": 0.10184090743817727,
+      "p95_gap_ms": 35003.1569472,
+      "total_ms": 129626.825946,
+      "peak_rss_bytes": 4836270080,
+      "minor_faults": 1106716,
+      "major_faults": 2,
+      "load_s": 42.590129617,
+      "input_ids": [
+        151644,
+        872,
+        198,
+        7985,
+        264,
+        13027,
+        729,
+        311,
+        912,
+        1378,
+        5109,
+        13,
+        151645,
+        198,
+        151644,
+        77091,
+        198,
+        151667,
+        271,
+        151668,
+        271
+      ],
+      "output": "Sure! Here's a simple Python function",
+      "window": {
+        "capacity_bytes": 16777216,
+        "current_capacity_bytes": 16777216,
+        "peak_payload_bytes": 16776000,
+        "payload_bytes": 45384071040,
+        "read_calls": 26571,
+        "residency": {
+          "limit_bytes": 4294967296,
+          "budget_bytes": 4294967296,
+          "held_bytes": 4294111680,
+          "peak_bytes": 4294111680,
+          "hits": 660,
+          "bypassed_bytes": 8588223360,
+          "evicted": 0
+        }
+      },
+      "storage_read_bytes": 42933002240,
+      "speculative": {
+        "passes": 2,
+        "drafted": 5,
+        "accepted": 5,
+        "cutoffs": 0,
+        "draft_s": 1.3187804209999854,
+        "spans": [
+          {
+            "at": 21,
+            "drafted": 5,
+            "accepted": 5,
+            "marginal": 0
+          },
+          {
+            "at": 27,
+            "drafted": 0,
+            "accepted": 0,
+            "marginal": 0
+          }
+        ],
+        "probes": null
+      },
+      "tile": 64,
+      "fuse": false,
+      "task": "code",
+      "prompt": "Write a Python function to add two numbers."
+    },
+    {
+      "ids": [
+        3966,
+        11,
+        1378,
+        11,
+        2326,
+        11,
+        3040,
+        11
+      ],
+      "token_ms": [
+        76390.13699199996,
+        112338.70447599997,
+        112338.70686099998,
+        112338.70735099993,
+        112338.707742,
+        112338.708344,
+        112338.71108899996,
+        145085.06355700002
+      ],
+      "first_ms": 76390.13699199996,
+      "decode_tps": 0.10189981051040947,
+      "p95_gap_ms": 34987.90297920002,
+      "total_ms": 145085.0734659999,
+      "peak_rss_bytes": 4839989248,
+      "minor_faults": 1107768,
+      "major_faults": 0,
+      "load_s": 40.564260402,
+      "input_ids": [
+        151644,
+        872,
+        198,
+        2507,
+        504,
+        825,
+        311,
+        4236,
+        304,
+        6364,
+        13,
+        5443,
+        4244,
+        18663,
+        553,
+        76602,
+        13,
+        151645,
+        198,
+        151644,
+        77091,
+        198,
+        151667,
+        271,
+        151668,
+        271
+      ],
+      "output": "One, two, three, four,",
+      "window": {
+        "capacity_bytes": 16777216,
+        "current_capacity_bytes": 16777216,
+        "peak_payload_bytes": 16776000,
+        "payload_bytes": 45384085440,
+        "read_calls": 26586,
+        "residency": {
+          "limit_bytes": 4294967296,
+          "budget_bytes": 4294967296,
+          "held_bytes": 4294111680,
+          "peak_bytes": 4294111680,
+          "hits": 660,
+          "bypassed_bytes": 8588223360,
+          "evicted": 0
+        }
+      },
+      "storage_read_bytes": 42556530688,
+      "speculative": {
+        "passes": 2,
+        "drafted": 5,
+        "accepted": 5,
+        "cutoffs": 0,
+        "draft_s": 1.535682143000031,
+        "spans": [
+          {
+            "at": 26,
+            "drafted": 5,
+            "accepted": 5,
+            "marginal": 0
+          },
+          {
+            "at": 32,
+            "drafted": 0,
+            "accepted": 0,
+            "marginal": 0
+          }
+        ],
+        "probes": null
+      },
+      "tile": 64,
+      "fuse": false,
+      "task": "count",
+      "prompt": "Count from one to five in English. Use words separated by commas."
+    },
+    {
+      "ids": [
+        3966,
+        11,
+        1378,
+        11,
+        2326,
+        11,
+        3040,
+        11
+      ],
+      "token_ms": [
+        86065.49101100006,
+        121370.2534260001,
+        121370.25635200007,
+        121370.25687300002,
+        121370.25733400002,
+        121370.25792500003,
+        121370.26090000007,
+        154112.7945190001
+      ],
+      "first_ms": 86065.49101100006,
+      "decode_tps": 0.10286961626888035,
+      "p95_gap_ms": 34536.09377620003,
+      "total_ms": 154112.80570000008,
+      "peak_rss_bytes": 4857516032,
+      "minor_faults": 1111771,
+      "major_faults": 0,
+      "load_s": 42.45460517499998,
+      "input_ids": [
+        151644,
+        872,
+        198,
+        2507,
+        504,
+        825,
+        311,
+        4236,
+        304,
+        6364,
+        13,
+        5443,
+        4244,
+        18663,
+        553,
+        76602,
+        13,
+        151645,
+        198,
+        151644,
+        77091,
+        198,
+        151667,
+        271,
+        151668,
+        271
+      ],
+      "output": "One, two, three, four,",
+      "window": {
+        "capacity_bytes": 16777216,
+        "current_capacity_bytes": 16777216,
+        "peak_payload_bytes": 16776000,
+        "payload_bytes": 45384099840,
+        "read_calls": 26601,
+        "residency": {
+          "limit_bytes": 4294967296,
+          "budget_bytes": 4294967296,
+          "held_bytes": 4294111680,
+          "peak_bytes": 4294111680,
+          "hits": 660,
+          "bypassed_bytes": 8588223360,
+          "evicted": 0
+        }
+      },
+      "storage_read_bytes": 42843512832,
+      "speculative": {
+        "passes": 2,
+        "drafted": 5,
+        "accepted": 5,
+        "cutoffs": 0,
+        "draft_s": 2.227294175999873,
+        "spans": [
+          {
+            "at": 26,
+            "drafted": 5,
+            "accepted": 5,
+            "marginal": 0
+          },
+          {
+            "at": 32,
+            "drafted": 0,
+            "accepted": 0,
+            "marginal": 0
+          }
+        ],
+        "probes": null,
+        "prefill": {
+          "positions": 26,
+          "drafted": 5,
+          "accepted": 0
+        }
+      },
+      "tile": 64,
+      "fuse": true,
+      "task": "count",
+      "prompt": "Count from one to five in English. Use words separated by commas."
+    }
+  ]
+}

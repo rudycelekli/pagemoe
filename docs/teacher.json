@@ -1,0 +1,195 @@
+{
+  "draft": "73e3e38d981303bc594367cd910ea6eb48349da8",
+  "machine": "arm64",
+  "system": "Darwin",
+  "tasks": {
+    "code": {
+      "mask": "+++++++",
+      "decisions": [
+        {
+          "guess": 8420,
+          "target": 39814,
+          "eos": false,
+          "probability": 0.45366387608973113
+        },
+        {
+          "guess": 0,
+          "target": 0,
+          "eos": false,
+          "probability": 0.9767240293256785
+        },
+        {
+          "guess": 5692,
+          "target": 5692,
+          "eos": false,
+          "probability": 0.8112291978019874
+        },
+        {
+          "guess": 594,
+          "target": 594,
+          "eos": false,
+          "probability": 0.9938436629464997
+        },
+        {
+          "guess": 264,
+          "target": 264,
+          "eos": false,
+          "probability": 0.9986133755923629
+        },
+        {
+          "guess": 4285,
+          "target": 4285,
+          "eos": false,
+          "probability": 0.807197276050986
+        },
+        {
+          "guess": 13027,
+          "target": 13027,
+          "eos": false,
+          "probability": 0.8618218011550944
+        },
+        {
+          "guess": 729,
+          "target": 729,
+          "eos": false,
+          "probability": 0.9998556583878627
+        }
+      ],
+      "first_match": false,
+      "scans": {
+        "0": 7,
+        "1": 4,
+        "2": 3,
+        "3": 2,
+        "4": 2,
+        "5": 2,
+        "6": 1,
+        "7": 1
+      },
+      "break_even": {
+        "1": [
+          "1",
+          "1"
+        ],
+        "2": [
+          "1",
+          "1"
+        ],
+        "3": [
+          "1",
+          "1"
+        ],
+        "4": [
+          "1",
+          "1"
+        ],
+        "5": [
+          "1",
+          "1"
+        ],
+        "6": [
+          "1",
+          "1"
+        ],
+        "7": [
+          "1",
+          "1"
+        ]
+      }
+    },
+    "count": {
+      "mask": "+++++++",
+      "decisions": [
+        {
+          "guess": 16,
+          "target": 3966,
+          "eos": false,
+          "probability": 0.79172796733953
+        },
+        {
+          "guess": 11,
+          "target": 11,
+          "eos": false,
+          "probability": 0.9925503773323037
+        },
+        {
+          "guess": 1378,
+          "target": 1378,
+          "eos": false,
+          "probability": 0.9794122341298089
+        },
+        {
+          "guess": 11,
+          "target": 11,
+          "eos": false,
+          "probability": 0.9999443323608384
+        },
+        {
+          "guess": 2326,
+          "target": 2326,
+          "eos": false,
+          "probability": 0.999973536238069
+        },
+        {
+          "guess": 11,
+          "target": 11,
+          "eos": false,
+          "probability": 0.9999846222381271
+        },
+        {
+          "guess": 3040,
+          "target": 3040,
+          "eos": false,
+          "probability": 0.9999927282862157
+        },
+        {
+          "guess": 11,
+          "target": 11,
+          "eos": false,
+          "probability": 0.9999969005680782
+        }
+      ],
+      "first_match": false,
+      "scans": {
+        "0": 7,
+        "1": 4,
+        "2": 3,
+        "3": 2,
+        "4": 2,
+        "5": 2,
+        "6": 1,
+        "7": 1
+      },
+      "break_even": {
+        "1": [
+          "1",
+          "1"
+        ],
+        "2": [
+          "1",
+          "1"
+        ],
+        "3": [
+          "1",
+          "1"
+        ],
+        "4": [
+          "1",
+          "1"
+        ],
+        "5": [
+          "1",
+          "1"
+        ],
+        "6": [
+          "1",
+          "1"
+        ],
+        "7": [
+          "1",
+          "1"
+        ]
+      }
+    }
+  }
+}
