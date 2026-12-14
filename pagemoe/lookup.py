@@ -29,7 +29,7 @@ def propose(history, limit):
     return []
 
 
-def repair(source, output, limit, learn=True):
+def repair(source, output, limit, learn=True, *, min_score=3):
     """Greedy proposal only. Mirror integrations/llama/repair.h for native decoding."""
     n = len(output)
     if n < 3 or limit < 1:
@@ -49,7 +49,7 @@ def repair(source, output, limit, learn=True):
             best, cursor = score, end
         elif score == best:
             cursor = None
-    if cursor is None:
+    if cursor is None or best < min_score:
         return []
     rules = {}
     if learn:
@@ -67,6 +67,9 @@ def decode(model, prompt, count, kv, first, stats):
     history = list(prompt)
     guard = None
     mode = getattr(model, "lookup", True)
+    if mode == "metered":
+        from .meter import Meter
+        meter = Meter()
     if mode == "guarded":
         from .guard import PassGuard
         guard = PassGuard(lambda prefix, k: propose(list(prompt)+prefix, k), model.tile, count, extra=8)
@@ -79,7 +82,14 @@ def decode(model, prompt, count, kv, first, stats):
         if not remaining:
             break
         limit = min(model.tile, remaining)-1
-        if guard:
+        if mode == "metered":
+            n = len(history)-len(prompt)
+            cap = min(limit, meter.allowance(n))
+            draft = repair(prompt, history[len(prompt):], cap, min_score=8)
+            meter.issue(n, len(draft))
+            stats["positions"] = meter.positions
+            stats["policy"] = "metered"
+        elif guard:
             output = history[len(prompt):]
             draft = guard.choose(output, repair(prompt, output, limit))
             stats["protected"] = guard.protected

@@ -13,7 +13,7 @@
 struct pagemoe_repair {
     using ids = std::vector<int32_t>;
     int source = 0;
-    bool active = false, learn = false, guarded = false;
+    bool metered = false, active = false, learn = false, guarded = false;
     int cursor = 1, calls = 0, completed = 0, work = 0, credit = 0, previous = 0;
 
     void reset(int n) {
@@ -21,7 +21,8 @@ struct pagemoe_repair {
         source = n;
         const char * mode = std::getenv("PAGEMOE_POLICY");
         guarded = mode && !std::strcmp(mode, "guarded");
-        learn = guarded || (mode && !std::strcmp(mode, "repair"));
+        metered = mode && !std::strcmp(mode, "metered");
+        learn = metered || guarded || (mode && !std::strcmp(mode, "repair"));
         active = learn || (mode && !std::strcmp(mode, "align"));
     }
 
@@ -68,6 +69,24 @@ struct pagemoe_repair {
         return candidate;
     }
 
+    // Spend only savings already established by the target. Even if the
+    // first guess fails, a verification advances by one token.
+    ids meter(const ids & prefix, int32_t last, int cap) {
+        const int n = int(prefix.size())+1-source;
+        const int balance = 8+3*(n-1)-calls-2*work;
+        if (n <= previous || n-previous > (previous ? last_width : 1) || balance < 0)
+            throw std::runtime_error("PageMoE metered prefix inconsistent");
+        const int allowed = std::min({cap, 16, balance/2});
+        ids guesses = draft(prefix, last, allowed);
+        ++calls;
+        previous = n;
+        last_width = 1+int(guesses.size());
+        work += last_width;
+        std::fprintf(stderr, "PMMETER %d %d %d %d\n", n, calls, work, balance);
+        return guesses;
+    }
+    int last_width = 0;
+
     ids draft(const ids & prefix, int32_t last, int cap) const {
         const int n = int(prefix.size())+1-source;
         if (n < 3 || source < 4 || cap <= 0) return {};
@@ -89,7 +108,7 @@ struct pagemoe_repair {
                 best = score;
             } else if (score == best) cursor = -1;
         }
-        if (cursor < 0) return {};
+        if (cursor < 0 || (metered && best < 8)) return {};
         // A substitution is supported only by two exact tokens on each
         // side. An unchanged or conflicting witness vetoes global reuse.
         std::map<int32_t, int32_t> rules;

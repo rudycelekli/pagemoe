@@ -43,15 +43,15 @@ def verify(path, n, sha):
         raise ValueError(f"digest mismatch for {path.name}")
 
 
-LOOKUP = ("guarded", "repair", "align", "lookup24", "lookup48")
+LOOKUP = ("metered", "guarded", "repair", "align", "lookup24", "lookup48")
 
 
 def flags(root, size, mode, threads):
     args = ["-m", str(root/gguf_name(MODELS_GGUF[size])), "-ngl", "0", "-t", str(threads),
             "-tb", str(threads), "-c", "1536", "-np", "1", "--no-warmup", "--no-cache-prompt",
             "--no-repack", "--no-context-shift", "--cache-ram", "0"]
-    if mode in LOOKUP:
-        cap = "24" if mode == "lookup24" else "48"
+    if mode in LOOKUP or mode == "lookup8":
+        cap = {"lookup8": "8", "lookup24": "24"}.get(mode, "48")
         return args + ["--spec-type", "ngram-simple", "--spec-ngram-simple-size-n", "3",
                        "--spec-ngram-simple-size-m", cap]
     if mode != "plain":
@@ -185,9 +185,9 @@ def serve(command, policy, ids, limit, emit):
                     proc.kill()
                     proc.wait()
         log.seek(0)
-        prefix = b"PMGUARD " if policy == "guarded" else (b"PMROUND ", b"PMEDIT ")
+        prefix = {"guarded": b"PMGUARD ", "metered": b"PMMETER "}.get(policy, (b"PMROUND ", b"PMEDIT "))
         result["controller_rounds"] = sum(line.startswith(prefix) for line in log)
-        if policy in ("adaptive", "guarded") and result["tokens"] > 2 and not result["controller_rounds"]:
+        if policy in ("adaptive", "guarded", "metered") and result["tokens"] > 2 and not result["controller_rounds"]:
             raise ValueError("response unverified, missing PageMoE trace. Check the patched build")
         return result
 
@@ -208,7 +208,7 @@ def ask(args):
     if len(ids)+args.tokens > 1536:
         raise ValueError("prompt and reply must fit within 1536 tokens")
     cmd = [str(args.binary.resolve()), *flags(args.directory.resolve(), args.size, args.mode, args.threads)]
-    stats = serve(cmd, args.mode if args.mode in ("adaptive", "guarded", "repair", "align") else "stock", ids, args.tokens,
+    stats = serve(cmd, args.mode if args.mode in ("adaptive", "guarded", "repair", "align", "metered") else "stock", ids, args.tokens,
                   lambda piece: print(piece, end="", flush=True))
     print()
     print(json.dumps(dict(mode=args.mode, **stats)), file=sys.stderr)

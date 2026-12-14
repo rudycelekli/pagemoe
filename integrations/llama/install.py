@@ -92,7 +92,8 @@ def install(root):
                     throw std::runtime_error("PageMoE requires greedy contiguous text without shifts");
                 }
                 const int cap = dp.n_max > 0 ? std::min(dp.n_max, int(params.size_m)) : int(params.size_m);
-                *dp.result = edit.draft(*dp.prompt, dp.id_last, cap);
+                *dp.result = edit.metered ? edit.meter(*dp.prompt, dp.id_last, cap)
+                                          : edit.draft(*dp.prompt, dp.id_last, cap);
                 if (edit.guarded) {
                     *dp.result = edit.guard(*dp.prompt, dp.id_last, dp.n_max, *dp.result,
                         [&](const llama_tokens & history, llama_token last) {

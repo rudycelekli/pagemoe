@@ -8,8 +8,23 @@ mkdir "$src"
 curl --retry 3 -fsSL https://codeload.github.com/ggml-org/llama.cpp/tar.gz/88405c1afe4557e6e90e078650d94d61a3a568aa -o "$root/source.tgz"
 printf '%s  %s\n' 6d0d668d61d3fd223a78890ed6685cd412f3c118df8092ec5f45b9fea9c11759 "$root/source.tgz" | shasum -a 256 -c -
 tar -xzf "$root/source.tgz" --strip-components=1 -C "$src"
-python3 "$(dirname "$0")/install.py" "$src"
-cmake -S "$src" -B "$src/out" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+if [ "${2:-}" != "--pair" ]; then
+  python3 "$(dirname "$0")/install.py" "$src"
+fi
+if [ "${2:-}" = "--pair" ]; then
+  link=-DBUILD_SHARED_LIBS=OFF
+else
+  link=
+fi
+cmake -S "$src" -B "$src/out" -G Ninja $link -DCMAKE_BUILD_TYPE=Release \
   -DGGML_METAL=OFF -DGGML_ACCELERATE=ON -DLLAMA_BUILD_TESTS=OFF \
   -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=ON -DLLAMA_BUILD_UI=OFF -DLLAMA_OPENSSL=OFF
 cmake --build "$src/out" -j 4 --target llama-server
+if [ "${2:-}" = "--pair" ]; then
+  cp "$src/out/bin/llama-server" "$root/upstream"
+  python3 "$(dirname "$0")/install.py" "$src"
+  cmake --build "$src/out" -j 4 --target llama-server
+  cp "$src/out/bin/llama-server" "$root/metered"
+  if cmp -s "$root/upstream" "$root/metered"; then exit 1; fi
+  (cd "$root" && shasum -a 256 upstream metered)
+fi
