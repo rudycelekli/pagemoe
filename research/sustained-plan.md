@@ -12,3 +12,7 @@ The question is whether a PageMoE controller can make a complete response arrive
 ## Candidate mechanism
 
 Draft state can lag the verified prefix. Repair that lag in the next model call using only committed positions. If a suffix of the prompt plus the current proposals already identifies a continuation, splice that continuation within this same verifier pass. Never bypass target checks. Learn only from guesses through the first mismatch. Later guesses were not observed at a correct prefix. Adjust neural depth using the measured draft/verification time ratio and this censored feedback. No tuning on test completions. Report any implementation corrections separately.
+
+## Fresh 32B replication with a stronger control
+
+After the original run showed 203.63 seconds adaptive versus 291.86 seconds with upstream lookup plus neural fallback, execute one fresh public VM with the two methods in reverse order, followed by lookup 48 without a draft model and guarded lookup. Use the same memo, models, four threads, existing build rules and timing and parity gates. The initial result stands. Compare adaptive to the faster of both speculative controls on this VM and report the common control across VMs. Report guarded separately as exploratory. Confirm the wider comparison only once on this host and make no claim of repetition against a control absent from the original VM. Hardware can vary between runners. No further model or prompt selection.

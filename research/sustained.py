@@ -135,7 +135,7 @@ def run(binary, root, size, mode, task, threads, tokenizer, *, edit_prompt=None)
     rounds = [list(map(int, r)) for r in re.findall(r"PMROUND (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)", lines)]
     if bool(rounds) != (mode in POLICIES):
         raise ValueError("missing or unexpected adapter trace")
-    if edit_prompt is not None:
+    if edit_prompt is not None or mode == "guarded":
         if mode == "guarded":
             reply["guard"] = [list(map(int, r)) for r in re.findall(
                 r"PMGUARD (\d+) (\d+) (\d+) (\d+) (\d+)", lines)]
@@ -172,7 +172,7 @@ def main():
     p.add_argument("--tokenizer", type=Path)
     p.add_argument("--size", choices=MODELS_GGUF, default="4B")
     p.add_argument("--tasks", nargs="+", choices=TASKS, default=["memo"])
-    p.add_argument("--modes", nargs="+", choices=STRATEGIES, default=["stock5", "adaptive", "ngram"])
+    p.add_argument("--modes", nargs="+", choices=(*STRATEGIES, "guarded", "lookup48"), default=["stock5", "adaptive", "ngram"])
     p.add_argument("--rounds", type=int, choices=range(1, 9), default=1)
     p.add_argument("--threads", type=int, choices=range(1, 17), default=4)
     p.add_argument("--ci-fetch", action="store_true")
