@@ -110,7 +110,7 @@ header>a:nth-child(2){display:none}
 <h2>Reading this experiment</h2>
 <p>Full request time includes the prompt and the final stop event. Setup starts when the server launches or the native model opens. Downloads and separate file checks are excluded. The last token may be an end marker. A flat segment in the chart means no new tokens arrived.</p>
 <p>Expected wait is the mean delay until the next token if you look at a random time between the first and last arrivals. Long pauses can hide behind a low p95 when many tokens arrive together. Disk reads count Linux process I/O during the request. Native peak memory is cumulative across runs.</p>
-<p>These are individual observations. Two repetitions cannot establish statistical significance. Missing replies and different outputs disqualify a strict win. Each experiment uses its own controls.</p>
+<p>These are individual observations. Two repetitions cannot establish statistical significance. Missing replies and different outputs disqualify a strict win. Each experiment uses its own controls. The two 32B experiments each ran once and used a common lookup-plus-draft control on different VMs. Read the methods for the paired results.</p>
 <footer><a href="sustained.json">Download the records</a><a href="https://github.com/rudycelekli/pagemoe/tree/main/integrations/llama">Build the adapter</a><a href="https://gradiahq.com">Gradia Labs ↗</a></footer>
 </main>
 <script src="sustained.js"></script>

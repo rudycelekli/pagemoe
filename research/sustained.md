@@ -55,7 +55,16 @@ On the [first 32B Linux VM](https://github.com/rudycelekli/pagemoe/actions/runs/
 
 The adaptive request took 30.2% less time than the faster upstream arm, but ran at just 0.83 decode tokens/s. The longest post-first gap was 29.13 seconds. The measured I/O difference is consistent with fewer target scans. It does not isolate a causal effect of draft replay.
 
-The [second 32B run](https://github.com/rudycelekli/pagemoe/actions/runs/49222761817) reverses the order and adds draft-free controls. Its measurements are pending.
+The [fresh 32B run](https://github.com/rudycelekli/pagemoe/actions/runs/49222761817) reversed the common pair and added two draft-free modes on a four-vCPU Xeon Platinum 8573C with 16.76 GB RAM. All outputs again matched. This replication followed the first result and used the same memo.
+
+| Second 32B VM | Setup, s | First token, s | Request, s | Process reads during request, GB |
+| --- | ---: | ---: | ---: | ---: |
+| Adaptive | 164.4 | 68.8 | 380.12 | 79.8 |
+| Lookup + draft | 185.7 | 55.0 | 543.50 | 118.5 |
+| Lookup 48 | 131.4 | 53.8 | 599.83 | 133.7 |
+| Guarded | 124.5 | 55.1 | 446.15 | 97.3 |
+
+Adaptive drafting used 30.1% less request time than the common lookup-plus-draft control here. The ratio was 1.43× on each VM. Both comparisons are CPU-only on one copy-heavy task. The slower VM also shows the user cost clearly. Adaptive reached 0.43 decode IDs/s, with one pause of 59.27 seconds. Faster completion came with a longer initial wait. Wider lookup and guarded lookup were each measured only on this second VM. Against the replayed lookup 48 baseline, the guard reduced 12 calls to 8 while increasing positions from 204 to 210, within the eight-position allowance. Neither 32B test included plain decoding.
 
 On the [6 GiB Linux run](https://github.com/rudycelekli/pagemoe/actions/runs/49218297044) with an Intel Xeon Platinum 8573C, the adaptive method beat all four tested speculative controls on the memo in both orders. The splice heuristic alone performed similarly. The other two prompts failed the strict comparison. Raw seconds below include outputs of different lengths for those prompts, so ratios would conflate speed with changed text.
 
