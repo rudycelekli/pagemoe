@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Qwen3 32B on a four-vCPU Linux machine. Compare PageMoE and llama.cpp timings, memory, disk reads, output tokens and draft verification.">
+<title>Eight tokens on CPU · PageMoE / Gradia Labs</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css?v=10">
+<style>
+main{padding-bottom:3rem}
+header{flex-wrap:wrap}
+.intro p{max-width:780px}
+.switches,.pick,.legend,.metrics,.trace{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.switches,.metrics{justify-content:space-between;margin:24px 0}
+.pick button,.bars button{border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:10px 16px}
+.pick button[aria-pressed=true]{background:var(--ink);color:var(--mint)}
+.legend{font:12px var(--mono);margin:0 0 12px}
+.legend span:before{content:"";background:var(--green);margin-right:6px;display:inline-block;width:11px;height:11px}
+.legend span+span:before{background:#88b4a1}
+.bars button{display:grid;width:100%;grid-template-columns:170px 1fr 95px;align-items:center;gap:14px;text-align:left;border-color:transparent;border-radius:8px;padding:12px 10px;font-size:14px}
+.bars button[aria-pressed=true]{background:#e0eddb;border-color:var(--green)}
+.bars button:hover{background:#e4e9df}
+.bars i{display:flex;height:21px;border-radius:3px;overflow:hidden;background:#e5eadd}
+.bars b{background:var(--green)}
+.bars b+b{background:#88b4a1}
+.bars strong{text-align:right;font:14px var(--mono)}
+.metrics span{display:flex;flex-direction:column;min-width:98px}
+.metrics b{font-size:clamp(18px,2.7vw,30px);letter-spacing:-.04em}
+.metrics small{font-size:11px}
+.rule{margin:24px 0;border:0;border-top:1px solid var(--line)}
+#answer{font:20px var(--mono);overflow-wrap:anywhere;white-space:pre-wrap}
+#proof{padding:20px 0;font-size:14px}
+#dots{display:flex;gap:5px;margin:20px 0}
+#dots b{flex:1;text-align:center;padding:12px 0;background:#d7dfd6;border-radius:5px}
+#dots .match{background:#a6eb81}
+#dots .miss{background:#ffd3ae}
+#details{padding:24px;background:white;border:1px solid var(--line);border-radius:14px}
+#ids,#clock{font:12px/1.65 var(--mono);overflow-wrap:anywhere}
+#note,#prompt{font:18px/1.5 Georgia,serif}
+#guide{max-width:800px;margin:30px 0}
+@media(max-width:620px){.bars button{grid-template-columns:1fr 95px;gap:6px}.bars i{grid-area:2/1/3/3;height:14px}.pick button{padding:9px 12px}.metrics{display:grid;grid-template-columns:repeat(2,1fr)}#details{padding:17px}header{padding-bottom:12px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="./"><img src="mark.svg" alt="" width="36" height="36">PageMoE</a>
+<a href="./#scale">Hardware planner</a><a class="repo" href="https://github.com/rudycelekli/pagemoe/blob/main/research/duel.md">Methods ↗</a></header>
+<main>
+<div class="intro">
+<div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Qwen3 32B &nbsp; / &nbsp; 4 vCPUs</div>
+<h1>How much does a token cost?</h1>
+<p>Compare two CPU engines on the same eight-token task. Choose a prompt and a measurement. Select any bar to see the exact answer and when each token arrived.</p>
+</div>
+<div class="switches">
+<div class="pick" role="group" aria-label="Prompt"><button id="count" aria-pressed="true">Counting</button><button id="code" aria-pressed="false">Python</button><button id="paired-count" aria-pressed="false">Counting · llama.cpp retry</button></div>
+<label>Measure <select id="metric"><option value="total_ms">Time to eight tokens</option><option value="first_ms">First token</option><option value="decode_tps">Decode tokens/s ↑</option><option value="p95_gap_ms">p95 token gap</option><option value="storage_read_bytes">Linux storage reads</option><option value="peak_rss_bytes">Peak process RSS</option><option value="load_s">Setup time</option></select></label>
+</div>
+<p id="prompt"></p><p id="scope"></p>
+<div id="legend" class="legend"><span>To first token</span><span>Remainder</span></div>
+<div class="bars" id="bars" role="group" aria-label="Configurations"></div>
+<p id="note" aria-live="polite">Loading measurements…</p>
+<div id="details" aria-live="polite">
+<div class="line"><h2 id="name">Selected configuration</h2><a id="job" href="https://github.com/rudycelekli/pagemoe/actions">Job ↗</a></div>
+<div class="metrics" id="summary"></div>
+<small>Output · eight-token limit</small>
+<div id="answer"></div>
+<p id="ids"></p><p id="clock"></p>
+<div id="explain"></div>
+</div>
+<div id="proof">
+<h2>One more guess saved an entire scan</h2>
+<p>In a separate run, we raised the fixed draft cap from five to six. Seven predictions remained after the first token. Six correct guesses plus one target bonus finished all seven in a single weight scan.</p>
+<div class="metrics" id="depth-study">
+<span><small>New disk question</small><b>179.6 → 136.2 s</b></span>
+<span><small>Python prompt</small><b>144.3 → 111.4 s</b></span>
+<span><small>Counting prompt</small><b>173.6 → 135.4 s</b></span>
+</div>
+<p>All 24 paired IDs matched. We chose the new question and the success criteria before running this check. The eight-token response ended at “Storing model weights on a disk can”. It never answered the question.</p>
+<a href="https://github.com/rudycelekli/pagemoe/blob/f24ffd0/research/depth-plan.md">Frozen plan</a> · <a href="depth.json">Depth trials</a> · <a href="teacher.json">Draft-only replay</a> · <a href="fusion.json">Failed prefill idea</a>
+<hr class="rule">
+<h2>What could we infer before replay?</h2>
+<p>The 32B model predicts the first token during prompt processing. Each box below represents one of the seven remaining predictions. The 0.6B draft can save a scan when it agrees with the target. A bonus token can leave the draft choice unobserved.</p>
+<div id="dots"></div>
+<small>+ match &nbsp; × mismatch &nbsp; ? unobserved</small>
+<p id="bound"></p>
+<hr class="rule">
+<h2>What if a guess cost more?</h2>
+<p><strong>Simulation</strong> · Assume one target scan costs 100 units. Choose a fixed draft depth and the extra cost of each guess, including rejected guesses. This model excludes setup and early stops.</p>
+<div class="switches">
+<label>Max guesses <select id="depth"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option></select></label>
+<label>Cost per guess <input id="price" type="range" min="0" max="100" value="25"><output id="units" for="price"></output></label>
+</div>
+<p id="verdict" aria-live="polite"></p>
+<small>Computed from observed matches and all compatible ways to fill in missing decisions. This is a model of work, not measured latency.</small>
+</div>
+<hr class="rule">
+<div id="guide">
+<h2>Read this as a pilot</h2>
+<p>Each group ran on its own Linux VM, once per setting. The retry includes a fresh PageMoE run on the same VM as llama.cpp. PageMoE used MLX affine 4-bit files. llama.cpp used GGUF Q4_K_M. Token IDs went in unchanged. Quantization, file caching, and runtime differences can all affect results. Peak process memory excludes some OS file cache.</p>
+<p>Generation time excludes download and setup. PageMoE measures the generator directly. llama.cpp streams over localhost. Short samples with clustered tokens can make average decode rates misleading.</p>
+<a href="duel.json">Raw measurements</a> · <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/duel.md">Study and limitations</a> · <a href="https://gradiahq.com">Gradia Labs</a>
+</div>
+</main>
+<script src="duel.js"></script>
+</body></html>

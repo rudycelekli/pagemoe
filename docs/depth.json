@@ -1,0 +1,595 @@
+{
+  "run": 49213387535,
+  "commit": "f24ffd0554aa52756082316aecd60607b05dece6",
+  "job": 151398095773,
+  "rows": [
+    {
+      "ids": [
+        623,
+        5503,
+        1614,
+        14324,
+        389,
+        264,
+        13364,
+        646
+      ],
+      "token_ms": [
+        99099.898593,
+        136190.056343,
+        136190.05914700002,
+        136190.05960799998,
+        136190.059828,
+        136190.060339,
+        136190.060579,
+        136190.06345400002
+      ],
+      "first_ms": 99099.898593,
+      "decode_tps": 0.1887292770531856,
+      "p95_gap_ms": 25963.111287499974,
+      "total_ms": 136190.232775,
+      "peak_rss_bytes": 4845518848,
+      "minor_faults": 1103838,
+      "major_faults": 27,
+      "load_s": 37.037243188000005,
+      "input_ids": [
+        151644,
+        872,
+        198,
+        675,
+        264,
+        87520,
+        315,
+        27572,
+        1614,
+        14324,
+        389,
+        264,
+        13364,
+        13,
+        21806,
+        304,
+        825,
+        11652,
+        13,
+        151645,
+        198,
+        151644,
+        77091,
+        198,
+        151667,
+        271,
+        151668,
+        271
+      ],
+      "output": "Storing model weights on a disk can",
+      "window": {
+        "capacity_bytes": 16777216,
+        "current_capacity_bytes": 16777216,
+        "peak_payload_bytes": 16776000,
+        "payload_bytes": 31687464960,
+        "read_calls": 25944,
+        "residency": {
+          "limit_bytes": 4294967296,
+          "budget_bytes": 4294967296,
+          "held_bytes": 4294111680,
+          "peak_bytes": 4294111680,
+          "hits": 330,
+          "bypassed_bytes": 4294111680,
+          "evicted": 0
+        }
+      },
+      "storage_read_bytes": 27578044416,
+      "speculative": {
+        "passes": 1,
+        "drafted": 6,
+        "accepted": 6,
+        "cutoffs": 0,
+        "draft_s": 1.6004037839999796,
+        "spans": [
+          {
+            "at": 28,
+            "drafted": 6,
+            "accepted": 6,
+            "marginal": 0
+          }
+        ],
+        "probes": null
+      },
+      "tile": 64,
+      "depth": 6,
+      "task": "transfer",
+      "prompt": "Name a drawback of storing model weights on a disk. Answer in one sentence."
+    },
+    {
+      "ids": [
+        623,
+        5503,
+        1614,
+        14324,
+        389,
+        264,
+        13364,
+        646
+      ],
+      "token_ms": [
+        104733.51142899998,
+        145258.60901699998,
+        145258.61157999997,
+        145258.61193100002,
+        145258.612171,
+        145258.612712,
+        145258.61580700002,
+        179571.93359300005
+      ],
+      "first_ms": 104733.51142899998,
+      "decode_tps": 0.09353484209835797,
+      "p95_gap_ms": 38661.563647400006,
+      "total_ms": 179572.04287499996,
+      "peak_rss_bytes": 4845735936,
+      "minor_faults": 1103961,
+      "major_faults": 1,
+      "load_s": 42.35782417799999,
+      "input_ids": [
+        151644,
+        872,
+        198,
+        675,
+        264,
+        87520,
+        315,
+        27572,
+        1614,
+        14324,
+        389,
+        264,
+        13364,
+        13,
+        21806,
+        304,
+        825,
+        11652,
+        13,
+        151645,
+        198,
+        151644,
+        77091,
+        198,
+        151667,
+        271,
+        151668,
+        271
+      ],
+      "output": "Storing model weights on a disk can",
+      "window": {
+        "capacity_bytes": 16777216,
+        "current_capacity_bytes": 16777216,
+        "peak_payload_bytes": 16776000,
+        "payload_bytes": 45384091200,
+        "read_calls": 27258,
+        "residency": {
+          "limit_bytes": 4294967296,
+          "budget_bytes": 4294967296,
+          "held_bytes": 4294111680,
+          "peak_bytes": 4294111680,
+          "hits": 660,
+          "bypassed_bytes": 8588223360,
+          "evicted": 0
+        }
+      },
+      "storage_read_bytes": 42295369728,
+      "speculative": {
+        "passes": 2,
+        "drafted": 5,
+        "accepted": 5,
+        "cutoffs": 0,
+        "draft_s": 1.409360343000003,
+        "spans": [
+          {
+            "at": 28,
+            "drafted": 5,
+            "accepted": 5,
+            "marginal": 0
+          },
+          {
+            "at": 34,
+            "drafted": 0,
+            "accepted": 0,
+            "marginal": 0
+          }
+        ],
+        "probes": null
+      },
+      "tile": 64,
+      "depth": 5,
+      "task": "transfer",
+      "prompt": "Name a drawback of storing model weights on a disk. Answer in one sentence."
+    },
+    {
+      "ids": [
+        39814,
+        0,
+        5692,
+        594,
+        264,
+        4285,
+        13027,
+        729
+      ],
+      "token_ms": [
+        76008.7214319999,
+        111626.29608999999,
+        111626.29882399994,
+        111626.29921399991,
+        111626.29941499994,
+        111626.2997849999,
+        111626.30233899994,
+        144276.99016099997
+      ],
+      "first_ms": 76008.7214319999,
+      "decode_tps": 0.10253665619949186,
+      "p95_gap_ms": 34727.50860720006,
+      "total_ms": 144277.00129799996,
+      "peak_rss_bytes": 4837740544,
+      "minor_faults": 1105557,
+      "major_faults": 0,
+      "load_s": 46.724201762999996,
+      "input_ids": [
+        151644,
+        872,
+        198,
+        7985,
+        264,
+        13027,
+        729,
+        311,
+        912,
+        1378,
+        5109,
+        13,
+        151645,
+        198,
+        151644,
+        77091,
+        198,
+        151667,
+        271,
+        151668,
+        271
+      ],
+      "output": "Sure! Here's a simple Python function",
+      "window": {
+        "capacity_bytes": 16777216,
+        "current_capacity_bytes": 16777216,
+        "peak_payload_bytes": 16776000,
+        "payload_bytes": 45384071040,
+        "read_calls": 37020,
+        "residency": {
+          "limit_bytes": 4294967296,
+          "budget_bytes": 4294967296,
+          "held_bytes": 4294111680,
+          "peak_bytes": 4294111680,
+          "hits": 660,
+          "bypassed_bytes": 8588223360,
+          "evicted": 0
+        }
+      },
+      "storage_read_bytes": 42676318208,
+      "speculative": {
+        "passes": 2,
+        "drafted": 5,
+        "accepted": 5,
+        "cutoffs": 0,
+        "draft_s": 1.194504701000028,
+        "spans": [
+          {
+            "at": 21,
+            "drafted": 5,
+            "accepted": 5,
+            "marginal": 0
+          },
+          {
+            "at": 27,
+            "drafted": 0,
+            "accepted": 0,
+            "marginal": 0
+          }
+        ],
+        "probes": null
+      },
+      "tile": 64,
+      "depth": 5,
+      "task": "code",
+      "prompt": "Write a Python function to add two numbers."
+    },
+    {
+      "ids": [
+        39814,
+        0,
+        5692,
+        594,
+        264,
+        4285,
+        13027,
+        729
+      ],
+      "token_ms": [
+        75148.07966,
+        111364.44831100004,
+        111364.45121600002,
+        111364.45155600006,
+        111364.45171599997,
+        111364.452067,
+        111364.45228700007,
+        111364.45603300001
+      ],
+      "first_ms": 75148.07966,
+      "decode_tps": 0.1932827273470306,
+      "p95_gap_ms": 25351.459179499987,
+      "total_ms": 111364.46498600004,
+      "peak_rss_bytes": 4838088704,
+      "minor_faults": 1105424,
+      "major_faults": 0,
+      "load_s": 41.81995499699997,
+      "input_ids": [
+        151644,
+        872,
+        198,
+        7985,
+        264,
+        13027,
+        729,
+        311,
+        912,
+        1378,
+        5109,
+        13,
+        151645,
+        198,
+        151644,
+        77091,
+        198,
+        151667,
+        271,
+        151668,
+        271
+      ],
+      "output": "Sure! Here's a simple Python function",
+      "window": {
+        "capacity_bytes": 16777216,
+        "current_capacity_bytes": 16777216,
+        "peak_payload_bytes": 16776000,
+        "payload_bytes": 31687444800,
+        "read_calls": 25923,
+        "residency": {
+          "limit_bytes": 4294967296,
+          "budget_bytes": 4294967296,
+          "held_bytes": 4294111680,
+          "peak_bytes": 4294111680,
+          "hits": 330,
+          "bypassed_bytes": 4294111680,
+          "evicted": 0
+        }
+      },
+      "storage_read_bytes": 29875441664,
+      "speculative": {
+        "passes": 1,
+        "drafted": 6,
+        "accepted": 6,
+        "cutoffs": 0,
+        "draft_s": 1.3567822190000243,
+        "spans": [
+          {
+            "at": 21,
+            "drafted": 6,
+            "accepted": 6,
+            "marginal": 0
+          }
+        ],
+        "probes": null
+      },
+      "tile": 64,
+      "depth": 6,
+      "task": "code",
+      "prompt": "Write a Python function to add two numbers."
+    },
+    {
+      "ids": [
+        3966,
+        11,
+        1378,
+        11,
+        2326,
+        11,
+        3040,
+        11
+      ],
+      "token_ms": [
+        95378.74702299996,
+        135436.12188599992,
+        135436.12501000008,
+        135436.1253909999,
+        135436.12571099994,
+        135436.126112,
+        135436.1262919999,
+        135436.12879600003
+      ],
+      "first_ms": 95378.74702299996,
+      "decode_tps": 0.1747493143627829,
+      "p95_gap_ms": 28040.16334129999,
+      "total_ms": 135436.13605699988,
+      "peak_rss_bytes": 4840706048,
+      "minor_faults": 1105556,
+      "major_faults": 0,
+      "load_s": 41.30419394199998,
+      "input_ids": [
+        151644,
+        872,
+        198,
+        2507,
+        504,
+        825,
+        311,
+        4236,
+        304,
+        6364,
+        13,
+        5443,
+        4244,
+        18663,
+        553,
+        76602,
+        13,
+        151645,
+        198,
+        151644,
+        77091,
+        198,
+        151667,
+        271,
+        151668,
+        271
+      ],
+      "output": "One, two, three, four,",
+      "window": {
+        "capacity_bytes": 16777216,
+        "current_capacity_bytes": 16777216,
+        "peak_payload_bytes": 16776000,
+        "payload_bytes": 31687459200,
+        "read_calls": 8415,
+        "residency": {
+          "limit_bytes": 4294967296,
+          "budget_bytes": 4294967296,
+          "held_bytes": 4294111680,
+          "peak_bytes": 4294111680,
+          "hits": 330,
+          "bypassed_bytes": 4294111680,
+          "evicted": 0
+        }
+      },
+      "storage_read_bytes": 29692170240,
+      "speculative": {
+        "passes": 1,
+        "drafted": 6,
+        "accepted": 6,
+        "cutoffs": 0,
+        "draft_s": 1.4893789349999906,
+        "spans": [
+          {
+            "at": 26,
+            "drafted": 6,
+            "accepted": 6,
+            "marginal": 0
+          }
+        ],
+        "probes": null
+      },
+      "tile": 64,
+      "depth": 6,
+      "task": "count",
+      "prompt": "Count from one to five in English. Use words separated by commas."
+    },
+    {
+      "ids": [
+        3966,
+        11,
+        1378,
+        11,
+        2326,
+        11,
+        3040,
+        11
+      ],
+      "token_ms": [
+        93806.51770400004,
+        134498.04303199993,
+        134498.0457659999,
+        134498.04615599988,
+        134498.04653699993,
+        134498.04694799992,
+        134498.04992199983,
+        173626.11849699987
+      ],
+      "first_ms": 93806.51770400004,
+      "decode_tps": 0.08769775757402559,
+      "p95_gap_ms": 40222.48830209993,
+      "total_ms": 173626.129193,
+      "peak_rss_bytes": 4842668032,
+      "minor_faults": 1106138,
+      "major_faults": 0,
+      "load_s": 41.09615450299998,
+      "input_ids": [
+        151644,
+        872,
+        198,
+        2507,
+        504,
+        825,
+        311,
+        4236,
+        304,
+        6364,
+        13,
+        5443,
+        4244,
+        18663,
+        553,
+        76602,
+        13,
+        151645,
+        198,
+        151644,
+        77091,
+        198,
+        151667,
+        271,
+        151668,
+        271
+      ],
+      "output": "One, two, three, four,",
+      "window": {
+        "capacity_bytes": 16777216,
+        "current_capacity_bytes": 16777216,
+        "peak_payload_bytes": 16776000,
+        "payload_bytes": 45384085440,
+        "read_calls": 35955,
+        "residency": {
+          "limit_bytes": 4294967296,
+          "budget_bytes": 4294967296,
+          "held_bytes": 4294111680,
+          "peak_bytes": 4294111680,
+          "hits": 660,
+          "bypassed_bytes": 8588223360,
+          "evicted": 0
+        }
+      },
+      "storage_read_bytes": 42259456000,
+      "speculative": {
+        "passes": 2,
+        "drafted": 5,
+        "accepted": 5,
+        "cutoffs": 0,
+        "draft_s": 1.361576876000072,
+        "spans": [
+          {
+            "at": 26,
+            "drafted": 5,
+            "accepted": 5,
+            "marginal": 0
+          },
+          {
+            "at": 32,
+            "drafted": 0,
+            "accepted": 0,
+            "marginal": 0
+          }
+        ],
+        "probes": null
+      },
+      "tile": 64,
+      "depth": 5,
+      "task": "count",
+      "prompt": "Count from one to five in English. Use words separated by commas."
+    }
+  ]
+}

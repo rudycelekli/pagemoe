@@ -6,6 +6,12 @@
 
 **Qwen3 32B ran on a CPU machine with less RAM than the checkpoint.** A 16.76 GB Linux VM read 18.43 GB of weights in blocks. It took 56.4 seconds to produce the first token of a one-word answer. In a separate six-token test, automatic sizing took 175 seconds versus 322 seconds at the earlier prompt width. That is one paired measurement and remains slow for chat. The 16 MiB weight buffer is only part of memory use. [Inspect the times, answers and machine specs](https://rudycelekli.github.io/pagemoe/#scale).
 
+**[32B vs llama.cpp · explore the CPU runs](https://rudycelekli.github.io/pagemoe/duel.html)**
+
+On one eight-token counting prompt, Qwen3 0.6B drafting and a 4 GiB packed cache reduced PageMoE generation time from 270.16 to 108.18 seconds. In a separate same-VM comparison, speculative llama.cpp won at 72.51 seconds versus PageMoE at 108.99. The formats differ. [Inspect the timestamps, the failed AMX allocation and the prefill experiment](research/duel.md).
+
+A [follow-up test](research/depth-plan.md) predicted that six guesses would finish the remaining seven predictions in one scan. It worked on the two development prefixes and one new prompt. The new prefix took 136.19 seconds versus 179.57 at depth five. All runs stopped after eight tokens. [Read the result and the limitations](research/duel.md#from-diagnosis-to-a-prospective-prediction).
+
 ## What works
 
 | Try | What runs | Evidence |
@@ -61,6 +67,18 @@ The first two commands are offline. The third downloads the selected checkpoint 
 For a second drive, add `--spill /path/to/existing/cache` alongside `--cache`. The planner places whole files across the two drives. If disk is scarce but RAM is plentiful, `pagemoe chat qwen3-8b --fetch --stats` downloads into RAM for one session. This mode needs the full checkpoint in memory and downloads it again next time. Our M4 Pro with 24 GiB RAM decoded a 16-token 8B writing sample at roughly 3 tokens/s. Larger models can be much slower, especially when a full checkpoint cannot stay in the filesystem cache.
 
 [Explore the hardware planner](https://rudycelekli.github.io/pagemoe/#scale) · [Read the reproduction guide](research/scale.md)
+
+### Try verified drafts on Qwen3
+
+Use a small local Qwen3 to guess tokens. The selected target still verifies every emitted ID. Start without a residency cache if RAM is tight. Check the combined storage requirement before downloading either model.
+
+```sh
+pagemoe fit qwen3-8b --cache .cache
+pagemoe ask qwen3 "Hello" --tokens 1 --cache .cache
+pagemoe chat qwen3-8b --auto --cache .cache --draft .cache/qwen3 --stats
+```
+
+Add `--resident-mib 1024` to let the engine keep up to 1 GiB of packed target blocks as available memory changes. This ceiling excludes the draft, KV state, file cache, and other process allocations. Drafting can cost more than it saves. Use `--fixed-draft` to compare against the confidence and timing rule. [Methods and reproduction](research/duel.md)
 
 ### Adapt while generating
 

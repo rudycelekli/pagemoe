@@ -4,6 +4,12 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## When is an extra guess worth a scan?
+
+[Qwen3 32B, residency and llama.cpp](duel.md) · [Compare individual token arrivals](https://rudycelekli.github.io/pagemoe/duel.html)
+
+On one counting task, drafting did most of the work. A 4 GiB cache cut a further 9.72 seconds from an eight-token generation. Speculative llama.cpp won the separate same-runner comparison. We also derive exact break-even bounds under a simplified cost model and test a prediction made using only the small draft.
+
 ## Can a checkpoint exceed the machine’s RAM?
 
 [Qwen3 8B, 14B and 32B](scale.md) · [Inspect the hardware, outputs and measured timings](https://rudycelekli.github.io/pagemoe/#scale)
