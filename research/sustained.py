@@ -1,6 +1,5 @@
 """Equal-backend CPU test with complete greedy replies and exact ID checks."""
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -19,14 +18,9 @@ from tokenizers import Tokenizer
 
 from pagemoe.adapters import MODELS
 from pagemoe.bench import timing
-from research.duel import GGUF, gguf_name
+from pagemoe.gguf import GGUF, MODELS_GGUF, flags, gguf_name, verify
 from research.scale import download
 
-MODELS_GGUF = {
-    "32B": GGUF[0],
-    "4B": ("4B", "Q4_K_M", "bc640142c66e1fdd12af0bd68f40445458f3869b", 2497280256,
-           "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"),
-}
 # Frozen public editing task. No secret templates or answers in the policy.
 MEMO = """The north entrance will reopen on Tuesday morning after the new ramp has been inspected. Staff should continue using the west entrance until the facilities team removes the temporary signs.
 
@@ -65,31 +59,6 @@ def stage(root, size):
         download(SimpleNamespace(base=base, files={name: (n, sha)}), name, root)
 
 
-def verify(path, n, sha):
-    if path.stat().st_size != n:
-        raise ValueError(f"wrong size for {path.name}")
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for block in iter(lambda: f.read(4 << 20), b""):
-            h.update(block)
-    if h.hexdigest() != sha:
-        raise ValueError(f"digest mismatch for {path.name}")
-
-
-def flags(root, size, mode, threads):
-    args = ["-m", str(root/gguf_name(MODELS_GGUF[size])), "-ngl", "0", "-t", str(threads),
-            "-tb", str(threads), "-c", "1536", "-np", "1", "--no-warmup", "--no-cache-prompt",
-            "--no-repack", "--no-context-shift", "--cache-ram", "0"]
-    if mode != "plain":
-        spec = "ngram-simple,draft-simple" if mode == "ngram" else "draft-simple"
-        depth = {"stock2": 2, "stock12": 12, "adaptive": 32, "splice": 32}.get(mode, 5)
-        args += ["--spec-type", spec, "-md", str(root/gguf_name(GGUF[1])), "-ngld", "0",
-                 "--spec-draft-n-max", str(depth)]
-        if mode == "ngram":
-            args += ["--spec-ngram-simple-size-n", "3", "--spec-ngram-simple-size-m", "24"]
-    return args
-
-
 def complete(url, ids):
     request = dict(prompt=ids, n_predict=512, temperature=0, seed=42, stream=True,
                    cache_prompt=False, return_tokens=True)
@@ -118,14 +87,14 @@ def complete(url, ids):
                 stop=final.get("stop_type"), server=t, **timing(stamps, elapsed))
 
 
-def run(binary, root, size, mode, task, threads, tokenizer):
+def run(binary, root, size, mode, task, threads, tokenizer, *, edit_prompt=None):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = str(s.getsockname()[1])
     url = "http://127.0.0.1:"+port
     args = [str(binary), *flags(root, size, mode, threads), "--host", "127.0.0.1", "--port", port]
-    env = dict(os.environ, PAGEMOE_POLICY=mode if mode in POLICIES else "stock")
-    ids = tokenizer.encode(MODELS["qwen3"].chat(TASKS[task]), add_special_tokens=False).ids
+    env = dict(os.environ, PAGEMOE_POLICY=mode if mode in (*POLICIES, "align", "repair") else "stock")
+    ids = tokenizer.encode(MODELS["qwen3"].chat(TASKS[task] if edit_prompt is None else edit_prompt), add_special_tokens=False).ids
     with tempfile.TemporaryFile(mode="w+") as log:
         begin = time.perf_counter()
         proc = subprocess.Popen(args, env=env, stdout=log, stderr=log)
@@ -166,6 +135,8 @@ def run(binary, root, size, mode, task, threads, tokenizer):
     rounds = [list(map(int, r)) for r in re.findall(r"PMROUND (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)", lines)]
     if bool(rounds) != (mode in POLICIES):
         raise ValueError("missing or unexpected adapter trace")
+    if edit_prompt is not None:
+        reply["edits"] = [list(map(int, r)) for r in re.findall(r"PMEDIT (\d+) (\d+) (\d+)", lines)]
     return dict(mode=mode, task=task, size=size, threads=threads, load_s=load, rounds=rounds,
                 peak_rss_bytes=peak, storage_read_bytes=read, **reply)
 

@@ -1,0 +1,212 @@
+"""Opt-in Qwen3 CPU adapter for a local PageMoE build of llama-server."""
+import hashlib
+import http.client
+import json
+import os
+from pathlib import Path
+import secrets
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from types import SimpleNamespace
+
+from .adapters import MODELS
+from .resources import preflight
+
+GGUF = [
+    ("32B", "Q4_K_M", "938a7432affaec9157f883a87164e2646ae17555", 19762149024,
+     "efd971561896866f0e910cce52761ca77b1b138090c7f15fe284676d57d1f689"),
+    ("0.6B", "Q8_0", "23749fefcc72300e3a2ad315e1317431b06b590a", 639446688,
+     "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"),
+]
+MODELS_GGUF = {
+    "32B": GGUF[0],
+    "4B": ("4B", "Q4_K_M", "bc640142c66e1fdd12af0bd68f40445458f3869b", 2497280256,
+           "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"),
+}
+
+
+def gguf_name(item):
+    return f"Qwen3-{item[0]}-{item[1]}.gguf"
+
+
+def verify(path, n, sha):
+    if path.stat().st_size != n:
+        raise ValueError(f"wrong size for {path.name}")
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(4 << 20), b""):
+            h.update(block)
+    if h.hexdigest() != sha:
+        raise ValueError(f"digest mismatch for {path.name}")
+
+
+LOOKUP = ("repair", "align", "lookup24", "lookup48")
+
+
+def flags(root, size, mode, threads):
+    args = ["-m", str(root/gguf_name(MODELS_GGUF[size])), "-ngl", "0", "-t", str(threads),
+            "-tb", str(threads), "-c", "1536", "-np", "1", "--no-warmup", "--no-cache-prompt",
+            "--no-repack", "--no-context-shift", "--cache-ram", "0"]
+    if mode in LOOKUP:
+        cap = "24" if mode == "lookup24" else "48"
+        return args + ["--spec-type", "ngram-simple", "--spec-ngram-simple-size-n", "3",
+                       "--spec-ngram-simple-size-m", cap]
+    if mode != "plain":
+        spec = "ngram-simple,draft-simple" if mode == "ngram" else "draft-simple"
+        depth = {"stock2": 2, "stock12": 12, "adaptive": 32, "splice": 32}.get(mode, 5)
+        args += ["--spec-type", spec, "-md", str(root/gguf_name(GGUF[1])), "-ngld", "0",
+                 "--spec-draft-n-max", str(depth)]
+        if mode == "ngram":
+            args += ["--spec-ngram-simple-size-n", "3", "--spec-ngram-simple-size-m", "24"]
+    return args
+
+
+def configure(parser):
+    parser.add_argument("prompt", nargs="?", help="default reads stdin")
+    parser.add_argument("--binary", type=Path, required=True, help="trusted PageMoE llama-server")
+    parser.add_argument("--directory", type=Path, required=True)
+    parser.add_argument("--size", choices=MODELS_GGUF, default="4B")
+    parser.add_argument("--threads", type=int, choices=range(1, 17), default=2)
+    parser.add_argument("--tokens", type=int, default=512)
+    parser.add_argument("--download", action="store_true", help="fetch missing pinned files from Hugging Face")
+    parser.add_argument("--tokenizer", type=Path, help="use an existing tokenizer.json")
+    parser.add_argument("--mode", choices=("adaptive", "ngram", "stock5", "plain", *LOOKUP), default="adaptive")
+
+
+def checkpoint(root, size, draft, tokenizer, download):
+    from .qwen import prepare
+
+    model = MODELS["qwen3"]
+    files = {}
+    if tokenizer:
+        verify(tokenizer, *model.tokenizer)
+    else:
+        tokenizer = root/"tokenizer.json"
+        files["tokenizer.json"] = (model.base, model.tokenizer)
+    for item in [MODELS_GGUF[size]] + ([GGUF[1]] if draft else []):
+        base = f"https://huggingface.co/Qwen/Qwen3-{item[0]}-GGUF/resolve/{item[2]}/"
+        files[gguf_name(item)] = (base, item[-2:])
+    if download:
+        preflight(root, SimpleNamespace(files={k: v[1] for k, v in files.items()}))
+    for name, (base, spec) in files.items():
+        if not (root/name).exists():
+            if not download:
+                raise ValueError(f"missing {name}, use --download to fetch the model files")
+            prepare(root, SimpleNamespace(base=base, files={name: spec}),
+                    progress=lambda text: print(text, file=sys.stderr))
+        verify(root/name, *spec)
+    return tokenizer
+
+
+class LocalConnection(http.client.HTTPConnection):
+    """A private Unix socket prevents proxy routing or opening a TCP listener."""
+    def __init__(self, path, timeout):
+        super().__init__("localhost", timeout=timeout)
+        self.path = path
+
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(self.timeout)
+        self.sock.connect(self.path)
+
+
+def stream_reply(response, prompt_size, limit, emit):
+    count, final, first = 0, None, None
+    start = time.monotonic()
+    for line in response:
+        if not line.startswith(b"data: ") or line.strip() == b"data: [DONE]":
+            continue
+        event = json.loads(line[6:])
+        count += len(event.get("tokens", []))
+        if count > limit or event.get("truncated") or final:
+            raise ValueError("unexpected server stream")
+        if event.get("content"):
+            if first is None:
+                first = time.monotonic()-start
+            emit(event["content"])
+        if event.get("stop"):
+            final = event
+    t = (final or {}).get("timings", {})
+    if (not count or t.get("prompt_n") != prompt_size or t.get("cache_n", 0)
+            or t.get("predicted_n") not in (count, count+1) or t["predicted_n"] > limit
+            or final.get("stop_type") not in ("eos", "limit")):
+        raise ValueError("incomplete or inconsistent server reply")
+    return dict(tokens=count, stop=final["stop_type"], decode_tps=t.get("predicted_per_second"),
+                first_body_s=first)
+
+
+def serve(command, policy, ids, limit, emit):
+    secret = secrets.token_hex(32)
+    headers = {"Authorization": "Bearer "+secret, "Content-Type": "application/json"}
+    body = json.dumps(dict(prompt=ids, n_predict=limit, seed=42, temperature=0,
+                           stream=True, return_tokens=True, cache_prompt=False))
+    env = {k: os.environ[k] for k in ("HOME", "PATH", "LANG", "TMPDIR") if k in os.environ}
+    env.update(PAGEMOE_POLICY=policy, LLAMA_API_KEY=secret)
+    with tempfile.TemporaryDirectory(dir="/tmp") as folder, tempfile.TemporaryFile() as log:
+        path = folder+"/local.sock"
+        start = time.monotonic()
+        proc = subprocess.Popen([*command, "--host", path, "--no-ui"], env=env, stdin=subprocess.DEVNULL,
+                                stdout=log, stderr=log)
+        try:
+            while True:
+                if proc.poll() is not None or time.monotonic()-start > 600:
+                    raise ValueError("server startup failed, check your CPU build and available RAM")
+                conn = LocalConnection(path, 2)
+                try:
+                    conn.request("GET", "/health", headers=headers)
+                    if conn.getresponse().status == 200:
+                        break
+                except OSError:
+                    pass
+                finally:
+                    conn.close()
+                time.sleep(.1)
+            conn = LocalConnection(path, 1500)
+            begin = time.monotonic()
+            try:
+                conn.request("POST", "/completion", body, headers)
+                with conn.getresponse() as response:
+                    if response.status != 200:
+                        raise ValueError(f"local server returned HTTP {response.status}")
+                    result = stream_reply(response, len(ids), limit, emit)
+                    result.update(setup_s=begin-start, request_s=time.monotonic()-begin)
+            finally:
+                conn.close()
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=12)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+        log.seek(0)
+        result["controller_rounds"] = sum(line.startswith((b"PMROUND ", b"PMEDIT ")) for line in log)
+        if policy == "adaptive" and result["tokens"] > 1 and not result["controller_rounds"]:
+            raise ValueError("response unverified, missing PageMoE trace. Check the patched build")
+        return result
+
+
+def ask(args):
+    from tokenizers import Tokenizer
+
+    if not 1 <= args.tokens <= 512:
+        raise ValueError("use 1–512 tokens")
+    if not args.binary.is_file() or not os.access(args.binary, os.X_OK):
+        raise ValueError("build the executable with integrations/llama/build.sh first")
+    prompt = args.prompt if args.prompt is not None else sys.stdin.read(65537)
+    if not prompt.strip() or len(prompt) > 65536:
+        raise ValueError("expected a nonempty prompt up to 65536 characters")
+    path = checkpoint(args.directory, args.size, args.mode not in ("plain", *LOOKUP), args.tokenizer, args.download)
+    tokenizer = Tokenizer.from_file(str(path))
+    ids = tokenizer.encode(MODELS["qwen3"].chat(prompt), add_special_tokens=False).ids
+    if len(ids)+args.tokens > 1536:
+        raise ValueError("prompt and reply must fit within 1536 tokens")
+    cmd = [str(args.binary.resolve()), *flags(args.directory.resolve(), args.size, args.mode, args.threads)]
+    stats = serve(cmd, args.mode if args.mode in ("adaptive", "repair", "align") else "stock", ids, args.tokens,
+                  lambda piece: print(piece, end="", flush=True))
+    print()
+    print(json.dumps(dict(mode=args.mode, **stats)), file=sys.stderr)

@@ -15,22 +15,13 @@ import psutil
 from pagemoe.adapters import MODELS
 from pagemoe.bench import timing, trial, process_usage
 from pagemoe.qwen import Decoder
+from pagemoe.gguf import GGUF, gguf_name
 from research.scale import PROMPT, download, install
 
 PROMPTS = {"count": PROMPT, "code": "Write a Python function to add two numbers."}
 LIMIT = 8
 TARGET = "qwen3-32b"
-GGUF = [
-    ("32B", "Q4_K_M", "938a7432affaec9157f883a87164e2646ae17555", 19762149024,
-     "efd971561896866f0e910cce52761ca77b1b138090c7f15fe284676d57d1f689"),
-    ("0.6B", "Q8_0", "23749fefcc72300e3a2ad315e1317431b06b590a", 639446688,
-     "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"),
-]
 MODES = ["plain", "joint", "resident", "draft", "fixed", "llama", "llama-draft"]
-
-
-def gguf_name(item):
-    return f"Qwen3-{item[0]}-{item[1]}.gguf"
 
 
 def stage(root):

@@ -1,4 +1,5 @@
 #include "../integrations/llama/policy.h"
+#include "../integrations/llama/repair.h"
 #include <cassert>
 #include <random>
 
@@ -41,10 +42,27 @@ int main() {
         do { ++depth[j]; } while (!a.stop(.75) && depth[j]<32);
     }
     assert(depth[0]>depth[1] && depth[0]<=12);
+    pagemoe_repair edit;
+    edit.source=12;
+    Policy::ids sample={0,1,2,3,4,5,6,7,2,9,10,11, 0,1,90,3,4,5};
+    assert((edit.draft(sample,6,4)==Policy::ids{7,2,9,10}));
+    edit.learn=true;
+    assert((edit.draft(sample,6,4)==Policy::ids{7,90,9,10}));
+    assert(edit.draft(sample,6,1).size()==1);
+    // Even a contradictory unchanged occurrence must veto future transfers.
+    edit.source=16;
+    sample={0,1,2,3,4,5,6,7,2,9,10,11,12,13,2,15, 0,1,90,3,4,5,6,7,2,9,10};
+    assert((edit.draft(sample,11,4)==Policy::ids{12,13,2,15}));
+    // No uniquely best position.
+    edit.source=8;
+    assert(edit.draft({1,2,3,4,1,2,3,5,1,2},3,4).empty());
     std::mt19937 rng(132);
     for(int i=0;i<3000;++i) {
         Policy::ids prefix(rng()%256);
         for(auto & token:prefix) token=rng()%4;
+        edit.source=int(rng()%(prefix.size()+1));
+        auto repair=edit.draft(prefix,rng()%4,12);
+        assert(repair.size()<=12);
         Policy::ids partial(rng()%8);
         for(auto & token:partial) token=rng()%4;
         const Policy::ids orig=partial;

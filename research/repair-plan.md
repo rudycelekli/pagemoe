@@ -1,0 +1,7 @@
+# Does a correction transfer to the next occurrence?
+
+This is a follow-up after inspecting the first laptop memo runs. Freeze before running on the new visitor and meeting documents. The original memo is a negative control for transfer because each requested change occurs only once. All are authored workloads with high source overlap. Keep failed edits. Never execute model text.
+
+Run the same pinned CPU build of llama.cpp with a two CPU quota, 6 GiB of memory, no swap and Qwen3 4B Q4_K_M. Compare two forward/reverse passes with order rotated by task. Upstream controls include lookup-only 24 and 48 (3-token keys), lookup 24 with neural fallback and ordinary greedy decoding. The two PageMoE modes use the same 48-token ceiling, approximate suffix alignment and no second model. Only repair proposes substitutions inferred from previous verified output. There is no access to a reference in the policy. The test harness checks the answer after completion.
+
+Require 128–512 visible IDs, EOS, exact text after trimming margins and identical token IDs in all arms across both repetitions. Count a timing win only if both request times including prefill and streaming beat every upstream speculative control. Report plain and setup separately. To attribute speed to transfer require repair also beats alignment alone both times and proposes substitutions. Fewer passes alone do not establish a win. Compare accepted tokens, process peak RSS, largest pause and file reads. Treat this as a pilot, with no generalization beyond these documents or this VM.

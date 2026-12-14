@@ -220,6 +220,8 @@ def main():
     local.add_argument("prompt")
     for cmd in (run, local):
         cmd.add_argument("--tokens", type=int, default=8)
+    from . import gguf
+    gguf.configure(commands.add_parser("gguf", help="run a local experimental Qwen3 CPU server"))
     args = p.parse_args()
     if args.cmd in ("ask", "chat"):
         if args.resident_mib < 0 or (args.resident_mib and not (args.auto or args.window_mib or args.adaptive)):
@@ -249,6 +251,8 @@ def main():
     try:
         if getattr(args, "tokens", 1) < 1 or getattr(args, "page_mib", 0) < 0:
             p.error("tokens must be positive and page budget nonnegative")
+        if args.cmd == "gguf":
+            return gguf.ask(args)
         if args.cmd == "plan":
             result = plan(args.context, args.disk)
         elif args.cmd == "fit":
