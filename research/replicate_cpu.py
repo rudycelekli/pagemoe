@@ -30,7 +30,15 @@ def trial(bins, root, size, task, mode, index, workers, tok, reviews):
     row = dict(size=size,task=task,repeat=index,mode=mode,binary=binary,threads=workers,
                input_ids=ids,output="".join(pieces),stop=result["stop"],load_s=result["setup_s"],
                **capture,**timing(capture["token_ms"],result["request_s"]*1000))
-    check(row,tok,reviews,threads=workers)
+    try:
+        check(row,tok,reviews,threads=workers)
+    except ValueError:
+        print("Unverified trial",mode,"stop",row["stop"],"last IDs",capture["ids"][-3:],
+              "server",capture["server"],"calls",len(capture.get(mode,[])),
+              "drafted",sum(r[0] for r in capture["rounds"]),
+              "accepted",sum(r[2] for r in capture["rounds"]),
+              "final rounds",capture["rounds"][-2:],file=sys.stderr)
+        raise
     row["reviewed"] = row["digest"] in reviews
     return row
 

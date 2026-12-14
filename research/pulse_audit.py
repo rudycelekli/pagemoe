@@ -4,6 +4,8 @@ from collections import Counter
 import doctest
 import re
 
+from pagemoe.adapters import MODELS
+
 
 def allowance(base,slope,probabilities):
     """Largest estimated replay price in microseconds that leaves a useful width.
@@ -18,6 +20,26 @@ def allowance(base,slope,probabilities):
         fixed = base+k*slope
         limits.append(min(2.8*base, .98*base*(1+cumulative))-fixed)
     return max(limits)
+
+
+def last_affordable_percent(base,slope,mass,replay):
+    """A frozen, one-decision intervention. Keep all other state unchanged."""
+    def affordable(percent):
+        gain = 1.
+        for k,p in enumerate(mass,1):
+            gain += p
+            cost = base+k*slope+replay*percent/100
+            if cost<=2.8*base and cost/gain<.98*base:
+                return True
+        return False
+    lo,hi = -1,101
+    while hi-lo>1:
+        middle = (lo+hi)//2
+        if affordable(middle):
+            lo = middle
+        else:
+            hi = middle
+    return lo
 
 
 def decisions(events, rounds):
@@ -76,8 +98,11 @@ def decisions(events, rounds):
                 if not expected and idle>=20 and debt*replay<.8*base and slope<base:
                     expected = 1
                     reason = "retry"
-        states.append(dict(reason=reason,base_us=round(base),step_us=round(slope),
-                           replay_us=round(replay*debt),allowance_us=None if limit is None else round(limit)))
+        state = dict(reason=reason,base_us=round(base),step_us=round(slope),
+                           replay_us=round(replay*debt),allowance_us=None if limit is None else round(limit))
+        if reason=="debt":
+            state["affordable_pct"] = last_affordable_percent(base,slope,mass,debt*replay)
+        states.append(state)
         if expected!=depth or debt<0:
             raise ValueError(f"depth mismatch on round {i}")
         if depth:
@@ -100,6 +125,19 @@ def decisions(events, rounds):
                 max_debt=max(e[1] for e in events))
 
 
+def terminal_tail(row, verified, last_accepted):
+    # b13171 counts the whole block in n_draft_accepted before process_token
+    # stops at EOS. An accepted EOS can suppress the bonus (and later guesses).
+    emitted = row["server"]["predicted_n"]
+    tail = verified-emitted
+    if tail==0:
+        return 0
+    if (0<tail<=last_accepted and row.get("stop")=="eos" and len(row["ids"])==emitted
+            and row["ids"][-1] in MODELS["qwen3"].eos):
+        return tail
+    raise ValueError("final verification block and emitted IDs disagree")
+
+
 def audit(row):
     events = row["pulse"]
     rounds = row["rounds"]
@@ -110,7 +148,8 @@ def audit(row):
     accepted = rounds[-1][2] if last[3] else 0
     predicted = last[0]-events[0][0]+2+accepted
     server = row["server"]
-    if (predicted!=server["predicted_n"] or sum(r[0] for r in rounds)!=server.get("draft_n",0)
+    audit["unemitted_tail"] = terminal_tail(row,predicted,accepted)
+    if (sum(r[0] for r in rounds)!=server.get("draft_n",0)
             or sum(r[2] for r in rounds)!=server.get("draft_n_accepted",0)):
         raise ValueError("inconsistent final statistics")
     return audit
@@ -204,7 +243,7 @@ def screen_audit(row):
             j += 1
     accepted = sum(r[2] for r in rounds)
     if (j!=len(rounds) or j!=row["server"].get("draft_n",0) or
-            accepted!=row["server"].get("draft_n_accepted",0) or
-            1+len(events)+accepted!=row["server"]["predicted_n"]):
+            accepted!=row["server"].get("draft_n_accepted",0)):
         raise ValueError("invalid screen totals")
-    return dict(calls=len(events),plain_calls=len(events)-j,accepted=accepted)
+    tail = terminal_tail(row,1+len(events)+accepted,rounds[-1][2] if events[-1][-1] else 0)
+    return dict(calls=len(events),plain_calls=len(events)-j,accepted=accepted,unemitted_tail=tail)

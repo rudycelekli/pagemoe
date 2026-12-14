@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from pagemoe.gguf_fit import estimate,threads
 from pagemoe.gguf import MODELS_GGUF,gguf_base,gguf_name,flags
-from research.pulse_audit import decisions,code_check,oracle,screen_audit,allowance
+from research.pulse_audit import decisions,code_check,oracle,screen_audit,allowance,terminal_tail,last_affordable_percent
 from research.pulse_report import comparison
 
 
@@ -21,7 +21,7 @@ class Hardware(unittest.TestCase):
             trace=[list(map(int,l.split()[1:])) for l in log.splitlines() if l.startswith("PMSCREEN")]
             row=dict(input_ids=[0]*22,screen=trace,rounds=[[1,0,1,1,50,100],[1,0,0,1,50,100]],
                      server=dict(draft_n=2,draft_n_accepted=1,predicted_n=6))
-            self.assertEqual(screen_audit(row),dict(calls=4,plain_calls=2,accepted=1))
+            self.assertEqual(screen_audit(row),dict(calls=4,plain_calls=2,accepted=1,unemitted_tail=0))
             for field in range(6):
                 bad=copy.deepcopy(row)
                 bad["screen"][1][field]=-1
@@ -72,8 +72,21 @@ class Hardware(unittest.TestCase):
 class Checks(unittest.TestCase):
     def test_allowance(self):
         self.assertAlmostEqual(allowance(100,40,[.50]),7.)
+        self.assertEqual(last_affordable_percent(100,40,[.50],10),69)
+        self.assertEqual(last_affordable_percent(100,70,[.50,.25],10),-1)
+        self.assertEqual(last_affordable_percent(100,5,[1.,1.,1.],200),85)
         self.assertLess(allowance(100,70,[.50,.25]),0.)
         self.assertAlmostEqual(allowance(100,5,[1.,1.,1.]),170.)
+
+    def test_accepted_end_marker(self):
+        row=dict(server=dict(predicted_n=3),ids=[1,2,151645],stop="eos")
+        self.assertEqual(terminal_tail(row,4,1),1)
+        for total,accepted in ((4,0),(5,1),(2,2)):
+            with self.assertRaises(ValueError):
+                terminal_tail(row,total,accepted)
+        for bad in (dict(ids=[1,2,3]),dict(stop="limit"),dict(ids=[1,151645])):
+            with self.assertRaises(ValueError):
+                terminal_tail(dict(row,**bad),4,1)
 
     def test_oracle(self):
         self.assertEqual(oracle([(6,7),(2,4),(4,5),(1,3),(7,7)]),[(1,5),(6,7)])
