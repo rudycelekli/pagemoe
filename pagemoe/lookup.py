@@ -67,8 +67,11 @@ def decode(model, prompt, count, kv, first, stats):
     history = list(prompt)
     guard = None
     mode = getattr(model, "lookup", True)
-    if mode == "metered":
-        from .meter import Meter
+    pace = None
+    if mode in ("metered", "paced"):
+        from .meter import Meter, Pace
+        if mode == "paced":
+            pace = Pace(model.spec.eos)
         meter = Meter()
     if mode == "guarded":
         from .guard import PassGuard
@@ -82,13 +85,15 @@ def decode(model, prompt, count, kv, first, stats):
         if not remaining:
             break
         limit = min(model.tile, remaining)-1
-        if mode == "metered":
+        if mode in ("metered", "paced"):
             n = len(history)-len(prompt)
             cap = min(limit, meter.allowance(n))
             draft = repair(prompt, history[len(prompt):], cap, min_score=8)
+            if pace:
+                draft = pace.select(n, draft)
             meter.issue(n, len(draft))
             stats["positions"] = meter.positions
-            stats["policy"] = "metered"
+            stats["policy"] = mode
         elif guard:
             output = history[len(prompt):]
             draft = guard.choose(output, repair(prompt, output, limit))

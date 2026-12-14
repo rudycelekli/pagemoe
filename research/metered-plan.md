@@ -11,3 +11,9 @@ Use the untouched JFLEG test split (keisks/jfleg, ee06ff806a208aba815ac45313f4e7
 ## Native pilot
 
 Use the cached native Qwen3 4B on the M4 Pro with an 8 MiB weight window, 32-token tile and adaptive readers. Test the train notice with plain, metered and guarded, and Python with metered and plain. Reverse both sequences on round two. Require EOS, 128–512 visible tokens, exact parity with plain and a correct answer before counting a speed win in both orders. Reconstruct the native greedy transcript with a terminal prediction since this backend omits EOS. The Mac has no enforced CPU or RAM ceiling.
+
+## Follow-up after observing JFLEG test results
+
+Test is now development data. Clipping proposals at the first end marker reduced overrun. Among initial widths 1, 2 and 3 followed by doubling after a full block and resetting on rejection, width 1 had the lowest simulated cost. Freeze that rule as paced before opening the JFLEG dev texts. Use all dev sentences and four references under the same replay contract. Report whether total proxy work is lower than greedy on that separate split and count individual losses. Do not treat the four alternative references as independent samples.
+
+Use a separate network-disabled container with one CPU quota, one thread, 4 GiB RAM and zero swap. Keep preparation outside that ceiling. Test the new river edit and the earlier Python request. Compare paced and original metered against clean upstream plain and lookup 8. Require the same EOS, length, parity, timing and correctness gates. Do not claim speed against neural drafts on this host. Include all failures.

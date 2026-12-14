@@ -22,3 +22,24 @@ class Meter:
         self.previous, self.last_width = n, 1+guesses
         self.calls += 1
         self.positions += self.last_width
+
+
+class Pace:
+    """Slow start within a source continuation. Never propose an end marker."""
+    def __init__(self, eos, start=1):
+        if not 1 <= start <= 16:
+            raise ValueError("invalid initial burst")
+        self.eos, self.start, self.width = eos, start, start
+        self.position, self.guesses = 0, 0
+
+    def select(self, n, proposal):
+        if self.guesses:
+            full = n-self.position == self.guesses+1
+            self.width = min(16, self.width*2) if full else self.start
+        block = []
+        for token in proposal[:self.width]:
+            if token in self.eos:
+                break
+            block.append(token)
+        self.position, self.guesses = n, len(block)
+        return block

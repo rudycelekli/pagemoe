@@ -13,7 +13,7 @@
 struct pagemoe_repair {
     using ids = std::vector<int32_t>;
     int source = 0;
-    bool metered = false, active = false, learn = false, guarded = false;
+    bool paced = false, metered = false, active = false, learn = false, guarded = false;
     int cursor = 1, calls = 0, completed = 0, work = 0, credit = 0, previous = 0;
 
     void reset(int n) {
@@ -21,7 +21,8 @@ struct pagemoe_repair {
         source = n;
         const char * mode = std::getenv("PAGEMOE_POLICY");
         guarded = mode && !std::strcmp(mode, "guarded");
-        metered = mode && !std::strcmp(mode, "metered");
+        paced = mode && !std::strcmp(mode, "paced");
+        metered = paced || (mode && !std::strcmp(mode, "metered"));
         learn = metered || guarded || (mode && !std::strcmp(mode, "repair"));
         active = learn || (mode && !std::strcmp(mode, "align"));
     }
@@ -78,6 +79,14 @@ struct pagemoe_repair {
             throw std::runtime_error("PageMoE metered prefix inconsistent");
         const int allowed = std::min({cap, 16, balance/2});
         ids guesses = draft(prefix, last, allowed);
+        if (paced) {
+            if (last_width > 1) pace = n-previous == last_width ? std::min(16, pace*2) : 1;
+            if (int(guesses.size()) > pace) guesses.resize(pace);
+            // Both pinned Qwen3 tokenizers have these end markers.
+            auto stop = std::find_if(guesses.begin(), guesses.end(),
+                                     [](int32_t t) { return t == 151645 || t == 151643; });
+            guesses.erase(stop, guesses.end());
+        }
         ++calls;
         previous = n;
         last_width = 1+int(guesses.size());
@@ -85,7 +94,7 @@ struct pagemoe_repair {
         std::fprintf(stderr, "PMMETER %d %d %d %d\n", n, calls, work, balance);
         return guesses;
     }
-    int last_width = 0;
+    int last_width = 0, pace = 1;
 
     ids draft(const ids & prefix, int32_t last, int cap) const {
         const int n = int(prefix.size())+1-source;

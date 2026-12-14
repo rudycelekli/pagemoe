@@ -190,6 +190,8 @@ def main():
         scheduling.add_argument("--readers", type=int, choices=range(17), default=0,
                              help="read and compute in parallel row ranges with --window-mib (0 disables)")
         proposal = command.add_mutually_exclusive_group()
+        proposal.add_argument("--paced", dest="lookup", action="store_const", const="paced", default=False,
+                              help="start with one guess and grow after verified source matches")
         proposal.add_argument("--metered", dest="lookup", action="store_const", const="metered", default=False,
                               help="limit speculative work relative to plain greedy decoding")
         proposal.add_argument("--guarded-repair", dest="lookup", action="store_const", const="guarded", default=False,

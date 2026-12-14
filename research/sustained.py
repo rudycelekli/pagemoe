@@ -45,10 +45,10 @@ STRATEGIES = ("plain", "stock2", "stock5", "stock12", "ngram", "deferred", "spli
 POLICIES = ("deferred", "splice", "adaptive")
 
 
-def stage(root, size):
+def stage(root, size, draft=True):
     if os.getenv("GITHUB_ACTIONS") != "true":
         raise ValueError("automatic staging only on ephemeral CI")
-    files = (MODELS_GGUF[size], GGUF[1])
+    files = (MODELS_GGUF[size], GGUF[1]) if draft else (MODELS_GGUF[size],)
     if shutil.disk_usage(root).free < sum(item[3] for item in files)+(1 << 30):
         raise ValueError("insufficient temporary storage")
     download(MODELS["qwen3"], "tokenizer.json", root)
@@ -93,7 +93,7 @@ def run(binary, root, size, mode, task, threads, tokenizer, *, edit_prompt=None)
         port = str(s.getsockname()[1])
     url = "http://127.0.0.1:"+port
     args = [str(binary), *flags(root, size, mode, threads), "--host", "127.0.0.1", "--port", port]
-    env = dict(os.environ, PAGEMOE_POLICY=mode if mode in (*POLICIES, "align", "repair", "guarded", "metered") else "stock")
+    env = dict(os.environ, PAGEMOE_POLICY=mode if mode in (*POLICIES, "align", "repair", "guarded", "metered", "paced") else "stock")
     ids = tokenizer.encode(MODELS["qwen3"].chat(TASKS[task] if edit_prompt is None else edit_prompt), add_special_tokens=False).ids
     with tempfile.TemporaryFile(mode="w+") as log:
         begin = time.perf_counter()
@@ -135,7 +135,7 @@ def run(binary, root, size, mode, task, threads, tokenizer, *, edit_prompt=None)
     rounds = [list(map(int, r)) for r in re.findall(r"PMROUND (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)", lines)]
     if bool(rounds) != (mode in POLICIES):
         raise ValueError("missing or unexpected adapter trace")
-    if mode == "metered":
+    if mode in ("metered", "paced"):
         reply["meter"] = [list(map(int, r)) for r in re.findall(
             r"PMMETER (\d+) (\d+) (\d+) (\d+)", lines)]
     if edit_prompt is not None or mode == "guarded":

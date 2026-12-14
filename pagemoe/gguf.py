@@ -43,7 +43,7 @@ def verify(path, n, sha):
         raise ValueError(f"digest mismatch for {path.name}")
 
 
-LOOKUP = ("metered", "guarded", "repair", "align", "lookup24", "lookup48")
+LOOKUP = ("paced", "metered", "guarded", "repair", "align", "lookup24", "lookup48")
 
 
 def flags(root, size, mode, threads):
@@ -185,9 +185,9 @@ def serve(command, policy, ids, limit, emit):
                     proc.kill()
                     proc.wait()
         log.seek(0)
-        prefix = {"guarded": b"PMGUARD ", "metered": b"PMMETER "}.get(policy, (b"PMROUND ", b"PMEDIT "))
+        prefix = {"guarded": b"PMGUARD ", "metered": b"PMMETER ", "paced": b"PMMETER "}.get(policy, (b"PMROUND ", b"PMEDIT "))
         result["controller_rounds"] = sum(line.startswith(prefix) for line in log)
-        if policy in ("adaptive", "guarded", "metered") and result["tokens"] > 2 and not result["controller_rounds"]:
+        if policy in ("adaptive", "guarded", "metered", "paced") and result["tokens"] > 2 and not result["controller_rounds"]:
             raise ValueError("response unverified, missing PageMoE trace. Check the patched build")
         return result
 
@@ -208,7 +208,7 @@ def ask(args):
     if len(ids)+args.tokens > 1536:
         raise ValueError("prompt and reply must fit within 1536 tokens")
     cmd = [str(args.binary.resolve()), *flags(args.directory.resolve(), args.size, args.mode, args.threads)]
-    stats = serve(cmd, args.mode if args.mode in ("adaptive", "guarded", "repair", "align", "metered") else "stock", ids, args.tokens,
+    stats = serve(cmd, args.mode if args.mode in ("adaptive", "guarded", "repair", "align", "metered", "paced") else "stock", ids, args.tokens,
                   lambda piece: print(piece, end="", flush=True))
     print()
     print(json.dumps(dict(mode=args.mode, **stats)), file=sys.stderr)
