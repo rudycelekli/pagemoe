@@ -1,13 +1,16 @@
 # PageMoE · Gradia Labs
 
-**A CPU inference lab for machines with limited memory.** Run six language models locally, from 135M to 4B parameters, watch a language model choose its active channels in a browser, or study selective reads on real Amazon Ergo weights.
+**A CPU inference lab for machines with limited memory.** Run nine language models locally, from 135M to 32B parameters, watch a language model choose its active channels in a browser, or study selective reads on real Amazon Ergo weights.
 
-[**Try it in your browser →**](https://rudycelekli.github.io/pagemoe/) · [Compare six CPU models](https://rudycelekli.github.io/pagemoe/#readers) · [Performance](https://rudycelekli.github.io/pagemoe/#speed) · [Ergo explorer](https://rudycelekli.github.io/pagemoe/#ergo) · [Research log](research/README.md) · [Gradia Labs](https://gradiahq.com)
+[**Try it in your browser →**](https://rudycelekli.github.io/pagemoe/) · [Qwen3 8B, 14B and 32B](https://rudycelekli.github.io/pagemoe/#scale) · [Performance](https://rudycelekli.github.io/pagemoe/#speed) · [Ergo explorer](https://rudycelekli.github.io/pagemoe/#ergo) · [Research log](research/README.md) · [Gradia Labs](https://gradiahq.com)
+
+**Qwen3 32B ran on a CPU machine with less RAM than the checkpoint.** A 16.76 GB Linux VM read 18.43 GB of weights in blocks. It took 56.4 seconds to produce the first token of a one-word answer. In a separate six-token test, automatic sizing took 175 seconds versus 322 seconds at the earlier prompt width. That is one paired measurement and remains slow for chat. The 16 MiB weight buffer is only part of memory use. [Inspect the times, answers and machine specs](https://rudycelekli.github.io/pagemoe/#scale).
 
 ## What works
 
 | Try | What runs | Evidence |
 | --- | --- | --- |
+| [Large Qwen3 checkpoints](https://rudycelekli.github.io/pagemoe/#scale) | 4-bit 8B, 14B and 32B on CPU, including projections split across files | [Linux generation and NumPy parity, plus an 8B Mac test](research/scale.md) |
 | [Browser lab](https://rudycelekli.github.io/pagemoe/) | TinyStories SparseTransformer in a CPU worker, 131 MB first download | [112/112 generated IDs matched PyTorch](results/story.json) |
 | [Adaptive inference](https://rudycelekli.github.io/pagemoe/#adaptive) | Switch reader settings during generation and optionally reuse a matching prompt prefix | [Six Qwen3 4B replies took 29.09 s with standard reads, 26.94 s with adaptive reads and 18.27 s with adaptive reads plus reuse](research/adaptive.md) |
 | [Parallel reads](https://rudycelekli.github.io/pagemoe/#readers) | Compare six models under the same 8 MiB packed weight limit | [23/24 faster pairs on one Mac, 404/404 IDs matched. A busy repeat reversed the SmolLM2 result.](research/readers.md) |
@@ -37,7 +40,27 @@ pagemoe models
 pagemoe chat smol --cache .cache
 ```
 
-Enter `/quit` to exit the interactive prompt. Choose `smol` for a 147 MB download or `qwen3` for a 347 MB general assistant. Run `pagemoe chat coder --cache .cache` for code. All six run in the native CLI. The web comparison shows recorded results. The live browser model is TinyStories.
+Enter `/quit` to exit the interactive prompt. Choose `smol` for a 147 MB download or `qwen3` for a 347 MB general assistant. Run `pagemoe chat coder --cache .cache` for code. All nine run in the native CLI. The web comparison shows recorded results. The live browser model is TinyStories.
+
+### Check what fits before downloading
+
+```sh
+pagemoe fit
+pagemoe fit qwen3-14b --cache .cache --json
+pagemoe chat qwen3-8b --cache .cache --auto --stats
+```
+
+The first two commands are offline. The third downloads the selected checkpoint into a verified local cache if needed. The new `--auto` option chooses the weight buffer and prompt width using available RAM. It also adjusts the reader count using actual layer timings. Use `--directory .cache/qwen3-8b` in place of `--cache .cache` to forbid network access.
+
+| Model key | Download including tokenizer | Weight files |
+| --- | ---: | ---: |
+| `qwen3-8b` | 4.62 GB | 1 |
+| `qwen3-14b` | 8.32 GB | 2 |
+| `qwen3-32b` | 18.44 GB | 4 |
+
+For a second drive, add `--spill /path/to/existing/cache` alongside `--cache`. The planner places whole files across the two drives. If disk is scarce but RAM is plentiful, `pagemoe chat qwen3-8b --fetch --stats` downloads into RAM for one session. This mode needs the full checkpoint in memory and downloads it again next time. Our M4 Pro with 24 GiB RAM decoded a 16-token 8B writing sample at roughly 3 tokens/s. Larger models can be much slower, especially when a full checkpoint cannot stay in the filesystem cache.
+
+[Explore the hardware planner](https://rudycelekli.github.io/pagemoe/#scale) · [Read the reproduction guide](research/scale.md)
 
 ### Adapt while generating
 

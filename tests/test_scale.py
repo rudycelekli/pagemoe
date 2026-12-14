@@ -127,3 +127,130 @@ class ScaleTests(unittest.TestCase):
                 WeightWindow(root, stage(left, left), 1)
             with self.assertRaisesRegex(ValueError, "corrupt"):
                 WeightWindow(root, replace(spec, weights=(spec.weights[0], "0"*64)), 1)
+
+
+class ScaleEvidenceTests(unittest.TestCase):
+    @staticmethod
+    def read(name):
+        import json
+        return json.loads((Path(__file__).resolve().parents[1]/name).read_text())
+
+    def test_laptop_pairs(self):
+        from pagemoe.bench import timing
+        d = self.read("results/qwen3-8b-laptop.json")
+        self.assertEqual(d["revision"], MODELS["qwen3-8b"].revision)
+        self.assertEqual([r["tile"] for r in d["runs"]], [8,32,8,32,32,8,32,8])
+        refs = {}
+        for row in d["runs"]:
+            ids = row["ids"]
+            self.assertEqual(refs.setdefault(row["prompt"], ids), ids)
+            self.assertEqual(len(row["token_ms"]), len(ids))
+            metrics = timing(row["token_ms"], row["total_ms"])
+            self.assertEqual(metrics["first_ms"], row["first_ms"])
+            self.assertAlmostEqual(metrics["decode_tps"], row["decode_tps"])
+        self.assertEqual([len(refs[i]) for i in range(2)], [1,16])
+
+    def test_linux_runs(self):
+        from pagemoe.bench import timing
+        d = self.read("docs/scale.json")
+        self.assertEqual(set(d), {"capital", "count"})
+        for task, study in d.items():
+            self.assertEqual(set(study["models"]), {"qwen3-8b", "qwen3-14b", "qwen3-32b"})
+            for key, item in study["models"].items():
+                spec = MODELS[key]
+                self.assertEqual(item["revision"], spec.revision)
+                self.assertEqual(item["plan"]["weight_bytes"], spec.weight_bytes)
+                self.assertEqual(item["plan"]["shards"], len(spec.weight_files))
+                self.assertEqual(item["plan"]["missing_bytes"], 0)
+                self.assertEqual(item["model"], key)
+                self.assertEqual(item["cpus"], 4)
+                self.assertGreater(item["download_s"], 0)
+                if key == "qwen3-32b":
+                    self.assertGreater(spec.weight_bytes, item["ram_bytes"])
+                a, b = item["trials"]
+                self.assertGreaterEqual(a["tile"], len(item["input_ids"]))
+                self.assertEqual(b["tile"], 8)
+                self.assertLess(a["payload_bytes"], b["payload_bytes"])
+                for row in (a, b):
+                    self.assertEqual(row["ids"], item["reference_ids"])
+                    self.assertEqual(len(row["ids"]), len(row["token_ms"]))
+                    self.assertTrue(0 < row["peak_buffer_bytes"] <= item["plan"]["window_mib"]*MIB)
+                    self.assertGreaterEqual(row["total_ms"], row["token_ms"][-1])
+                    metrics = timing(row["token_ms"], row["total_ms"])
+                    self.assertEqual(metrics["first_ms"], row["first_ms"])
+                    self.assertAlmostEqual(metrics["decode_tps"], row["decode_tps"])
+                    if task == "capital":
+                        self.assertEqual(row["output"].rstrip("."), "Paris")
+                    else:
+                        self.assertEqual(len(row["ids"]), 6)
+                        self.assertGreaterEqual(row["storage_read_bytes"], 0)
+
+
+class DownloadTests(unittest.TestCase):
+    def test_range_retry_and_truncation(self):
+        import io
+        from pagemoe.qwen import ranges
+
+        def response(data, header):
+            f = io.BytesIO(data)
+            f.status = 206
+            f.headers = {"Content-Range": header}
+            return f
+
+        with patch("time.sleep"), patch("urllib.request.urlopen", side_effect=[
+            response(b"bad", "bytes 1-3/3"), response(b"x", "bytes 0-2/3"),
+            response(b"abc", "bytes 0-2/3")
+        ]) as req:
+            self.assertEqual(list(ranges("https://example.org/model", 3)), [(0, b"abc")])
+            self.assertEqual(req.call_count, 3)
+        with patch("time.sleep"), patch("urllib.request.urlopen", side_effect=OSError):
+            with self.assertRaisesRegex(ValueError, "byte 0"):
+                list(ranges("https://example.org/model", 3))
+
+    def test_disk_loss_stops_range(self):
+        from pagemoe.qwen import ranges
+        from types import SimpleNamespace
+
+        with patch("shutil.disk_usage", return_value=SimpleNamespace(free=RESERVE)), \
+                patch("urllib.request.urlopen") as fetch:
+            with self.assertRaisesRegex(ValueError, "disk space"):
+                list(ranges("https://example.org/model", 100, destination=Path(".")))
+            fetch.assert_not_called()
+
+    def test_two_volumes_install_verify_and_reopen(self):
+        import hashlib
+        import io
+        from pagemoe.qwen import checked
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            left, right = root/"primary", root/"secondary"
+            body = b"abc"
+            token = b"{}"
+            spec = replace(MODELS["qwen3-14b"], weights=(3, hashlib.sha256(body).hexdigest()),
+                           extra_shards=((3, hashlib.sha256(body).hexdigest()),),
+                           tokenizer=(2, hashlib.sha256(token).hexdigest()))
+            with patch("pagemoe.resources.volume", side_effect=[(1, RESERVE+5), (2, RESERVE+3)]):
+                layout = SplitCache(left, right, spec)
+            with patch("urllib.request.urlopen", side_effect=[io.BytesIO(token), io.BytesIO(body), io.BytesIO(body)]):
+                prepare(layout, spec)
+            self.assertEqual(sum(f.stat().st_size for f in left.iterdir()), 5)
+            self.assertEqual(sum(f.stat().st_size for f in right.iterdir()), 3)
+            with patch("pagemoe.resources.volume", side_effect=[(1, 0), (2, 0)]):
+                reopened = SplitCache(left, right, spec)
+            with patch("urllib.request.urlopen") as network:
+                prepare(reopened, spec)
+                network.assert_not_called()
+            for name in spec.weight_files:
+                with checked(name, reopened, spec) as data:
+                    self.assertEqual(data[:], body)
+
+    def test_low_memory_thresholds(self):
+        from pagemoe.resources import settings
+        spec = MODELS["qwen3-32b"]
+        self.assertEqual(settings(256*MIB, spec.weight_bytes), (1, 8))
+        self.assertEqual(settings(512*MIB, spec.weight_bytes), (2, 16))
+        self.assertEqual(settings(1024*MIB, spec.weight_bytes), (4, 32))
+        with patch("pagemoe.resources.memory_available", return_value=240*MIB):
+            with self.assertRaisesRegex(ValueError, "256 MiB"):
+                ResourcePolicy(spec)

@@ -70,13 +70,23 @@ def run(args):
     spec = MODELS[args.model]
     start = time.perf_counter()
     root = args.directory
+    progress = None
+    if getattr(args, "stats", False):
+        import sys
+
+        def progress(message):
+            print(message, file=sys.stderr, flush=True)
+
     if args.cache:
         root = args.cache / args.model
         if args.spill:
             from .resources import SplitCache
 
             root = SplitCache(root, args.spill / args.model, spec)
-        prepare(root, spec)
+        prepare(root, spec, progress=progress)
+    if progress:
+        status = "Verifying local files" if root else "Downloading into RAM and verifying"
+        progress(f"{status} · {spec.weight_bytes/1e9:.2f} GB of weights")
     model = Decoder(root, spec, tile=args.tile, window_mib=args.window_mib,
                     lookup=args.lookup, readers=args.readers, adaptive=args.adaptive, auto=args.auto)
     try:

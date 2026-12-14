@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Run a sparse language model in your browser. Check every skipped channel against dense math and explore real Amazon Ergo measurements.">
 <title>PageMoE · Gradia Labs</title>
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css?v=9">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css?v=10">
 </head>
 <body>
 <header><a class="brand" href="./"><img src="mark.svg" alt="" width="36" height="36">PageMoE</a>
@@ -15,6 +15,7 @@
 <div class="intro"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Live CPU experiment</div>
 <h1>See what the model skips.</h1>
 <p>Write a story one token at a time. Watch five layers choose which weights to use. Run both calculations to check the result yourself.</p>
+<p><a href="#scale"><b>Can Qwen3 32B run when the weights exceed RAM? →</b></a></p>
 <p><a href="#adaptive">Explore adaptive inference →</a> &nbsp; <a href="#readers">Compare six CPU models →</a></p></div>
 <div class="grid">
 <section class="paper">
@@ -43,6 +44,48 @@
 <small id="measure-note">Run locally for browser timings. First token includes prompt processing, excluding model load.</small>
 <div class="detail"><h3>What just ran?</h3><p><a href="https://huggingface.co/AntonKorznikov/SparseTransformer">SparseTransformer</a> is a small model trained on TinyStories. Its architecture keeps up to eight positive channels per layer. This demo loads the model into memory and skips multiplications in the second feed-forward matrix. With checking enabled, it also runs the full matrix and compares every output. The percentage describes the sparse calculation alone.</p>
 <p><a href="#models">Compare five local CPU models →</a></p><p><a href="#direct">See the new Amazon Ergo CPU benchmark →</a></p></div>
+</div>
+<div id="scale" hidden>
+<div class="intro">
+<div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Qwen3 · 4-bit &nbsp; / &nbsp; CPU only</div>
+<h1>A model larger than RAM.</h1>
+<p>The 32B checkpoint occupied 18.43 GB. A Linux machine with 16.76 GB of RAM generated an answer by reading weights in blocks. Explore what that saved and how long it took.</p>
+</div>
+<div class="line scale-picks">
+<div id="scale-models" role="group" aria-label="Model size"></div>
+<label>Experiment <select id="scale-task"><option value="capital">Capital · original CPU kernel</option><option value="count">Counting · x86 update</option></select></label>
+</div>
+<div class="grid">
+<section class="paper">
+<div class="line"><h2 id="scale-name">Checkpoint</h2><small>Measured · Linux</small></div>
+<div id="scale-bars"></div>
+<p id="scale-gap"></p>
+<small>Weights stay on disk. Process RSS includes the tokenizer, buffers and computation. The OS may use additional RAM to cache files.</small>
+</section>
+<section class="display" aria-live="polite">
+<div class="line"><h2>One reply</h2><b class="badge">Recorded</b></div>
+<div class="stats"><div><strong id="scale-first"></strong><small>first token</small></div><div><strong id="scale-total"></strong><small>total time</small></div></div>
+<p id="scale-prompt"></p>
+<p id="scale-answer"></p>
+<small id="scale-parity"></small>
+<div id="scale-setup"></div>
+</section>
+</div>
+<section class="stream scale-table">
+<div class="line"><h2>What did a wider pass change?</h2><a id="scale-ci" href="https://github.com/rudycelekli/pagemoe/actions">Source run ↗</a></div>
+<p id="scale-trade"></p>
+<div id="scale-results"></div>
+<p><small>Each setting ran once on the same prompt. The wider pass always went first. Requested bytes include rereads from the OS cache. Linux storage counters are shown where available. The two prompts used different builds and machines.</small></p>
+</section>
+<section class="detail">
+<h2>Would it fit on your laptop?</h2>
+<p>Enter the memory available now and the space left on your drive. This estimates a fresh install on one drive with a 512 MiB reserve. It doesn’t measure your device or predict speed.</p>
+<div class="scale-sliders"><label>Available RAM <output id="scale-ram-value"></output><input id="scale-ram" type="range" min="0" max="32" step="0.25" value="6"></label><label>Free storage <output id="scale-disk-value"></output><input id="scale-disk" type="range" min="0" max="40" step="0.25" value="24"></label></div>
+<p id="scale-fit" aria-live="polite"></p>
+<pre id="scale-command"></pre>
+<p>After <a href="https://github.com/rudycelekli/pagemoe#quick-start">installation</a>, the first command checks the actual machine offline. Chat downloads the selected weights on first use. You can also use two drives with <code>--spill</code>.</p>
+<p><a href="scale.json">Download the trials</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/scale.md">Method, Mac results and limits ↗</a> &nbsp; / &nbsp; <a href="#adaptive">Adaptive scheduling →</a></p>
+</section>
 </div>
 <div id="adaptive" hidden>
 <div class="intro">
@@ -85,7 +128,7 @@
 <p>After <a href="https://github.com/rudycelekli/pagemoe#quick-start">installation</a>, run the command above and paste these lines into chat. The first run downloads verified model files. Enter <code>/clear</code> to drop the previous prefix or <code>/quit</code> to exit.</p>
 <pre id="ad-questions"></pre>
 <p>One 24 GiB Mac, two rounds per mode, 12 output tokens per prompt. Timings exclude load. RSS is the peak for a process running three prompts. The OS can cache files. The 32 MiB limit applies to retained attention state. Longer requests bypass reuse and can use more working RAM.</p>
-<p><a href="adaptive.json">All 72 replies</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/adaptive.md">Protocol and limitations ↗</a> &nbsp; / &nbsp; <a href="#readers">Six-model study →</a></p>
+<p><a href="#scale">Compare 8B, 14B and 32B →</a> &nbsp; / &nbsp; <a href="adaptive.json">All 72 replies</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/adaptive.md">Protocol and limitations ↗</a> &nbsp; / &nbsp; <a href="#readers">Six-model study →</a></p>
 </section>
 </div>
 <div id="readers" hidden>
@@ -369,4 +412,4 @@
 <p><a href="response.json">All token timings</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/README.md">Read the Gradia Labs research log ↗</a></p></div></details></div>
 </main>
 <footer><span>PageMoE by <a href="https://gradiahq.com">Gradia Labs ↗</a></span><a href="https://github.com/rudycelekli/pagemoe">Get the CPU runtime ↗</a></footer>
-<script src="lab.js?v=9" defer></script></body></html>
+<script src="scale.js?v=10" defer></script><script src="lab.js?v=10" defer></script></body></html>

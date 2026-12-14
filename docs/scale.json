@@ -1,0 +1,1401 @@
+{
+  "capital": {
+    "run": 49203557307,
+    "commit": "7b59f3cf0ade2a856f0a3523ddd42fe59e9ba4f4",
+    "models": {
+      "qwen3-8b": {
+        "reference_ids": [
+          59604
+        ],
+        "model": "qwen3-8b",
+        "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+        "load_s": 3.2376464949999786,
+        "plan": {
+          "free_bytes": 89676357632,
+          "missing_bytes": 0,
+          "invalid_files": [],
+          "reserve_bytes": 536870912,
+          "fits_disk": true,
+          "available_bytes": 15091957760,
+          "weight_bytes": 4607835174,
+          "shards": 1,
+          "window_mib": 8,
+          "tile": 32,
+          "kv_bytes_per_token": 294912,
+          "fits_estimated_cache": true
+        },
+        "prompt": "What is the capital of France? Answer in one word.",
+        "input_ids": [
+          151644,
+          872,
+          198,
+          3838,
+          374,
+          279,
+          6722,
+          315,
+          9625,
+          30,
+          21806,
+          304,
+          825,
+          3409,
+          13,
+          151645,
+          198,
+          151644,
+          77091,
+          198,
+          151667,
+          271,
+          151668,
+          271
+        ],
+        "trials": [
+          {
+            "mode": "wide",
+            "tile": 32,
+            "output": "Paris",
+            "payload_bytes": 8514167040,
+            "reads": 9453,
+            "peak_buffer_bytes": 8386560,
+            "policy": {
+              "max_readers": 4,
+              "widths": {
+                "1": {
+                  "chosen": 4,
+                  "standard_layers": 3,
+                  "parallel_layers": 33,
+                  "reviews": 1,
+                  "switches": 1,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 74.003273,
+                      "parallel_ms": 65.74013,
+                      "chosen": 4
+                    }
+                  ]
+                },
+                "24": {
+                  "chosen": 0,
+                  "standard_layers": 33,
+                  "parallel_layers": 3,
+                  "reviews": 1,
+                  "switches": 0,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 333.307458,
+                      "parallel_ms": 328.15093,
+                      "chosen": 0
+                    }
+                  ]
+                }
+              }
+            },
+            "ids": [
+              59604
+            ],
+            "token_ms": [
+              12202.102911999988
+            ],
+            "first_ms": 12202.102911999988,
+            "decode_tps": null,
+            "p95_gap_ms": null,
+            "total_ms": 14798.621508999986,
+            "peak_rss_bytes": 187883520,
+            "minor_faults": 42899,
+            "major_faults": 3
+          },
+          {
+            "mode": "eight",
+            "tile": 8,
+            "output": "Paris",
+            "payload_bytes": 16328155392,
+            "reads": 27489,
+            "peak_buffer_bytes": 8386560,
+            "policy": {
+              "max_readers": 4,
+              "widths": {
+                "1": {
+                  "chosen": 4,
+                  "standard_layers": 3,
+                  "parallel_layers": 33,
+                  "reviews": 1,
+                  "switches": 1,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 75.196633,
+                      "parallel_ms": 66.813374,
+                      "chosen": 4
+                    }
+                  ]
+                },
+                "8": {
+                  "chosen": 4,
+                  "standard_layers": 3,
+                  "parallel_layers": 105,
+                  "reviews": 1,
+                  "switches": 1,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 121.611965,
+                      "parallel_ms": 111.834703,
+                      "chosen": 4
+                    }
+                  ]
+                }
+              }
+            },
+            "ids": [
+              59604
+            ],
+            "token_ms": [
+              12359.900450999987
+            ],
+            "first_ms": 12359.900450999987,
+            "decode_tps": null,
+            "p95_gap_ms": null,
+            "total_ms": 14960.934307999993,
+            "peak_rss_bytes": 187883520,
+            "minor_faults": 42899,
+            "major_faults": 4
+          }
+        ],
+        "python": "3.12.16",
+        "os": "Linux",
+        "machine": "x86_64",
+        "cpus": 4,
+        "ram_bytes": 16464273408,
+        "numpy": "2.5.5",
+        "tokenizers": "0.23.3",
+        "job": 151366447632,
+        "download_s": 32.00127118800003
+      },
+      "qwen3-14b": {
+        "reference_ids": [
+          59604,
+          13
+        ],
+        "model": "qwen3-14b",
+        "revision": "a4d9b2df59d2c150bef02fcbe0d91046b7ca33a4",
+        "load_s": 5.603803859999999,
+        "plan": {
+          "free_bytes": 85976289280,
+          "missing_bytes": 0,
+          "invalid_files": [],
+          "reserve_bytes": 536870912,
+          "fits_disk": true,
+          "available_bytes": 15060729856,
+          "weight_bytes": 8307898514,
+          "shards": 2,
+          "window_mib": 16,
+          "tile": 64,
+          "kv_bytes_per_token": 327680,
+          "fits_estimated_cache": true
+        },
+        "prompt": "What is the capital of France? Answer in one word.",
+        "input_ids": [
+          151644,
+          872,
+          198,
+          3838,
+          374,
+          279,
+          6722,
+          315,
+          9625,
+          30,
+          21806,
+          304,
+          825,
+          3409,
+          13,
+          151645,
+          198,
+          151644,
+          77091,
+          198,
+          151667,
+          271,
+          151668,
+          271
+        ],
+        "trials": [
+          {
+            "mode": "wide",
+            "tile": 64,
+            "output": "Paris.",
+            "payload_bytes": 15738788160,
+            "reads": 8271,
+            "peak_buffer_bytes": 16776000,
+            "policy": {
+              "max_readers": 4,
+              "widths": {
+                "1": {
+                  "chosen": 4,
+                  "standard_layers": 3,
+                  "parallel_layers": 37,
+                  "reviews": 1,
+                  "switches": 1,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 120.97049,
+                      "parallel_ms": 105.864769,
+                      "chosen": 4
+                    }
+                  ]
+                },
+                "24": {
+                  "chosen": 0,
+                  "standard_layers": 37,
+                  "parallel_layers": 3,
+                  "reviews": 1,
+                  "switches": 0,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 529.483203,
+                      "parallel_ms": 513.580659,
+                      "chosen": 0
+                    }
+                  ]
+                }
+              }
+            },
+            "ids": [
+              59604,
+              13
+            ],
+            "token_ms": [
+              21543.96331400001,
+              26053.127825000003
+            ],
+            "first_ms": 21543.96331400001,
+            "decode_tps": 0.2217705735864206,
+            "p95_gap_ms": 4509.164510999992,
+            "total_ms": 26053.137646999985,
+            "peak_rss_bytes": 323022848,
+            "minor_faults": 42953,
+            "major_faults": 3
+          },
+          {
+            "mode": "eight",
+            "tile": 8,
+            "output": "Paris.",
+            "payload_bytes": 30602352960,
+            "reads": 24963,
+            "peak_buffer_bytes": 16776000,
+            "policy": {
+              "max_readers": 4,
+              "widths": {
+                "1": {
+                  "chosen": 4,
+                  "standard_layers": 3,
+                  "parallel_layers": 37,
+                  "reviews": 1,
+                  "switches": 1,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 119.233656,
+                      "parallel_ms": 104.918237,
+                      "chosen": 4
+                    }
+                  ]
+                },
+                "8": {
+                  "chosen": 4,
+                  "standard_layers": 3,
+                  "parallel_layers": 117,
+                  "reviews": 1,
+                  "switches": 1,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 192.679021,
+                      "parallel_ms": 177.259738,
+                      "chosen": 4
+                    }
+                  ]
+                }
+              }
+            },
+            "ids": [
+              59604,
+              13
+            ],
+            "token_ms": [
+              21659.508198999985,
+              26152.35561099999
+            ],
+            "first_ms": 21659.508198999985,
+            "decode_tps": 0.2225759987595142,
+            "p95_gap_ms": 4492.847412000006,
+            "total_ms": 26152.364296999993,
+            "peak_rss_bytes": 323022848,
+            "minor_faults": 42974,
+            "major_faults": 4
+          }
+        ],
+        "python": "3.12.16",
+        "os": "Linux",
+        "machine": "x86_64",
+        "cpus": 4,
+        "ram_bytes": 16464265216,
+        "numpy": "2.5.5",
+        "tokenizers": "0.23.3",
+        "job": 151366447909,
+        "download_s": 35.363236583
+      },
+      "qwen3-32b": {
+        "reference_ids": [
+          59604
+        ],
+        "model": "qwen3-32b",
+        "revision": "bcaaf7f538adf166c1080a2befdb4f6019f66639",
+        "load_s": 26.482354647999983,
+        "plan": {
+          "free_bytes": 72414875648,
+          "missing_bytes": 0,
+          "invalid_files": [],
+          "reserve_bytes": 536870912,
+          "fits_disk": true,
+          "available_bytes": 15654412288,
+          "weight_bytes": 18429850874,
+          "shards": 4,
+          "window_mib": 16,
+          "tile": 64,
+          "kv_bytes_per_token": 524288,
+          "fits_estimated_cache": false
+        },
+        "prompt": "What is the capital of France? Answer in one word.",
+        "input_ids": [
+          151644,
+          872,
+          198,
+          3838,
+          374,
+          279,
+          6722,
+          315,
+          9625,
+          30,
+          21806,
+          304,
+          825,
+          3409,
+          13,
+          151645,
+          198,
+          151644,
+          77091,
+          198,
+          151667,
+          271,
+          151668,
+          271
+        ],
+        "trials": [
+          {
+            "mode": "wide",
+            "tile": 64,
+            "output": "Paris",
+            "payload_bytes": 35981547840,
+            "reads": 26859,
+            "peak_buffer_bytes": 16776000,
+            "policy": {
+              "max_readers": 4,
+              "widths": {
+                "1": {
+                  "chosen": 4,
+                  "standard_layers": 24,
+                  "parallel_layers": 40,
+                  "reviews": 4,
+                  "switches": 3,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 152.847415,
+                      "parallel_ms": 192.724212,
+                      "chosen": 0
+                    },
+                    {
+                      "layer": 18,
+                      "reason": "slowdown",
+                      "standard_ms": 454.507778,
+                      "parallel_ms": 369.348222,
+                      "chosen": 4
+                    },
+                    {
+                      "layer": 41,
+                      "reason": "slowdown",
+                      "standard_ms": 207.067028,
+                      "parallel_ms": 243.262351,
+                      "chosen": 0
+                    },
+                    {
+                      "layer": 53,
+                      "reason": "slowdown",
+                      "standard_ms": 563.143207,
+                      "parallel_ms": 472.575848,
+                      "chosen": 4
+                    }
+                  ]
+                },
+                "24": {
+                  "chosen": 4,
+                  "standard_layers": 3,
+                  "parallel_layers": 61,
+                  "reviews": 1,
+                  "switches": 1,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 991.970221,
+                      "parallel_ms": 904.027257,
+                      "chosen": 4
+                    }
+                  ]
+                }
+              }
+            },
+            "ids": [
+              59604
+            ],
+            "token_ms": [
+              56371.69996599999
+            ],
+            "first_ms": 56371.69996599999,
+            "decode_tps": null,
+            "p95_gap_ms": null,
+            "total_ms": 77146.825616,
+            "peak_rss_bytes": 457773056,
+            "minor_faults": 43135,
+            "major_faults": 23
+          },
+          {
+            "mode": "eight",
+            "tile": 8,
+            "output": "Paris",
+            "payload_bytes": 71087872320,
+            "reads": 57333,
+            "peak_buffer_bytes": 16776000,
+            "policy": {
+              "max_readers": 4,
+              "widths": {
+                "1": {
+                  "chosen": 4,
+                  "standard_layers": 15,
+                  "parallel_layers": 49,
+                  "reviews": 3,
+                  "switches": 1,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 155.38109,
+                      "parallel_ms": 195.128635,
+                      "chosen": 0
+                    },
+                    {
+                      "layer": 18,
+                      "reason": "slowdown",
+                      "standard_ms": 430.243789,
+                      "parallel_ms": 386.743116,
+                      "chosen": 4
+                    },
+                    {
+                      "layer": 62,
+                      "reason": "slowdown",
+                      "standard_ms": 117.447055,
+                      "parallel_ms": 110.563488,
+                      "chosen": 4
+                    }
+                  ]
+                },
+                "8": {
+                  "chosen": 4,
+                  "standard_layers": 15,
+                  "parallel_layers": 177,
+                  "reviews": 5,
+                  "switches": 1,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 566.095041,
+                      "parallel_ms": 449.274338,
+                      "chosen": 4
+                    },
+                    {
+                      "layer": 68,
+                      "reason": "slowdown",
+                      "standard_ms": 313.786549,
+                      "parallel_ms": 268.431869,
+                      "chosen": 4
+                    },
+                    {
+                      "layer": 82,
+                      "reason": "slowdown",
+                      "standard_ms": 446.64386,
+                      "parallel_ms": 410.587288,
+                      "chosen": 4
+                    },
+                    {
+                      "layer": 126,
+                      "reason": "slowdown",
+                      "standard_ms": 237.14606,
+                      "parallel_ms": 230.433349,
+                      "chosen": 4
+                    },
+                    {
+                      "layer": 137,
+                      "reason": "slowdown",
+                      "standard_ms": 555.154323,
+                      "parallel_ms": 539.879917,
+                      "chosen": 4
+                    }
+                  ]
+                }
+              }
+            },
+            "ids": [
+              59604
+            ],
+            "token_ms": [
+              75578.56367900001
+            ],
+            "first_ms": 75578.56367900001,
+            "decode_tps": null,
+            "p95_gap_ms": null,
+            "total_ms": 96313.15600100004,
+            "peak_rss_bytes": 457773056,
+            "minor_faults": 43157,
+            "major_faults": 24
+          }
+        ],
+        "python": "3.12.16",
+        "os": "Linux",
+        "machine": "x86_64",
+        "cpus": 4,
+        "ram_bytes": 16760320000,
+        "numpy": "2.5.5",
+        "tokenizers": "0.23.3",
+        "job": 151366447881,
+        "download_s": 105.26663539399999
+      }
+    }
+  },
+  "count": {
+    "run": 49204342722,
+    "commit": "1d1f53a42e6af114affcb3ec744a9b24e29d4a07",
+    "models": {
+      "qwen3-8b": {
+        "reference_ids": [
+          603,
+          11,
+          1378,
+          11,
+          2326,
+          11
+        ],
+        "model": "qwen3-8b",
+        "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+        "load_s": 3.251534246999995,
+        "plan": {
+          "free_bytes": 89676230656,
+          "missing_bytes": 0,
+          "invalid_files": [],
+          "reserve_bytes": 536870912,
+          "fits_disk": true,
+          "available_bytes": 15217684480,
+          "weight_bytes": 4607835174,
+          "shards": 1,
+          "window_mib": 8,
+          "tile": 32,
+          "kv_bytes_per_token": 294912,
+          "fits_estimated_cache": true
+        },
+        "prompt": "Count from one to five in English. Use words separated by commas.",
+        "limit": 6,
+        "input_ids": [
+          151644,
+          872,
+          198,
+          2507,
+          504,
+          825,
+          311,
+          4236,
+          304,
+          6364,
+          13,
+          5443,
+          4244,
+          18663,
+          553,
+          76602,
+          13,
+          151645,
+          198,
+          151644,
+          77091,
+          198,
+          151667,
+          271,
+          151668,
+          271
+        ],
+        "trials": [
+          {
+            "mode": "wide",
+            "tile": 32,
+            "available": 15164469248,
+            "storage_read_bytes": 352256,
+            "output": "one, two, three,",
+            "payload_bytes": 25542399744,
+            "reads": 38298,
+            "peak_buffer_bytes": 8386560,
+            "policy": {
+              "max_readers": 4,
+              "widths": {
+                "1": {
+                  "chosen": 4,
+                  "standard_layers": 6,
+                  "parallel_layers": 174,
+                  "reviews": 2,
+                  "switches": 1,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 45.453481,
+                      "parallel_ms": 36.064913,
+                      "chosen": 4
+                    },
+                    {
+                      "layer": 140,
+                      "reason": "periodic",
+                      "standard_ms": 45.567139,
+                      "parallel_ms": 35.818283,
+                      "chosen": 4
+                    }
+                  ]
+                },
+                "26": {
+                  "chosen": 0,
+                  "standard_layers": 33,
+                  "parallel_layers": 3,
+                  "reviews": 1,
+                  "switches": 0,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 315.86062,
+                      "parallel_ms": 301.662082,
+                      "chosen": 0
+                    }
+                  ]
+                }
+              }
+            },
+            "ids": [
+              603,
+              11,
+              1378,
+              11,
+              2326,
+              11
+            ],
+            "token_ms": [
+              10932.816951000006,
+              12359.026393999982,
+              13759.611657999983,
+              15160.595857999993,
+              16583.543217,
+              17975.086129999992
+            ],
+            "first_ms": 10932.816951000006,
+            "decode_tps": 0.7099984213767313,
+            "p95_gap_ms": 1425.557026199982,
+            "total_ms": 17975.094466000002,
+            "peak_rss_bytes": 187736064,
+            "minor_faults": 42983,
+            "major_faults": 3
+          },
+          {
+            "mode": "eight",
+            "tile": 8,
+            "available": 15366205440,
+            "storage_read_bytes": 36864,
+            "output": "one, two, three,",
+            "payload_bytes": 37263382272,
+            "reads": 62733,
+            "peak_buffer_bytes": 8386560,
+            "policy": {
+              "max_readers": 4,
+              "widths": {
+                "1": {
+                  "chosen": 4,
+                  "standard_layers": 6,
+                  "parallel_layers": 174,
+                  "reviews": 2,
+                  "switches": 1,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 46.073303,
+                      "parallel_ms": 36.404414,
+                      "chosen": 4
+                    },
+                    {
+                      "layer": 140,
+                      "reason": "periodic",
+                      "standard_ms": 46.029318,
+                      "parallel_ms": 35.953953,
+                      "chosen": 4
+                    }
+                  ]
+                },
+                "2": {
+                  "chosen": 4,
+                  "standard_layers": 3,
+                  "parallel_layers": 33,
+                  "reviews": 1,
+                  "switches": 1,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 52.122142,
+                      "parallel_ms": 43.147906,
+                      "chosen": 4
+                    }
+                  ]
+                },
+                "8": {
+                  "chosen": 4,
+                  "standard_layers": 3,
+                  "parallel_layers": 105,
+                  "reviews": 1,
+                  "switches": 1,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 96.591709,
+                      "parallel_ms": 87.734575,
+                      "chosen": 4
+                    }
+                  ]
+                }
+              }
+            },
+            "ids": [
+              603,
+              11,
+              1378,
+              11,
+              2326,
+              11
+            ],
+            "token_ms": [
+              11302.721292000002,
+              12736.543412999992,
+              14140.413163000005,
+              15543.551726000003,
+              16976.65033199999,
+              18372.834511999998
+            ],
+            "first_ms": 11302.721292000002,
+            "decode_tps": 0.7072022532617946,
+            "p95_gap_ms": 1433.6774179999895,
+            "total_ms": 18372.844007999985,
+            "peak_rss_bytes": 187736064,
+            "minor_faults": 42992,
+            "major_faults": 4
+          }
+        ],
+        "python": "3.12.16",
+        "os": "Linux",
+        "machine": "x86_64",
+        "cpus": 4,
+        "ram_bytes": 16464277504,
+        "numpy": "2.5.5",
+        "tokenizers": "0.23.3",
+        "job": 151368989036,
+        "download_s": 34.977233215
+      },
+      "qwen3-14b": {
+        "reference_ids": [
+          3966,
+          11,
+          9043,
+          11,
+          14513,
+          11
+        ],
+        "model": "qwen3-14b",
+        "revision": "a4d9b2df59d2c150bef02fcbe0d91046b7ca33a4",
+        "load_s": 6.070775525999991,
+        "plan": {
+          "free_bytes": 82536714240,
+          "missing_bytes": 0,
+          "invalid_files": [],
+          "reserve_bytes": 536870912,
+          "fits_disk": true,
+          "available_bytes": 15557894144,
+          "weight_bytes": 8307898514,
+          "shards": 2,
+          "window_mib": 16,
+          "tile": 64,
+          "kv_bytes_per_token": 327680,
+          "fits_estimated_cache": true
+        },
+        "prompt": "Count from one to five in English. Use words separated by commas.",
+        "limit": 6,
+        "input_ids": [
+          151644,
+          872,
+          198,
+          2507,
+          504,
+          825,
+          311,
+          4236,
+          304,
+          6364,
+          13,
+          5443,
+          4244,
+          18663,
+          553,
+          76602,
+          13,
+          151645,
+          198,
+          151644,
+          77091,
+          198,
+          151667,
+          271,
+          151668,
+          271
+        ],
+        "trials": [
+          {
+            "mode": "wide",
+            "tile": 64,
+            "available": 15499018240,
+            "storage_read_bytes": 352256,
+            "output": "One, Two, Three,",
+            "payload_bytes": 47216237760,
+            "reads": 10992,
+            "peak_buffer_bytes": 16776000,
+            "policy": {
+              "max_readers": 4,
+              "widths": {
+                "1": {
+                  "chosen": 0,
+                  "standard_layers": 194,
+                  "parallel_layers": 6,
+                  "reviews": 2,
+                  "switches": 0,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 74.595112,
+                      "parallel_ms": 71.518222,
+                      "chosen": 0
+                    },
+                    {
+                      "layer": 140,
+                      "reason": "periodic",
+                      "standard_ms": 74.918411,
+                      "parallel_ms": 71.182771,
+                      "chosen": 0
+                    }
+                  ]
+                },
+                "26": {
+                  "chosen": 0,
+                  "standard_layers": 37,
+                  "parallel_layers": 3,
+                  "reviews": 1,
+                  "switches": 0,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 704.146932,
+                      "parallel_ms": 703.550482,
+                      "chosen": 0
+                    }
+                  ]
+                }
+              }
+            },
+            "ids": [
+              3966,
+              11,
+              9043,
+              11,
+              14513,
+              11
+            ],
+            "token_ms": [
+              28606.267119999997,
+              31818.775981999992,
+              35022.81492099999,
+              38208.41671,
+              41388.54173199999,
+              44598.97125399999
+            ],
+            "first_ms": 28606.267119999997,
+            "decode_tps": 0.3126425623900686,
+            "p95_gap_ms": 3212.092993999996,
+            "total_ms": 44598.978116,
+            "peak_rss_bytes": 322584576,
+            "minor_faults": 42968,
+            "major_faults": 2
+          },
+          {
+            "mode": "eight",
+            "tile": 8,
+            "available": 15605284864,
+            "storage_read_bytes": 36864,
+            "output": "One, Two, Three,",
+            "payload_bytes": 69511584960,
+            "reads": 16023,
+            "peak_buffer_bytes": 16776000,
+            "policy": {
+              "max_readers": 4,
+              "widths": {
+                "1": {
+                  "chosen": 0,
+                  "standard_layers": 194,
+                  "parallel_layers": 6,
+                  "reviews": 2,
+                  "switches": 0,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 74.863398,
+                      "parallel_ms": 71.734361,
+                      "chosen": 0
+                    },
+                    {
+                      "layer": 140,
+                      "reason": "periodic",
+                      "standard_ms": 75.318274,
+                      "parallel_ms": 71.678913,
+                      "chosen": 0
+                    }
+                  ]
+                },
+                "2": {
+                  "chosen": 0,
+                  "standard_layers": 37,
+                  "parallel_layers": 3,
+                  "reviews": 1,
+                  "switches": 0,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 88.620494,
+                      "parallel_ms": 87.821982,
+                      "chosen": 0
+                    }
+                  ]
+                },
+                "8": {
+                  "chosen": 0,
+                  "standard_layers": 117,
+                  "parallel_layers": 3,
+                  "reviews": 1,
+                  "switches": 0,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 225.330616,
+                      "parallel_ms": 229.462537,
+                      "chosen": 0
+                    }
+                  ]
+                }
+              }
+            },
+            "ids": [
+              3966,
+              11,
+              9043,
+              11,
+              14513,
+              11
+            ],
+            "token_ms": [
+              30994.607830999983,
+              34186.408275999995,
+              37425.41467700001,
+              40617.63219699999,
+              43798.96662500001,
+              46973.449167999985
+            ],
+            "first_ms": 30994.607830999983,
+            "decode_tps": 0.31291380235575583,
+            "p95_gap_ms": 3229.6486248000074,
+            "total_ms": 46973.45642199998,
+            "peak_rss_bytes": 322584576,
+            "minor_faults": 42977,
+            "major_faults": 3
+          }
+        ],
+        "python": "3.12.16",
+        "os": "Linux",
+        "machine": "x86_64",
+        "cpus": 4,
+        "ram_bytes": 16760315904,
+        "numpy": "2.5.5",
+        "tokenizers": "0.23.3",
+        "job": 151368988620,
+        "download_s": 42.604268065
+      },
+      "qwen3-32b": {
+        "reference_ids": [
+          3966,
+          11,
+          1378,
+          11,
+          2326,
+          11
+        ],
+        "model": "qwen3-32b",
+        "revision": "bcaaf7f538adf166c1080a2befdb4f6019f66639",
+        "load_s": 28.991464131000015,
+        "plan": {
+          "free_bytes": 72414691328,
+          "missing_bytes": 0,
+          "invalid_files": [],
+          "reserve_bytes": 536870912,
+          "fits_disk": true,
+          "available_bytes": 15637676032,
+          "weight_bytes": 18429850874,
+          "shards": 4,
+          "window_mib": 16,
+          "tile": 64,
+          "kv_bytes_per_token": 524288,
+          "fits_estimated_cache": false
+        },
+        "prompt": "Count from one to five in English. Use words separated by commas.",
+        "limit": 6,
+        "input_ids": [
+          151644,
+          872,
+          198,
+          2507,
+          504,
+          825,
+          311,
+          4236,
+          304,
+          6364,
+          13,
+          5443,
+          4244,
+          18663,
+          553,
+          76602,
+          13,
+          151645,
+          198,
+          151644,
+          77091,
+          198,
+          151667,
+          271,
+          151668,
+          271
+        ],
+        "trials": [
+          {
+            "mode": "wide",
+            "tile": 64,
+            "available": 15665037312,
+            "storage_read_bytes": 47860920320,
+            "output": "One, two, three,",
+            "payload_bytes": 107944516800,
+            "reads": 66459,
+            "peak_buffer_bytes": 16776000,
+            "policy": {
+              "max_readers": 4,
+              "widths": {
+                "1": {
+                  "chosen": 0,
+                  "standard_layers": 93,
+                  "parallel_layers": 227,
+                  "reviews": 9,
+                  "switches": 6,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 130.90915,
+                      "parallel_ms": 126.982104,
+                      "chosen": 0
+                    },
+                    {
+                      "layer": 18,
+                      "reason": "slowdown",
+                      "standard_ms": 429.425468,
+                      "parallel_ms": 361.213609,
+                      "chosen": 4
+                    },
+                    {
+                      "layer": 60,
+                      "reason": "slowdown",
+                      "standard_ms": 114.744561,
+                      "parallel_ms": 602.048731,
+                      "chosen": 0
+                    },
+                    {
+                      "layer": 73,
+                      "reason": "slowdown",
+                      "standard_ms": 598.333456,
+                      "parallel_ms": 504.643148,
+                      "chosen": 4
+                    },
+                    {
+                      "layer": 207,
+                      "reason": "periodic",
+                      "standard_ms": 130.412068,
+                      "parallel_ms": 162.565574,
+                      "chosen": 0
+                    },
+                    {
+                      "layer": 219,
+                      "reason": "slowdown",
+                      "standard_ms": 325.973245,
+                      "parallel_ms": 362.526132,
+                      "chosen": 0
+                    },
+                    {
+                      "layer": 259,
+                      "reason": "slowdown",
+                      "standard_ms": 185.071813,
+                      "parallel_ms": 644.323556,
+                      "chosen": 0
+                    },
+                    {
+                      "layer": 274,
+                      "reason": "slowdown",
+                      "standard_ms": 421.562104,
+                      "parallel_ms": 358.679879,
+                      "chosen": 4
+                    },
+                    {
+                      "layer": 316,
+                      "reason": "slowdown",
+                      "standard_ms": 115.304175,
+                      "parallel_ms": 598.693731,
+                      "chosen": 0
+                    }
+                  ]
+                },
+                "26": {
+                  "chosen": 0,
+                  "standard_layers": 61,
+                  "parallel_layers": 3,
+                  "reviews": 1,
+                  "switches": 0,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 1116.395296,
+                      "parallel_ms": 1146.104987,
+                      "chosen": 0
+                    }
+                  ]
+                }
+              }
+            },
+            "ids": [
+              3966,
+              11,
+              1378,
+              11,
+              2326,
+              11
+            ],
+            "token_ms": [
+              73508.44304099999,
+              94595.60880999999,
+              113829.24926799999,
+              134793.990744,
+              154225.306427,
+              175255.61443699998
+            ],
+            "first_ms": 73508.44304099999,
+            "decode_tps": 0.049141415249176805,
+            "p95_gap_ms": 21075.794217199997,
+            "total_ms": 175255.62060899998,
+            "peak_rss_bytes": 457023488,
+            "minor_faults": 43560,
+            "major_faults": 18
+          },
+          {
+            "mode": "eight",
+            "tile": 8,
+            "available": 15708798976,
+            "storage_read_bytes": 127863152640,
+            "output": "One, two, three,",
+            "payload_bytes": 160604003520,
+            "reads": 50997,
+            "peak_buffer_bytes": 16776000,
+            "policy": {
+              "max_readers": 4,
+              "widths": {
+                "1": {
+                  "chosen": 0,
+                  "standard_layers": 311,
+                  "parallel_layers": 9,
+                  "reviews": 3,
+                  "switches": 0,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 648.572266,
+                      "parallel_ms": 605.014271,
+                      "chosen": 0
+                    },
+                    {
+                      "layer": 140,
+                      "reason": "periodic",
+                      "standard_ms": 606.769912,
+                      "parallel_ms": 601.654834,
+                      "chosen": 0
+                    },
+                    {
+                      "layer": 274,
+                      "reason": "periodic",
+                      "standard_ms": 543.814436,
+                      "parallel_ms": 560.885184,
+                      "chosen": 0
+                    }
+                  ]
+                },
+                "2": {
+                  "chosen": 0,
+                  "standard_layers": 61,
+                  "parallel_layers": 3,
+                  "reviews": 1,
+                  "switches": 0,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 639.975352,
+                      "parallel_ms": 632.278648,
+                      "chosen": 0
+                    }
+                  ]
+                },
+                "8": {
+                  "chosen": 0,
+                  "standard_layers": 125,
+                  "parallel_layers": 67,
+                  "reviews": 4,
+                  "switches": 2,
+                  "recent": [
+                    {
+                      "layer": 6,
+                      "reason": "start",
+                      "standard_ms": 597.737761,
+                      "parallel_ms": 386.611092,
+                      "chosen": 4
+                    },
+                    {
+                      "layer": 67,
+                      "reason": "slowdown",
+                      "standard_ms": 354.014916,
+                      "parallel_ms": 642.990751,
+                      "chosen": 0
+                    },
+                    {
+                      "layer": 101,
+                      "reason": "slowdown",
+                      "standard_ms": 426.598943,
+                      "parallel_ms": 517.80088,
+                      "chosen": 0
+                    },
+                    {
+                      "layer": 128,
+                      "reason": "slowdown",
+                      "standard_ms": 651.95851,
+                      "parallel_ms": 644.89948,
+                      "chosen": 0
+                    }
+                  ]
+                }
+              }
+            },
+            "ids": [
+              3966,
+              11,
+              1378,
+              11,
+              2326,
+              11
+            ],
+            "token_ms": [
+              130044.10418200001,
+              168097.629702,
+              206866.27894100003,
+              245662.92164000004,
+              284352.21192699997,
+              322305.16486600006
+            ],
+            "first_ms": 130044.10418200001,
+            "decode_tps": 0.02600630612466032,
+            "p95_gap_ms": 38791.04400700002,
+            "total_ms": 322305.172811,
+            "peak_rss_bytes": 457023488,
+            "minor_faults": 43706,
+            "major_faults": 19
+          }
+        ],
+        "python": "3.12.16",
+        "os": "Linux",
+        "machine": "x86_64",
+        "cpus": 4,
+        "ram_bytes": 16760320000,
+        "numpy": "2.5.5",
+        "tokenizers": "0.23.3",
+        "job": 151368989088,
+        "download_s": 61.227438626
+      }
+    }
+  }
+}

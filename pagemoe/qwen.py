@@ -20,11 +20,17 @@ DEFAULT = MODELS["qwen3"]
 BASE, FILES = DEFAULT.base, DEFAULT.files
 
 
-def ranges(url, size, in_ram=False):
+def ranges(url, size, in_ram=False, destination=None):
     """Retry bounded, exact ranges. The caller still verifies the complete SHA-256."""
     from .resources import memory_available, MIB
 
     for start in range(0, size, 32*MIB):
+        if destination is not None:
+            import shutil
+            from .resources import RESERVE
+
+            if shutil.disk_usage(destination).free < (size-start)+RESERVE:
+                raise ValueError("free disk space fell below the requested download and reserve")
         if in_ram and memory_available() < 1024*MIB:
             raise MemoryError("insufficient headroom during download, use --cache")
         end = min(start+32*MIB, size)-1
@@ -370,7 +376,7 @@ class Decoder:
 Qwen = Decoder  # Existing Qwen3 API
 
 
-def prepare(root, spec=DEFAULT):
+def prepare(root, spec=DEFAULT, *, progress=None):
     """Stream to a verified local file. Never replace an existing user file."""
     from .resources import preflight
 
@@ -379,6 +385,8 @@ def prepare(root, spec=DEFAULT):
         dest = local_file(root, name)
         if dest.exists():
             continue  # checked by the loader
+        if progress:
+            progress(f"Downloading {name} · {size/1e9:.2f} GB")
         dest.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as tmp:
             temp = Path(tmp.name)
@@ -386,9 +394,11 @@ def prepare(root, spec=DEFAULT):
             h = hashlib.sha256()
             with temp.open("wb") as out:
                 if size >= 2 << 30:
-                    for _, chunk in ranges(spec.base + name, size):
+                    for offset, chunk in ranges(spec.base + name, size, destination=dest.parent):
                         h.update(chunk)
                         out.write(chunk)
+                        if progress and (offset+len(chunk)) % (512 << 20) == 0:
+                            progress(f"{name} · {(offset+len(chunk))/size:.0%}")
                 else:
                     with urllib.request.urlopen(spec.base + name, timeout=180) as src:
                         remaining = size

@@ -149,6 +149,7 @@ def main():
     stream.add_argument("--native", action="store_true")
     commands.add_parser("models", help="show native dense checkpoints and memory sizes offline")
     fit = commands.add_parser("fit", help="estimate RAM and disk fit without downloading")
+    fit.add_argument("--json", action="store_true", help="return exact byte counts and file placement")
     fit.add_argument("model", nargs="?", choices=MODELS)
     fit.add_argument("--cache", type=Path, default=Path(".cache"))
     fit.add_argument("--spill", type=Path, help="existing second cache directory on another drive")
@@ -238,7 +239,7 @@ def main():
         if args.cmd == "plan":
             result = plan(args.context, args.disk)
         elif args.cmd == "fit":
-            from .resources import SplitCache, memory_available, plan as model_plan
+            from .resources import SplitCache, fit_table, memory_available, plan as model_plan
 
             available = memory_available()
             result = {}
@@ -248,6 +249,9 @@ def main():
                 if args.spill:
                     root = SplitCache(root, args.spill/key, spec)
                 result[key] = model_plan(root, spec, available)
+            if not args.json:
+                print(fit_table(result))
+                return
         elif args.cmd == "tune":
             from .readers import tune
 

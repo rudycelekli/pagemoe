@@ -148,3 +148,30 @@ summary{cursor:pointer;font-weight:600}
 #adaptive .detail pre{min-height:0;font-size:14px}
 #adaptive .stats strong{font-size:clamp(27px,3.3vw,46px)}
 @media(max-width:540px){#ad-widths{font-size:10px}#ad-bars button{font-size:12px;grid-template-columns:112px 1fr 52px;gap:4px}#ad-bars b{font-size:11px}#adaptive .stats{gap:14px}#adaptive .line h2{font-size:19px}#ad-output,#ad-prompt{font-size:20px}}
+#scale h1{letter-spacing:-.045em;word-spacing:.04em}
+#scale .line{flex-wrap:wrap}
+.scale-picks{margin-bottom:20px}
+#scale-models{display:flex;gap:6px}
+#scale-models button{padding:10px 21px;border:1px solid var(--line);border-radius:8px}
+#scale-models button[aria-pressed=true]{color:var(--mint);background:var(--ink)}
+#scale-bars{margin:22px 0}
+#scale-bars .line{font-size:14px}
+.scale-track{height:20px;border-radius:4px;overflow:hidden;background:#e8eee9;margin:6px 0 16px}
+.scale-track i{background:#234a40;display:block;height:100%}
+.scale-track:nth-of-type(4) i{background:#8ca79f}
+.scale-track:last-of-type i{background:#4caa39}
+#scale .stats strong{font-size:clamp(26px,3.6vw,49px)}
+#scale .stats{gap:clamp(14px,3vw,50px);flex-wrap:wrap}
+#scale-answer{color:var(--mint);font:32px/1.3 Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere}
+#scale-prompt{color:white;font:20px/1.4 Georgia,serif}
+#scale-setup{font:12px/1.6 var(--mono);color:#b9cfc4;margin-top:24px}
+#scale-results{max-width:740px;display:grid;grid-template-columns:1.4fr 1fr 1fr;margin:15px 0}
+#scale-results span{font:14px/1.5 var(--mono);text-align:right;padding:8px 0;border-bottom:1px solid var(--line)}
+#scale-results span:nth-child(3n+1){text-align:left}
+#scale-results span:nth-child(-n+3){color:var(--green);font-weight:bold}
+.scale-sliders{display:flex;gap:24px;flex-wrap:wrap;max-width:730px;margin:20px 0}
+.scale-sliders label{flex:1;min-width:200px;font-size:15px}
+.scale-sliders output{float:right;color:var(--green)}
+.scale-sliders input{width:100%;display:block;margin-top:12px}
+#scale-command{min-height:0;font-size:14px}
+@media(max-width:520px){#scale-results span{font-size:11px}#scale .stats{gap:14px}#scale .stats strong{font-size:24px}#scale .stats small{display:block}#scale-answer{font-size:25px}#scale .line h2{font-size:20px}#scale-models button{padding:9px 16px}}

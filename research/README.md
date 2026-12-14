@@ -4,6 +4,12 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## Can a checkpoint exceed the machine’s RAM?
+
+[Qwen3 8B, 14B and 32B](scale.md) · [Inspect the hardware, outputs and measured timings](https://rudycelekli.github.io/pagemoe/#scale)
+
+On a Linux CPU runner with 16.76 GB of memory, Qwen3 32B returned Paris from an 18.43 GB checkpoint. Processing the prompt in one pass instead of three reduced time to the first token from 75.58 to 56.37 seconds in one paired trial. Longer generation remains slow.
+
 ## Can the decoder change reader settings during an answer?
 
 [Adaptive inference and prompt reuse](adaptive.md) · [Compare all 72 replies](https://rudycelekli.github.io/pagemoe/#adaptive)

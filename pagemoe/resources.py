@@ -68,6 +68,7 @@ def plan(root, spec, available=None):
     window, tile = settings(available, spec.weight_bytes)
     return dict(**storage(root, spec), available_bytes=available, weight_bytes=spec.weight_bytes,
                 shards=len(spec.weight_files), window_mib=window, tile=tile,
+                fits_fetch=spec.weight_bytes+1536*MIB <= available,
                 kv_bytes_per_token=spec.kv_bytes, fits_estimated_cache=spec.weight_bytes < available)
 
 
@@ -166,3 +167,21 @@ class ResourcePolicy:
     def stats(self):
         return dict(available_bytes=self.available, window_mib=self.mib,
                     tile=self.tile, window_changes=self.changes)
+
+
+def fit_table(reports):
+    """Human-readable estimates. Always keep availability and file sizes distinct."""
+    lines = ["Model            Download    Disk      RAM fetch   Window    Tile"]
+    for key, info in reports.items():
+        disk = "invalid" if info["invalid_files"] else "fits" if info["fits_disk"] else "short"
+        ram = "possible" if info["fits_fetch"] else "avoid"
+        lines.append(f"{key:15} {info['missing_bytes']/1e9:6.2f} GB   {disk:8}  {ram:10} "
+                     f"{info['window_mib']:2d} MiB    {info['tile']:2d}")
+    first = next(iter(reports.values()))
+    lines.append(f"Available RAM {first['available_bytes']/2**30:.2f} GiB · free disk {first['free_bytes']/2**30:.2f} GiB"
+                 + (f" · second drive {first['spill_free_bytes']/2**30:.2f} GiB" if 'spill_free_bytes' in first else ''))
+    lines.append("Disk includes a 512 MiB reserve for each drive receiving files. Download excludes existing files.")
+    lines.append("RAM fetch estimates --fetch, which keeps all weights in RAM. Use --cache and --auto for streaming.")
+    if first["available_bytes"] < 256*MIB:
+        lines.append("Auto mode requires at least 256 MiB estimated available RAM to start.")
+    return "\n".join(lines)

@@ -21,6 +21,7 @@ class WeightWindow:
             raise ValueError("a positive weight window needs a local checkpoint")
         shards = getattr(spec, "weight_files", {"model.safetensors": spec.weights})
         self.capacity = min(max(v[0] for v in shards.values()), mib << 20)
+        self.max_capacity = self.capacity
         self.buffer = memoryview(bytearray(self.capacity))
         self.bytes_read = self.reads = self.peak = 0
         self.vectors = {}
@@ -57,6 +58,7 @@ class WeightWindow:
         self.buffer.release()
         self.buffer = new
         self.capacity = len(new)
+        self.max_capacity = max(self.max_capacity, self.capacity)
 
     def _index(self, size, fp16):
         self.file.seek(0)
@@ -169,5 +171,5 @@ class WeightWindow:
         return output.ravel()
 
     def stats(self):
-        return dict(capacity_bytes=self.capacity, peak_payload_bytes=self.peak,
+        return dict(capacity_bytes=self.max_capacity, current_capacity_bytes=self.capacity, peak_payload_bytes=self.peak,
                     payload_bytes=self.bytes_read, read_calls=self.reads)
