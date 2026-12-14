@@ -1,0 +1,35 @@
+name: Installed CLI offline admission
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare verified files and two binaries outside the measured container
+        run: |
+          mkdir "$RUNNER_TEMP/lab"
+          git archive HEAD pagemoe research integrations setup.py pyproject.toml README.md LICENSE | tar -x -C "$RUNNER_TEMP/lab"
+          docker pull python:3.12-bookworm
+          docker run --rm -v "$RUNNER_TEMP/lab:/lab" -w /lab -e GITHUB_ACTIONS=true python:3.12-bookworm sh -ec '
+            python -m venv venv
+            . venv/bin/activate
+            python -m pip install cmake ninja ".[text]"
+            sh integrations/llama/build.sh backend --pair
+            mkdir models
+            python -c "from pathlib import Path; from research.sustained import stage; stage(Path(\"models\"), \"4B\", draft=True)"
+          '
+      - name: Require target only and neural decoding from the same installed CLI
+        run: |
+          for cap in 3840m 6g; do
+            docker run --rm --cpus=2 --memory="$cap" --memory-swap="$cap" --network=none \
+              -e OPENBLAS_NUM_THREADS=1 -e PYTHONDONTWRITEBYTECODE=1 \
+              -v "$RUNNER_TEMP/lab:/lab:ro" -w /tmp python:3.12-bookworm \
+              /lab/venv/bin/python /lab/research/cli_smoke.py
+          done

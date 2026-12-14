@@ -230,6 +230,9 @@ def main():
     for cmd in (run, local):
         cmd.add_argument("--tokens", type=int, default=8)
     from . import gguf
+    gguf_fit = commands.add_parser("gguf-fit", help="estimate CPU GGUF memory and missing disk bytes offline")
+    gguf_fit.add_argument("--json",action="store_true")
+    gguf_fit.add_argument("--directory",type=Path,default=Path(".cache/gguf"))
     gguf.configure(commands.add_parser("gguf", help="run a local experimental Qwen3 CPU server"))
     args = p.parse_args()
     if args.cmd in ("ask", "chat"):
@@ -262,7 +265,12 @@ def main():
             p.error("tokens must be positive and page budget nonnegative")
         if args.cmd == "gguf":
             return gguf.ask(args)
-        if args.cmd == "plan":
+        if args.cmd == "gguf-fit":
+            from .gguf_fit import display, plan as gguf_plan
+            result = gguf_plan(args.directory)
+            if not args.json:
+                return display(result)
+        elif args.cmd == "plan":
             result = plan(args.context, args.disk)
         elif args.cmd == "fit":
             from .resources import SplitCache, fit_table, memory_available, plan as model_plan

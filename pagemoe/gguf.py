@@ -79,11 +79,11 @@ def configure(parser):
     parser.add_argument("--binary", type=Path, required=True, help="trusted PageMoE llama-server")
     parser.add_argument("--directory", type=Path, required=True)
     parser.add_argument("--size", choices=MODELS_GGUF, default="4B")
-    parser.add_argument("--threads", type=int, choices=range(1, 17), default=2)
+    parser.add_argument("--threads", type=int, choices=range(1, 17), default=None)
     parser.add_argument("--tokens", type=int, default=512)
     parser.add_argument("--download", action="store_true", help="fetch missing pinned files from Hugging Face")
     parser.add_argument("--tokenizer", type=Path, help="use an existing tokenizer.json")
-    parser.add_argument("--mode", choices=("adaptive", "pulse", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="adaptive")
+    parser.add_argument("--mode", choices=("auto", "adaptive", "pulse", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="adaptive")
 
 
 def checkpoint(root, size, draft, tokenizer, download):
@@ -243,11 +243,29 @@ def ask(args):
     prompt = args.prompt if args.prompt is not None else sys.stdin.read(65537)
     if not prompt.strip() or len(prompt) > 65536:
         raise ValueError("expected a nonempty prompt up to 65536 characters")
+    automatic = args.mode=="auto"
+    if automatic:
+        from .gguf_fit import estimate, threads
+        from .resources import memory_available
+        admission = estimate(args.directory,args.size,memory_available(),args.tokens,args.tokenizer)
+        if not admission["mode"]:
+            raise ValueError(admission["reason"])
+        args.mode = admission["mode"]
+        args.threads = args.threads or threads()
+        print(json.dumps(dict(admission=admission,threads=args.threads)),file=sys.stderr)
+    args.threads = args.threads or 2
     path = checkpoint(args.directory, args.size, args.mode not in ("plain", *LOOKUP), args.tokenizer, args.download)
     tokenizer = Tokenizer.from_file(str(path))
     ids = tokenizer.encode(MODELS["qwen3"].chat(prompt), add_special_tokens=False).ids
     if len(ids)+args.tokens > 1536:
         raise ValueError("prompt and reply must fit within 1536 tokens")
+    if automatic:
+        available = memory_available()
+        if available < admission["target_budget_bytes"]:
+            raise ValueError("Available memory fell below the target estimate during verification")
+        if args.mode=="pulse" and available<admission["with_draft_budget_bytes"]:
+            args.mode = "plain"
+            print("Headroom fell during verification. Running target only.",file=sys.stderr)
     cmd = [str(args.binary.resolve()), *flags(args.directory.resolve(), args.size, args.mode, args.threads)]
     stats = serve(cmd, args.mode if args.mode in ("adaptive", "pulse", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
                   lambda piece: print(piece, end="", flush=True))
