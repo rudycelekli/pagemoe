@@ -21,3 +21,4 @@ tokenizer.json
 .cache-llama/
 .cache-llama-pair/
 *.gguf
+.pagemoe-*.json

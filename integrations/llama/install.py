@@ -95,11 +95,17 @@ def install(root):
     pagemoe_repair edit;""")
     ngram = ngram.replace("const llama_tokens & /*prompt*/) override {", """const llama_tokens & prompt) override {
         edit.reset(int(prompt.size()));
-        if (edit.active && n_seq != 1) throw std::runtime_error("PageMoE requires one slot");""")
+        device.reset(int(prompt.size()));
+        if ((device.active || edit.active) && n_seq != 1) throw std::runtime_error("PageMoE requires one slot");""")
     anchor = "            *dp.result = common_ngram_simple_draft(config, *dp.prompt, dp.id_last);"
     if ngram.count(anchor) != 1 or "edit.reset" not in ngram or "pagemoe_repair edit;" not in ngram:
         raise ValueError("unexpected upstream lookup implementation")
-    ngram = ngram.replace(anchor, """            if (edit.active) {
+    ngram = ngram.replace(anchor, """            if (device.active) {
+                if (dp.result_q || !dp.prompt || int(dp.prompt->size()) != dp.pos0)
+                    throw std::runtime_error("device requires one greedy text request");
+                const int cap = dp.n_max > 0 ? std::min(dp.n_max, int(params.size_m)) : int(params.size_m);
+                *dp.result = device.draft(*dp.prompt, dp.id_last, cap, ggml_time_us());
+            } else if (edit.active) {
                 if (dp.result_q || !dp.prompt || int(dp.prompt->size()) != dp.pos0) {
                     throw std::runtime_error("PageMoE requires greedy contiguous text without shifts");
                 }
@@ -120,12 +126,14 @@ def install(root):
     header = path.with_name("pagemoe_policy.h")
     repair = path.with_name("pagemoe_repair.h")
     pulse = path.with_name("pulse.h")
-    if header.exists() or repair.exists() or pulse.exists():
+    device = path.with_name("pagemoe_device.h")
+    if device.exists() or header.exists() or repair.exists() or pulse.exists():
         raise ValueError("refusing to overwrite a previous adapter")
+    shutil.copyfile(Path(__file__).with_name("device.h"), device)
     shutil.copyfile(Path(__file__).with_name("pulse.h"), pulse)
     shutil.copyfile(Path(__file__).with_name("policy.h"), header)
     shutil.copyfile(Path(__file__).with_name("repair.h"), repair)
-    path.write_text('#include "pagemoe_repair.h"\n#include "pagemoe_policy.h"\n'+before+"struct common_speculative_impl_draft_simple :"+
+    path.write_text('#include "pagemoe_device.h"\n#include "pagemoe_repair.h"\n#include "pagemoe_policy.h"\n'+before+"struct common_speculative_impl_draft_simple :"+
                     impl+"// EAGLE3 speculative decoding state"+tail)
 
 
