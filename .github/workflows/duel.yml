@@ -1,6 +1,11 @@
 name: Qwen3 CPU parity and llama.cpp comparison
 on:
   workflow_dispatch:
+    inputs:
+      scope:
+        type: choice
+        options: [paired-count, paired-code, full]
+        default: paired-count
 permissions:
   contents: read
 jobs:
@@ -11,13 +16,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: [count, code]
+        task: ${{ fromJSON(inputs.scope == 'full' && '["count","code"]' || inputs.scope == 'paired-code' && '["code"]' || '["count"]') }}
     env:
       PAGEMOE_OPENMP: '1'
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '4'
       OMP_WAIT_POLICY: PASSIVE
       TASK: ${{ matrix.task }}
+      SCOPE: ${{ inputs.scope }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,4 +46,7 @@ jobs:
       - name: Verify pinned model files
         run: python -m research.duel "$RUNNER_TEMP/models" "$TASK" --stage
       - name: Check generated tokens and record timings
-        run: python -m research.duel "$RUNNER_TEMP/models" "$TASK" --binary "$RUNNER_TEMP/llama/llama-server"
+        run: |
+          flags=()
+          if [ "$SCOPE" != full ]; then flags+=(--paired); fi
+          python -m research.duel "$RUNNER_TEMP/models" "$TASK" --binary "$RUNNER_TEMP/llama/llama-server" "${flags[@]}"

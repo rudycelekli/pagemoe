@@ -79,7 +79,7 @@ def llama(root, mode, text, binary):
         spec.chat(text), add_special_tokens=False).ids
     url = "http://127.0.0.1:18543"
     args = [binary, "-m", str(root/gguf_name(GGUF[0])), "-ngl", "0", "-t", "4", "-tb", "4",
-            "-c", "1024", "-np", "1", "--no-warmup", "--no-cache-prompt",
+            "-c", "1024", "-np", "1", "--no-warmup", "--no-cache-prompt", "--no-repack",
             "--host", "127.0.0.1", "--port", "18543"]
     if mode == "llama-draft":
         args += ["--spec-type", "draft-simple", "-md", str(root/gguf_name(GGUF[1])),
@@ -135,10 +135,13 @@ def llama(root, mode, text, binary):
             proc.wait()
 
 
-def compare(rows):
-    if len(rows) != len(MODES) or {r["mode"] for r in rows} != set(MODES):
+PAIRED = ["joint", "llama", "llama-draft"]
+
+
+def compare(rows, modes=MODES):
+    if len(rows) != len(modes) or {r["mode"] for r in rows} != set(modes):
         raise ValueError("incomplete comparison")
-    ref = next(r for r in rows if r["mode"] == "plain")
+    ref = next(r for r in rows if r["mode"] == ("plain" if "plain" in modes else "joint"))
     for row in rows:
         if row["input_ids"] != ref["input_ids"] or len(row["ids"]) != LIMIT:
             raise ValueError("input or output length mismatch")
@@ -156,6 +159,7 @@ if __name__ == "__main__":
     p.add_argument("--stage", action="store_true")
     p.add_argument("--binary", default="llama-server")
     p.add_argument("--mode", choices=MODES)
+    p.add_argument("--paired", action="store_true", help="joint vs both llama.cpp modes only")
     a = p.parse_args()
     if a.stage:
         stage(a.root)
@@ -168,14 +172,18 @@ if __name__ == "__main__":
         print("DUEL", json.dumps(row, allow_nan=False, separators=(",", ":")), flush=True)
     else:
         rows = []
-        modes = MODES if a.task == "count" else MODES[::-1]
+        subset = PAIRED if a.paired else MODES
+        modes = subset if a.task == "count" else subset[::-1]
         for mode in modes:
             print("testing", mode, flush=True)
             child = subprocess.run([sys.executable, "-m", "research.duel", str(a.root), a.task,
                                     "--mode", mode, "--binary", a.binary], stdout=subprocess.PIPE,
                                    text=True)
+            if child.returncode:
+                print("failed child", mode, child.returncode, flush=True)
+                continue
             for line in child.stdout.splitlines():
                 if line.startswith("DUEL "):
                     print(line, flush=True)
                     rows.append(json.loads(line[5:]))
-        print("all formats agree", compare(rows))
+        print("all formats agree", compare(rows, subset))
