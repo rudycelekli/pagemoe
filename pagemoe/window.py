@@ -3,9 +3,10 @@
 import hashlib
 import json
 import os
-from pathlib import Path
 
 import numpy as np
+
+from .resources import local_file
 
 
 class WeightWindow:
@@ -27,7 +28,7 @@ class WeightWindow:
         self.files = []
         try:
             for name, (size, digest) in shards.items():
-                self.file = (Path(root) / name).open("rb", buffering=0)
+                self.file = local_file(root, name).open("rb", buffering=0)
                 self.files.append(self.file)
                 if os.fstat(self.file.fileno()).st_size != size:
                     raise ValueError(f"wrong checkpoint size for {name}")
@@ -48,6 +49,14 @@ class WeightWindow:
         for file in self.files:
             file.close()
         self.buffer.release()
+
+    def resize(self, mib):
+        if type(mib) is not int or not 1 <= mib <= 16:
+            raise ValueError("automatic buffer must be 1–16 MiB")
+        new = memoryview(bytearray(mib << 20))
+        self.buffer.release()
+        self.buffer = new
+        self.capacity = len(new)
 
     def _index(self, size, fp16):
         self.file.seek(0)

@@ -1,6 +1,7 @@
 """Greedy, packed CPU inference for pinned Qwen and Llama-family models."""
 
 import hashlib
+import http.client
 import json
 import mmap
 import os
@@ -13,27 +14,56 @@ import numpy as np
 
 from .adapters import MODELS
 from .core import norm
+from .resources import local_file
 
 DEFAULT = MODELS["qwen3"]
 BASE, FILES = DEFAULT.base, DEFAULT.files
 
 
+def ranges(url, size, in_ram=False):
+    """Retry bounded, exact ranges. The caller still verifies the complete SHA-256."""
+    from .resources import memory_available, MIB
+
+    for start in range(0, size, 32*MIB):
+        if in_ram and memory_available() < 1024*MIB:
+            raise MemoryError("insufficient headroom during download, use --cache")
+        end = min(start+32*MIB, size)-1
+        for attempt in range(3):
+            try:
+                req = urllib.request.Request(url, headers={"Range": f"bytes={start}-{end}"})
+                with urllib.request.urlopen(req, timeout=120) as response:
+                    expected = f"bytes {start}-{end}/{size}"
+                    if response.status != 206 or response.headers.get("Content-Range") != expected:
+                        raise ValueError("inconsistent range")
+                    chunk = response.read(end-start+1)
+                    if len(chunk) != end-start+1:
+                        raise ValueError("short weight download")
+                break
+            except (OSError, ValueError, http.client.IncompleteRead):
+                if attempt == 2:
+                    raise ValueError(f"download failed at byte {start}") from None
+                time.sleep(2**attempt)
+        yield start, chunk
+
+
 def checked(name, root=None, spec=DEFAULT):
     n, digest = spec.files[name]
     if root is None:
-        if spec.weight_bytes >= 4 << 30:
-            raise ValueError("large checkpoints need --cache or --directory")
         buf = bytearray(n)
-        with urllib.request.urlopen(spec.base + name, timeout=180) as response:
-            offset = 0
-            while offset < n:
-                chunk = response.read(min(1 << 20, n - offset))
-                if not chunk or len(chunk) > n - offset:
-                    raise ValueError("short weight download")
-                buf[offset : offset + len(chunk)] = chunk
-                offset += len(chunk)
+        if n >= 4 << 30:
+            for start, chunk in ranges(spec.base + name, n, in_ram=True):
+                memoryview(buf)[start:start+len(chunk)] = chunk
+        else:
+            with urllib.request.urlopen(spec.base + name, timeout=180) as response:
+                offset = 0
+                while offset < n:
+                    chunk = response.read(min(1 << 20, n - offset))
+                    if not chunk or len(chunk) > n - offset:
+                        raise ValueError("short weight download")
+                    buf[offset : offset + len(chunk)] = chunk
+                    offset += len(chunk)
     else:
-        with (Path(root) / name).open("rb") as f:
+        with local_file(root, name).open("rb") as f:
             buf = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
     if len(buf) != n or hashlib.sha256(buf).hexdigest() != digest:
         raise ValueError(f"wrong revision or corrupt {name}")
@@ -70,6 +100,7 @@ class Decoder:
     window = None
     readers = 0
     adaptive = None
+    resources = None
     lookup = False
     lookup_stats = None
 
@@ -77,11 +108,18 @@ class Decoder:
         if self.window is not None:
             self.window.close()
 
-    def __init__(self, root=None, spec=DEFAULT, *, tile=8, window_mib=0, lookup=False, readers=0, adaptive=False):
+    def __init__(self, root=None, spec=DEFAULT, *, tile=8, window_mib=0, lookup=False, readers=0, adaptive=False, auto=False):
         from tokenizers import Tokenizer
 
         from . import _cpu
 
+        if auto:
+            from .resources import ResourcePolicy
+
+            if root is None or readers or window_mib or tile != 8:
+                raise ValueError("auto sizing requires local files and no fixed tile, readers or window")
+            self.resources = ResourcePolicy(spec)
+            tile, window_mib, adaptive = self.resources.tile, self.resources.mib, True
         if type(tile) is not int or not 0 <= tile <= 64:
             raise ValueError("use a prompt tile size from 1 to 64, or 0 for the original kernel")
         if type(window_mib) is not int or window_mib < 0 or (window_mib and root is None):
@@ -105,6 +143,11 @@ class Decoder:
         self.fp16 = spec.arch != "qwen3"
         self.affine = _cpu.affine
         self.parallel = True
+        if root is None:
+            from .resources import memory_available, MIB
+
+            if spec.weight_bytes + 1536*MIB > memory_available():
+                raise ValueError("insufficient estimated RAM for --fetch, use a local --cache")
         self.tokenizer = Tokenizer.from_buffer(bytes(checked("tokenizer.json", root, spec)))
         if window_mib:
             from .window import WeightWindow
@@ -186,6 +229,11 @@ class Decoder:
 
     def allocate(self, length):
         c = self.spec
+        if self.resources:
+            from .resources import memory_available, MIB
+
+            if length*c.kv_bytes + 128*MIB > memory_available():
+                raise ValueError("KV allocation exceeds estimated free memory, reduce input length or --tokens")
         return np.empty((c.layers, 2, length, c.kv, c.dim), "f")
 
     def step(self, token, pos, kv, predict):
@@ -202,6 +250,8 @@ class Decoder:
         """Project consecutive positions or one position per independent request."""
         c = self.spec
         n = len(tokens)
+        if self.resources:
+            self.resources.refresh(self.window)
         end = start + n
         if not 1 <= n <= (self.tile or 1):
             raise ValueError("invalid token tile")
@@ -290,6 +340,9 @@ class Decoder:
         """Only read KV positions before start. Never modify the supplied prompt."""
         if not 0 <= start < len(prompt_ids) or count < 1:
             raise ValueError("invalid prefix or generation length")
+        if self.resources:
+            self.resources.refresh(self.window, request=True)
+            self.tile = self.resources.tile
         width = getattr(self, "tile", 0) or 1
         for pos in range(start, len(prompt_ids), width):
             chunk = prompt_ids[pos:pos + width]
@@ -322,24 +375,30 @@ def prepare(root, spec=DEFAULT):
     from .resources import preflight
 
     preflight(root, spec)
-    root.mkdir(parents=True, exist_ok=True)
     for name, (size, digest) in spec.files.items():
-        dest = root / name
+        dest = local_file(root, name)
         if dest.exists():
             continue  # checked by the loader
-        with tempfile.NamedTemporaryFile(dir=root, delete=False) as tmp:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as tmp:
             temp = Path(tmp.name)
         try:
             h = hashlib.sha256()
-            with urllib.request.urlopen(spec.base + name, timeout=180) as src, temp.open("wb") as out:
-                remaining = size
-                while remaining:
-                    chunk = src.read(min(1 << 20, remaining))
-                    if not chunk or len(chunk) > remaining:
-                        raise ValueError("short download")
-                    remaining -= len(chunk)
-                    h.update(chunk)
-                    out.write(chunk)
+            with temp.open("wb") as out:
+                if size >= 2 << 30:
+                    for _, chunk in ranges(spec.base + name, size):
+                        h.update(chunk)
+                        out.write(chunk)
+                else:
+                    with urllib.request.urlopen(spec.base + name, timeout=180) as src:
+                        remaining = size
+                        while remaining:
+                            chunk = src.read(min(1 << 20, remaining))
+                            if not chunk or len(chunk) > remaining:
+                                raise ValueError("short download")
+                            remaining -= len(chunk)
+                            h.update(chunk)
+                            out.write(chunk)
             if h.hexdigest() != digest:
                 raise ValueError(f"invalid digest for {name}")
             os.link(temp, dest)
@@ -407,6 +466,8 @@ def session(m, count, prompt=None, *, stats=False, reuse_mib=0):
                         parts.append(f"up to {m.readers} readers")
                     if m.lookup_stats:
                         parts.append(f"{m.lookup_stats['accepted']} lookup tokens accepted")
+                    if m.resources:
+                        parts.append(f"auto tile {m.tile} · {m.resources.available/2**30:.1f} GiB available")
                     if m.window:
                         parts.append(f"weight window {m.window.capacity / 2**20:g} MiB")
                     print(" · ".join(parts), file=sys.stderr)

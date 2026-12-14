@@ -29,6 +29,31 @@ static inline float reduce4(lanes a) {
     float32x2_t p = vpadd_f32(vget_low_f32(a), vget_high_f32(a));
     return vget_lane_f32(p, 0) + vget_lane_f32(p, 1);
 }
+#elif defined(__SSE2__) && (defined(__x86_64__) || defined(_M_X64))
+#include <emmintrin.h>
+// Unpack four adjacent codes without scalar float conversions. Keep the
+// original four accumulator lanes and the same final pairwise association.
+typedef __m128 lanes;
+static inline lanes decode4(const uint8_t *q, int bits, float scale, float bias) {
+    uint32_t word = 0;
+    if (bits == 4) memcpy(&word, q, 2);
+    else memcpy(&word, q, 4);
+    __m128i bytes = _mm_cvtsi32_si128((int)word);
+    if (bits == 4) {
+        bytes = _mm_unpacklo_epi8(bytes, _mm_srli_epi16(bytes, 4));
+        bytes = _mm_and_si128(bytes, _mm_set1_epi8(15));
+    }
+    __m128i lo = _mm_unpacklo_epi8(bytes, _mm_setzero_si128());
+    lanes codes = _mm_cvtepi32_ps(_mm_unpacklo_epi16(lo, _mm_setzero_si128()));
+    return _mm_add_ps(_mm_set1_ps(bias), _mm_mul_ps(_mm_set1_ps(scale), codes));
+}
+static inline lanes accumulate4(lanes a, lanes w, const float *x) {
+    return _mm_add_ps(a, _mm_mul_ps(w, _mm_loadu_ps(x)));
+}
+static inline float reduce4(lanes a) {
+    lanes pairs = _mm_add_ps(a, _mm_shuffle_ps(a,a,_MM_SHUFFLE(2,3,0,1)));
+    return _mm_cvtss_f32(_mm_add_ss(pairs, _mm_movehl_ps(pairs,pairs)));
+}
 #else
 typedef struct { float v[4]; } lanes;
 static inline lanes decode4(const uint8_t *q, int bits, float scale, float bias) {
@@ -76,7 +101,7 @@ static inline void tile_rows(const AffineTask *task, size_t lo, size_t hi,
 // accumulators in registers. Any shorter final tile uses the same layout.
 static void tile_eight(void *context, size_t index) {
     const AffineTask *task=context;
-#if !defined(__aarch64__) || !defined(__ARM_NEON)
+#if (!defined(__aarch64__) || !defined(__ARM_NEON)) && !defined(__SSE2__)
     if (task->batch==1) {
         affine_rows(context,index);
         return;

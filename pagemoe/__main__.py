@@ -148,6 +148,10 @@ def main():
     stream.add_argument("--tokens", type=int, default=1)
     stream.add_argument("--native", action="store_true")
     commands.add_parser("models", help="show native dense checkpoints and memory sizes offline")
+    fit = commands.add_parser("fit", help="estimate RAM and disk fit without downloading")
+    fit.add_argument("model", nargs="?", choices=MODELS)
+    fit.add_argument("--cache", type=Path, default=Path(".cache"))
+    fit.add_argument("--spill", type=Path, help="existing second cache directory on another drive")
     tune = commands.add_parser("tune", help="compare standard and parallel reads on a cached model offline")
     tune.add_argument("model", choices=MODELS)
     tune.add_argument("--cache", type=Path, default=Path(".cache"), help="existing checkpoint cache")
@@ -165,6 +169,8 @@ def main():
     chat.add_argument("--reuse-mib", type=int, default=0,
                       help="retain one prompt KV buffer up to this size for repeated chat prefixes")
     for command in (ask, chat):
+        command.add_argument("--auto", action="store_true", help="size reads from available RAM, adapt during use")
+        command.add_argument("--spill", type=Path, help="existing second cache directory on another drive")
         src = command.add_mutually_exclusive_group(required=True)
         src.add_argument("--fetch", action="store_true", help="fetch verified files into RAM")
         src.add_argument("--cache", type=Path, help="store verified files in CACHE/MODEL")
@@ -208,6 +214,11 @@ def main():
     for cmd in (run, local):
         cmd.add_argument("--tokens", type=int, default=8)
     args = p.parse_args()
+    if args.cmd in ("ask", "chat"):
+        if args.spill and not args.cache:
+            p.error("--spill requires --cache")
+        if args.auto and (args.fetch or args.window_mib or args.readers or args.adaptive or args.tile != 8):
+            p.error("--auto requires --cache or --directory and replaces manual reader, window and tile settings")
     if getattr(args, "reuse_mib", 0) < 0:
         p.error("--reuse-mib cannot be negative")
     if getattr(args, "adaptive", False) and not args.window_mib:
@@ -226,6 +237,17 @@ def main():
             p.error("tokens must be positive and page budget nonnegative")
         if args.cmd == "plan":
             result = plan(args.context, args.disk)
+        elif args.cmd == "fit":
+            from .resources import SplitCache, memory_available, plan as model_plan
+
+            available = memory_available()
+            result = {}
+            for key in ([args.model] if args.model else MODELS):
+                spec = MODELS[key]
+                root = args.cache/key
+                if args.spill:
+                    root = SplitCache(root, args.spill/key, spec)
+                result[key] = model_plan(root, spec, available)
         elif args.cmd == "tune":
             from .readers import tune
 
@@ -300,7 +322,7 @@ def main():
             if smoke and output != [192220, 159733, 157013, 39768, 4986, 160121]:
                 raise ValueError("tiny token regression")
         print(json.dumps(result, indent=2, ensure_ascii=False))
-    except (ValueError, OSError, KeyError, ArithmeticError, ImportError) as exc:
+    except (ValueError, OSError, KeyError, ArithmeticError, ImportError, MemoryError) as exc:
         p.error(str(exc))
 
 

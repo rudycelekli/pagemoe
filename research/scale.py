@@ -22,8 +22,8 @@ from pagemoe.bench import process_usage, trial
 from pagemoe.qwen import Decoder
 from pagemoe.resources import MIB, RESERVE, plan
 
-PROMPT = "What is the capital of France? Answer in one word."
-LIMIT = 2
+PROMPT = "Count from one to five in English. Use words separated by commas."
+LIMIT = 6
 
 
 def download(spec, name, parent):
@@ -83,20 +83,26 @@ def run(key, root):
     spec = MODELS[key]
     info = plan(root, spec)
     begin = time.monotonic()
-    m = Decoder(root, spec, window_mib=info["window_mib"], tile=info["tile"], adaptive=True)
+    m = Decoder(root, spec, auto=True)
     load = time.monotonic()-begin
     try:
         ids = m.ids(PROMPT)
         trials = []
         for label, tile in (("wide", info["tile"]), ("eight", 8)):
+            if label == "eight":
+                m.resources = None
             m.tile = tile
             from pagemoe.adaptive import AdaptiveReads
             from pagemoe import _cpu
             m.adaptive = AdaptiveReads(_cpu.MAX_READERS)
+            from pagemoe.resources import memory_available
+            available = memory_available()
             before = m.window.stats()
+            disk_before = getattr(psutil.Process().io_counters(), "read_bytes", 0) if sys.platform == "linux" else None
             metrics = trial(m, PROMPT, LIMIT)
             after = m.window.stats()
-            result = dict(mode=label, tile=tile, output=m.tokenizer.decode(metrics["ids"]),
+            disk_read = None if disk_before is None else psutil.Process().io_counters().read_bytes-disk_before
+            result = dict(mode=label, tile=m.tile, available=available, storage_read_bytes=disk_read, output=m.tokenizer.decode(metrics["ids"]),
                           payload_bytes=after["payload_bytes"]-before["payload_bytes"],
                           reads=after["read_calls"]-before["read_calls"],
                           peak_buffer_bytes=after["peak_payload_bytes"],
@@ -109,7 +115,7 @@ def run(key, root):
         ref = reference(m.window, spec, ids, trials[0]["ids"])
         if ref != trials[0]["ids"]:
             raise ValueError(f"NumPy reference disagreed: {ref}")
-        return dict(reference_ids=ref, model=key, revision=spec.revision, load_s=load, plan=info, prompt=PROMPT, input_ids=ids,
+        return dict(reference_ids=ref, model=key, revision=spec.revision, load_s=load, plan=info, prompt=PROMPT, limit=LIMIT, input_ids=ids,
                     trials=trials, python=platform.python_version(), os=platform.system(),
                     machine=platform.machine(), cpus=cpu_limit(), ram_bytes=psutil.virtual_memory().total,
                     numpy=np.__version__, tokenizers=tokenizers.__version__)

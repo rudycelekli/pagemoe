@@ -72,9 +72,13 @@ def run(args):
     root = args.directory
     if args.cache:
         root = args.cache / args.model
+        if args.spill:
+            from .resources import SplitCache
+
+            root = SplitCache(root, args.spill / args.model, spec)
         prepare(root, spec)
     model = Decoder(root, spec, tile=args.tile, window_mib=args.window_mib,
-                    lookup=args.lookup, readers=args.readers, adaptive=args.adaptive)
+                    lookup=args.lookup, readers=args.readers, adaptive=args.adaptive, auto=args.auto)
     try:
         return _run(args, model, prompts, start)
     finally:
@@ -92,10 +96,14 @@ def _run(args, model, prompts, start):
               else parallel_batch(model, prompts, args.tokens, args.lanes))
     if model.window:
         result["window"] = model.window.stats()
+    actual_tile = model.tile
+    if model.resources:
+        result["resources"] = model.resources.stats()
     if model.adaptive:
         result["adaptive"] = model.adaptive.stats()
     result.update(process_usage())
     if args.verify:
+        model.resources = None
         model.adaptive = None
         model.readers = 0
         model.lookup = False
@@ -103,7 +111,7 @@ def _run(args, model, prompts, start):
         baseline = batch(model, prompts, args.tokens, reuse=False)
         verify(baseline, result)
         result.update(identical=True, independent_ms=baseline["elapsed_ms"])
-    return dict(model=spec.name, revision=spec.revision, tile=args.tile, readers=args.readers,
+    return dict(model=spec.name, revision=spec.revision, tile=actual_tile, readers=args.readers,
                 load_seconds=load, **result)
 
 

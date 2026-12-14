@@ -23,11 +23,10 @@ def memory_available():
 
 
 def storage(root, spec):
+    if isinstance(root, SplitCache):
+        return root.info
     root = Path(root)
-    parent = root.resolve()
-    while not parent.exists():
-        parent = parent.parent
-    free = shutil.disk_usage(parent).free
+    _, free = volume(root)
     missing = 0
     invalid = []
     for name, (size, _) in spec.files.items():
@@ -45,6 +44,8 @@ def preflight(root, spec):
     if info["invalid_files"]:
         raise ValueError("unexpected local file size, choose another cache: " + ", ".join(info["invalid_files"]))
     if not info["fits_disk"]:
+        if isinstance(root, SplitCache):
+            raise ValueError("no safe layout for whole checkpoint files across these drives")
         raise ValueError(f"need {info['missing_bytes']/2**30:.2f} GiB plus 512 MiB reserve, "
                          f"only {info['free_bytes']/2**30:.2f} GiB free. Choose another --cache")
 
@@ -68,3 +69,100 @@ def plan(root, spec, available=None):
     return dict(**storage(root, spec), available_bytes=available, weight_bytes=spec.weight_bytes,
                 shards=len(spec.weight_files), window_mib=window, tile=tile,
                 kv_bytes_per_token=spec.kv_bytes, fits_estimated_cache=spec.weight_bytes < available)
+
+
+def distribute(files, primary_free, secondary_free):
+    """Exhaust the small set of allocations. Minimize bytes on the second drive."""
+    from itertools import product
+
+    capacity = (max(0, primary_free-RESERVE), max(0, secondary_free-RESERVE))
+    best = None
+    for choices in product((0, 1), repeat=len(files)):
+        totals = [0, 0]
+        for index, size in zip(choices, files.values()):
+            totals[index] += size
+        if all(a <= b for a, b in zip(totals, capacity)) and (best is None or totals[1] < best[0]):
+            best = totals[1], dict(zip(files, choices))
+    return None if best is None else best[1]
+
+
+def volume(path):
+    path = path.resolve()
+    while not path.exists():
+        path = path.parent
+    if not path.is_dir():
+        raise ValueError("cache parent is not a directory")
+    return path.stat().st_dev, shutil.disk_usage(path).free
+
+
+class SplitCache:
+    """Explicit cache roots. No symlinks or relocation of existing files."""
+
+    def __init__(self, primary, secondary, spec):
+        self.roots = (Path(primary), Path(secondary))
+        main, spill = self.roots
+        if not spill.parent.is_dir():
+            raise ValueError("the --spill directory must already exist")
+        dev, free = volume(main)
+        extra_dev, extra = volume(spill)
+        if dev == extra_dev:
+            raise ValueError("--spill must be on a different filesystem from --cache")
+        self.placement = {}
+        missing = {}
+        for name, (size, _) in spec.files.items():
+            for i, root in enumerate(self.roots):
+                path = root/name
+                if path.exists():
+                    if not path.is_file() or path.stat().st_size != size:
+                        raise ValueError(f"unexpected size for {name}, choose another cache")
+                    self.placement[name] = i
+                    break
+            else:
+                missing[name] = size
+        assigned = distribute(missing, free, extra)
+        if assigned is not None:
+            self.placement.update(assigned)
+        self.info = dict(free_bytes=free, spill_free_bytes=extra, missing_bytes=sum(missing.values()),
+                         invalid_files=[], reserve_bytes=RESERVE, fits_disk=assigned is not None,
+                         spill_files=[n for n, i in self.placement.items() if i == 1])
+
+    def __truediv__(self, name):
+        return self.roots[self.placement[name]] / name
+
+
+def local_file(root, name):
+    return root/name if isinstance(root, SplitCache) else Path(root)/name
+
+
+class ResourcePolicy:
+    """Resize the packed-weight buffer between passes. Never change a live tile."""
+
+    def __init__(self, spec):
+        self.spec = spec
+        self.available = memory_available()
+        if self.available < 256*MIB:
+            raise ValueError("less than 256 MiB estimated available memory, close other apps and retry")
+        self.mib, self.tile = settings(self.available, spec.weight_bytes)
+        self.changes = 0
+        self.last = 0
+
+    def refresh(self, window, request=False):
+        import time
+
+        now = time.monotonic()
+        if not request and now-self.last < 1:
+            return
+        self.last = now
+        self.available = memory_available()
+        mib, tile = settings(self.available, self.spec.weight_bytes)
+        # Grow only before a new request to avoid oscillation within a reply.
+        if mib < self.mib or (request and mib > self.mib):
+            window.resize(mib)
+            self.mib = mib
+            self.changes += 1
+        if request:
+            self.tile = tile
+
+    def stats(self):
+        return dict(available_bytes=self.available, window_mib=self.mib,
+                    tile=self.tile, window_changes=self.changes)
