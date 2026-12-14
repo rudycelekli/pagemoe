@@ -34,20 +34,5 @@ jobs:
             sh -ec '
               mkdir /tmp/weights
               for file in models/*; do cat "$file" > "/tmp/weights/${file##*/}"; done
-              venv/bin/python - <<PY
-            from pathlib import Path
-            group = Path("/sys/fs/cgroup")
-            cpu = (group/"cpu.max").read_text().split()
-            memory = int((group/"memory.max").read_text())
-            swap = int((group/"memory.swap.max").read_text())
-            print("LIMITS", cpu, memory, swap)
-            assert int(cpu[0]) == int(cpu[1]) and memory == 3*2**30 and not swap
-            PY
-              venv/bin/python -m research.replicate /tmp/weights backend --task train --out /tmp/records.jsonl
-              venv/bin/python - <<PY
-            import json
-            for record in map(json.loads,open("/tmp/records.jsonl")):
-                print(record["type"],json.dumps(record["data"],separators=(",",":")))
-            PY
-              echo "Cgroup memory peak $(cat /sys/fs/cgroup/memory.peak)"
+              venv/bin/python -m research.three_gib
             '
