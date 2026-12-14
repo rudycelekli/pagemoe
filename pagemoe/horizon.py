@@ -3,7 +3,7 @@ from collections import Counter
 import statistics
 import time
 
-from .device import WIDTHS
+from .device import WIDTHS, WIDE
 
 PRIORS = (
     (6200,4900,4000,3200,2600,2100,1700,1400),
@@ -13,7 +13,11 @@ PRIORS = (
 )
 
 
-def proposal(history,source,eos):
+def prior(group,j):
+    return PRIORS[group][j-1] if j<=8 else max(0,PRIORS[group][-1]-200*(j-8))
+
+
+def proposal(history,source,eos,maximum=8):
     """Use the strongest suffix, breaking ties toward the earliest support."""
     best,cursor = 2,None
     n = len(history)
@@ -42,7 +46,7 @@ def proposal(history,source,eos):
                 if rules.setdefault(key,history[-j])!=history[-j]:
                     rules[key] = key
     guesses = []
-    for token in history[cursor:min(cursor+8,source if cursor<source else n)]:
+    for token in history[cursor:min(cursor+maximum,source if cursor<source else n)]:
         token = rules.get(token,token)
         if token in eos:
             break
@@ -52,8 +56,9 @@ def proposal(history,source,eos):
 
 class Horizon:
     def __init__(self,prices,source,eos=(151643,151645),*,shadow=True):
-        if len(prices)!=5 or any(type(p) is not int or p<=0 for p in prices):
-            raise ValueError("five positive microsecond prices required")
+        if len(prices) not in (5,7) or any(type(p) is not int or p<=0 for p in prices):
+            raise ValueError("five or seven positive microsecond prices required")
+        self.widths = WIDE if len(prices)==7 else WIDTHS
         self.price = list(prices)
         self.live = list(prices)
         self.source,self.eos,self.shadow = source,eos,shadow
@@ -64,7 +69,7 @@ class Horizon:
 
     def advance(self,history,cap,elapsed):
         n = len(history)-self.source
-        if not (1<=n-self.previous<=1+WIDTHS[self.last] and
+        if not (1<=n-self.previous<=1+self.widths[self.last] and
                 (elapsed>0 if self.previous else elapsed==0)):
             raise ValueError("invalid prefix transition")
         if self.previous:
@@ -84,7 +89,7 @@ class Horizon:
                     mature.append((start,g,draft))
             self.pending = mature
             if self.shadow or origin==n:
-                group,guess = proposal(history[:self.source+origin],self.source,self.eos)
+                group,guess = proposal(history[:self.source+origin],self.source,self.eos,self.widths[-1])
                 if guess and self.shadow:
                     self.pending.append((origin,group,guess))
                     self.hidden += int(origin!=n)
@@ -92,12 +97,12 @@ class Horizon:
         if credit<0:
             raise ValueError("negative time budget")
         best,gain = 0,10000
-        for a,w in enumerate(WIDTHS[1:],1):
+        for a,w in enumerate(self.widths[1:],1):
             if w>min(cap,len(guess)):
                 break
             if self.price[a]>credit+self.price[0]:
                 continue
-            progress = 10000+sum((8*PRIORS[group][j-1]+10000*self.hits[group,j])
+            progress = 10000+sum((8*prior(group,j)+10000*self.hits[group,j])
                                   //(8+self.trials[group,j]) for j in range(1,w+1))
             if (self.live[a]*1000000<98*self.live[0]*progress and
                     self.live[a]*gain<self.live[best]*progress):
@@ -105,11 +110,11 @@ class Horizon:
         if guess and not self.shadow:
             # Only the chosen prefix receives labels in this ablation.
             if best:
-                self.pending.append((n,group,guess[:WIDTHS[best]]))
+                self.pending.append((n,group,guess[:self.widths[best]]))
         self.previous,self.last = n,best
         self.spent += self.price[best]
-        self.trace.append([n,elapsed,group,len(guess),credit,WIDTHS[best]])
-        return guess[:WIDTHS[best]]
+        self.trace.append([n,elapsed,group,len(guess),credit,self.widths[best]])
+        return guess[:self.widths[best]]
 
 
 def native_prices(model):

@@ -11,11 +11,12 @@
 
 struct pagemoe_device {
     using ids = std::vector<int32_t>;
-    static constexpr int widths[] = {0,1,2,4,8};
+    static constexpr int widths[] = {0,1,2,4,8,16,32};
+    int actions = 5;
     bool active = false, probing = false;
     int source = 0, previous = 0, last = 0, calls = 0;
     int64_t start = 0, spent = 0;
-    std::array<int64_t,5> price{}, live{};
+    std::array<int64_t,7> price{}, live{};
 
     struct forecast {
         int group = 0;
@@ -23,17 +24,19 @@ struct pagemoe_device {
         int matched = 0;
     };
     std::vector<forecast> pending;
-    int hits[4][8] = {}, trials[4][8] = {};
+    int hits[4][32] = {}, trials[4][32] = {};
 
     void reset(int n) {
         *this = pagemoe_device();
         const char * mode = std::getenv("PAGEMOE_POLICY");
-        probing = mode && !std::strcmp(mode,"probe");
-        active = probing || (mode && !std::strcmp(mode,"device"));
+        if (mode && (!std::strcmp(mode,"wide") || !std::strcmp(mode,"probe32"))) actions=7;
+        probing = mode && (!std::strcmp(mode,"probe") || !std::strcmp(mode,"probe32"));
+        active = probing || actions==7 || (mode && !std::strcmp(mode,"device"));
         source = n;
         if (!active || probing) return;
         const char * values = std::getenv("PAGEMOE_PRICES");
-        for (auto & v : price) {
+        for (int i=0; i<actions; ++i) {
+            auto & v=price[i];
             if (!values || !*values) throw std::runtime_error("missing PageMoE price");
             char * end = nullptr;
             v = std::strtoll(values,&end,10);
@@ -61,7 +64,7 @@ struct pagemoe_device {
         if (cursor<0) return result;
         bool input=cursor<source;
         result.group=(input?0:2)+(best>=8);
-        for (int p=cursor;p<std::min(cursor+8,input?source:n);++p) {
+        for (int p=cursor;p<std::min(cursor+widths[actions-1],input?source:n);++p) {
             int32_t token=h[p];
             // Learn a consistent single-ID rewrite only from supported alignments.
             if (input && best>=8) {
@@ -104,9 +107,11 @@ struct pagemoe_device {
             {8800,8000,7300,6600,6000,5400,4900,4400}
         };
         int selected=0, expected=10000, gain=10000, g=q.group;
-        for (int a=1;a<5 && widths[a]<=cap && widths[a]<=int(q.tokens.size());++a) {
-            for (int j=widths[a-1];j<widths[a];++j)
-                gain+=(8*initial[g][j]+10000*hits[g][j])/(8+trials[g][j]);
+        for (int a=1;a<actions && widths[a]<=cap && widths[a]<=int(q.tokens.size());++a) {
+            for (int j=widths[a-1];j<widths[a];++j) {
+                const int prior=j<8?initial[g][j]:std::max(0,initial[g][7]-200*(j-7));
+                gain+=(8*prior+10000*hits[g][j])/(8+trials[g][j]);
+            }
             if (price[a]>credit+price[0]) continue;
             if (live[a]*1000000>=98*live[0]*gain) continue;
             if (live[a]*expected < live[selected]*gain) {
@@ -124,10 +129,11 @@ struct pagemoe_device {
             throw std::runtime_error("invalid device timeline");
         start=now;
         if (probing) {
-            // Rotate a five-width Latin square. One extra call closes the last clock.
-            int a=calls<25?(calls%5+2*(calls/5))%5:0;
+            // Rotate the widths over five sweeps. One extra call closes the last clock.
+            const int stop=actions*5;
+            int a=calls<stop?(calls%actions+2*(calls/actions))%actions:0;
             if (widths[a]>cap) throw std::runtime_error("calibration too short");
-            if (calls<=25) std::fprintf(stderr,"PMPROBE %d %lld %d\n",n,(long long)elapsed,widths[a]);
+            if (calls<=stop) std::fprintf(stderr,"PMPROBE %d %lld %d\n",n,(long long)elapsed,widths[a]);
             ++calls;
             previous=n;
             last=a;

@@ -53,15 +53,15 @@ def verify(path, n, sha):
 
 
 METERED = ("paced4", "paced", "metered")
-LOOKUP = (*METERED, "device", "guarded", "repair", "align", "lookup8", "lookup24", "lookup48")
+LOOKUP = (*METERED, "device", "wide", "guarded", "repair", "align", "lookup8", "lookup24", "lookup48")
 
 
 def flags(root, size, mode, threads):
     args = ["-m", str(root/gguf_name(MODELS_GGUF[size])), "-ngl", "0", "-t", str(threads),
             "-tb", str(threads), "-c", "1536", "-np", "1", "--no-warmup", "--no-cache-prompt",
             "--no-repack", "--no-context-shift", "--cache-ram", "0"]
-    if mode in LOOKUP or mode=="probe":
-        cap = {"probe":"8","device":"8","lookup8": "8", "lookup24": "24"}.get(mode, "48")
+    if mode in LOOKUP or mode in ("probe","probe32"):
+        cap = {"probe32":"32","wide":"32","probe":"8","device":"8","lookup8": "8", "lookup24": "24"}.get(mode, "48")
         return args + ["--spec-type", "ngram-simple", "--spec-ngram-simple-size-n", "3",
                        "--spec-ngram-simple-size-m", cap]
     if mode != "plain":
@@ -75,6 +75,9 @@ def flags(root, size, mode, threads):
 
 
 def configure(parser):
+    from .routes import TASKS
+    parser.add_argument("--workload", choices=TASKS,
+                        help="auto only: use a local task comparison, otherwise target-only plain")
     parser.add_argument("prompt", nargs="?", help="default reads stdin")
     parser.add_argument("--binary", type=Path, required=True, help="trusted PageMoE llama-server")
     parser.add_argument("--directory", type=Path, required=True)
@@ -85,7 +88,7 @@ def configure(parser):
     parser.add_argument("--tokenizer", type=Path, help="use an existing tokenizer.json")
     parser.add_argument("--profile-dir",type=Path,help="local timing profiles, defaults to the GGUF cache")
     parser.add_argument("--refresh-device", action="store_true",
-                        help="repeat the public cost probe with --mode device")
+                        help="repeat the public cost probe with --mode device or wide")
     parser.add_argument("--mode", choices=("auto", "adaptive", "pulse", "screen", "stock1", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="auto",
                         help="default auto checks memory and storage and only uses an already cached draft")
 
@@ -172,8 +175,8 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None):
                            stream=True, return_tokens=True, cache_prompt=False))
     env = {k: os.environ[k] for k in ("HOME", "PATH", "LANG", "TMPDIR") if k in os.environ}
     env.update(PAGEMOE_POLICY=policy, LLAMA_API_KEY=secret)
-    if policy=="device":
-        if not prices or len(prices)!=5 or any(type(v) is not int or not 1<=v<=600000000 for v in prices):
+    if policy in ("device","wide"):
+        if not prices or len(prices)!=(7 if policy=="wide" else 5) or any(type(v) is not int or not 1<=v<=600000000 for v in prices):
             raise ValueError("missing or invalid device calibration")
         env["PAGEMOE_PRICES"] = ",".join(map(str,prices))
     with tempfile.TemporaryDirectory(dir="/tmp") as folder, tempfile.TemporaryFile() as log:
@@ -221,7 +224,7 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None):
                     proc.kill()
                     proc.wait()
         log.seek(0)
-        prefix = {"device":b"PMDEVICE ", "probe":b"PMPROBE ", "pulse":b"PMPULSE ", "screen":b"PMSCREEN ", "guarded":b"PMGUARD "}.get(
+        prefix = {"wide":b"PMDEVICE ", "probe32":b"PMPROBE ", "device":b"PMDEVICE ", "probe":b"PMPROBE ", "pulse":b"PMPULSE ", "screen":b"PMSCREEN ", "guarded":b"PMGUARD "}.get(
             policy, b"PMMETER " if policy in METERED else (b"PMROUND ",b"PMEDIT "))
         records = []
         if capture is not None and policy in ("adaptive","pulse","screen","stock"):
@@ -232,7 +235,7 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None):
             if capture is not None and "rounds" in capture and line.startswith(b"PMROUND "):
                 capture["rounds"].append(list(map(int,line.split()[1:])))
         result["controller_rounds"] = len(records)
-        if policy in ("pulse","screen","device","probe"):
+        if policy in ("pulse","screen","device","probe","wide","probe32"):
             from collections import Counter
             result["draft_widths"] = dict(Counter(int(line.split()[-1]) for line in records))
             if capture is not None:
@@ -248,7 +251,7 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None):
                 result["work"] = None
             else:
                 result["work"] = audit(rows, result["predictions"])
-        if policy in ("device","probe","adaptive", "pulse", "screen", "guarded", *METERED) and result["tokens"] > 2 and not result["controller_rounds"]:
+        if policy in ("wide","probe32","device","probe","adaptive", "pulse", "screen", "guarded", *METERED) and result["tokens"] > 2 and not result["controller_rounds"]:
             raise ValueError("response unverified, missing PageMoE trace. Check the patched build")
         return result
 
@@ -264,12 +267,15 @@ def ask(args):
     if not prompt.strip() or len(prompt) > 65536:
         raise ValueError("expected a nonempty prompt up to 65536 characters")
     automatic = args.mode=="auto"
-    device = args.mode=="device"
+    wide = args.mode=="wide"
+    device = wide or args.mode=="device"
+    if args.workload and not automatic:
+        raise ValueError("--workload requires auto mode")
     profiles = args.profile_dir or args.directory
     if device and args.profile_dir:
         profiles.mkdir(mode=0o700,parents=True,exist_ok=True)
     if args.refresh_device and not device:
-        raise ValueError("--refresh-device requires --mode device")
+        raise ValueError("--refresh-device requires --mode device or wide")
     prices = None
     if automatic or device:
         from .device import calibrate, load, save
@@ -279,11 +285,20 @@ def ask(args):
         if not admission["mode"]:
             raise ValueError(admission["reason"])
         args.threads = args.threads or threads()
-        if not args.refresh_device and (device or args.tokens>=64):
-            prices = load(profiles,args.binary,args.size,args.threads)
-        args.mode = "device" if device or prices else admission["mode"]
-        if args.mode=="device":
-            admission.update(mode="device",reason="Target only with a local verifier timing profile")
+        if args.workload:
+            from .routes import recall
+            route = recall(profiles,args.binary,args.size,args.threads,args.workload) if args.tokens>=128 else None
+            args.mode = route["mode"] if route else "plain"
+            if args.mode == "device":
+                prices = route["prices_us"]
+            admission.update(mode=args.mode, workload=args.workload,
+                             reason="Paired local comparison" if route else "Short cap or no matching comparison",
+                             measured_margin=route["margin"] if route else None)
+        elif not args.refresh_device and (device or args.tokens>=64):
+            prices = load(profiles,args.binary,args.size,args.threads,wide=wide)
+        args.mode = "wide" if wide else "device" if device or prices else admission["mode"]
+        if args.mode in ("device","wide") and not args.workload:
+            admission.update(mode=args.mode,reason="Target only with a local verifier timing profile")
         print(json.dumps(dict(admission=admission,threads=args.threads)),file=sys.stderr)
     args.threads = args.threads or 2
     path = checkpoint(args.directory, args.size, args.mode not in ("plain", *LOOKUP), args.tokenizer, args.download)
@@ -298,13 +313,13 @@ def ask(args):
         if args.mode=="pulse" and available<admission["with_draft_budget_bytes"]:
             args.mode = "plain"
             print("Headroom fell during verification. Running target only.",file=sys.stderr)
-    if args.mode=="device":
+    if args.mode in ("device","wide"):
         calibrated = prices is None
         calibration_s = 0.
         if calibrated:
             started=time.monotonic()
-            print("Measuring verification cost with a separate public 48-token probe.",file=sys.stderr)
-            profile,probe = calibrate(args.binary,args.directory,args.size,args.threads,tokenizer)
+            print(f"Measuring verification cost with a separate public {96 if wide else 48}-token probe.",file=sys.stderr)
+            profile,probe = calibrate(args.binary,args.directory,args.size,args.threads,tokenizer,wide=wide)
             save(profiles,profile)
             calibration_s=time.monotonic()-started
             prices = profile["prices_us"]
@@ -313,9 +328,9 @@ def ask(args):
                 raise ValueError("Available memory fell during calibration")
         print(json.dumps(dict(prices_us=prices)),file=sys.stderr)
     cmd = [str(args.binary.resolve()), *flags(args.directory.resolve(), args.size, args.mode, args.threads)]
-    stats = serve(cmd, args.mode if args.mode in ("device", "adaptive", "pulse", "screen", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
+    stats = serve(cmd, args.mode if args.mode in ("device", "wide", "adaptive", "pulse", "screen", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
                   lambda piece: print(piece, end="", flush=True),prices=prices)
     print()
-    if args.mode=="device":
+    if args.mode in ("device","wide"):
         stats.update(profile_reused=not calibrated,calibration_s=calibration_s)
     print(json.dumps(dict(mode=args.mode, **stats)), file=sys.stderr)

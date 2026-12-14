@@ -59,7 +59,8 @@ class DeviceTests(unittest.TestCase):
             output=source[:60]+source[10:40]+source[40:]+source+[151645]
             output[15]=60
             output[88:94]=[70,71,72,71,72,71]
-            for prices_us in ([1000,1100,1200,1400,1800],[1000,2050,3200,5200,9800]):
+            for prices_us in ([1000,1100,1200,1400,1800],[1000,2050,3200,5200,9800],
+                              [1000,1100,1200,1400,1800,2100,2400]):
                 clock=Horizon(prices_us,len(source))
                 rows,issued=[],[]
                 n=1
@@ -76,11 +77,13 @@ class DeviceTests(unittest.TestCase):
                         n+=1
                     n+=1
                     self.assertLessEqual(clock.spent,(n-1+4)*prices_us[0])
-                env=dict(os.environ,PAGEMOE_POLICY="device",PAGEMOE_PRICES=",".join(map(str,prices_us)))
+                env=dict(os.environ,PAGEMOE_POLICY="wide" if len(prices_us)==7 else "device",PAGEMOE_PRICES=",".join(map(str,prices_us)))
                 result=subprocess.run([str(exe)],text=True,check=True,capture_output=True,
                                       input="\n".join([str(len(source)),*rows])+"\n",env=env)
                 self.assertEqual([list(map(int,l.split())) for l in result.stdout.splitlines()],issued)
                 self.assertEqual([list(map(int,l.split()[1:])) for l in result.stderr.splitlines()],clock.trace)
+                if len(prices_us)==7:
+                    self.assertIn(32,[r[-1] for r in clock.trace])
                 if prices_us[1]==1100:
                     self.assertGreater(clock.hidden,50)
                     self.assertLess(len(rows),len(output)*.65)
