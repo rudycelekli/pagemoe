@@ -189,7 +189,10 @@ def main():
                                 help="measure layers and switch readers online (default window 8 MiB)")
         scheduling.add_argument("--readers", type=int, choices=range(17), default=0,
                              help="read and compute in parallel row ranges with --window-mib (0 disables)")
-        command.add_argument("--lookup", action="store_true",
+        proposal = command.add_mutually_exclusive_group()
+        proposal.add_argument("--repair", dest="lookup", action="store_const", const="repair", default=False,
+                              help="verify repeated source edits and transfer target corrections (one lane)")
+        proposal.add_argument("--lookup", action="store_true",
                              help="verify repeated text up to one tile at a time (single lane)")
         command.add_argument(
             "--window-mib", type=int, default=0,

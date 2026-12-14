@@ -29,6 +29,39 @@ def propose(history, limit):
     return []
 
 
+def repair(source, output, limit, learn=True):
+    """Greedy proposal only. Mirror integrations/llama/repair.h for native decoding."""
+    n = len(output)
+    if n < 3 or limit < 1:
+        return []
+    best, cursor = 2, None
+    for end in range(3, len(source)):
+        errors = score = 0
+        for j in range(1, min(24, n, end)+1):
+            if source[end-j] == output[-j]:
+                score += 1
+            else:
+                errors += 1
+                if errors > 1:
+                    break
+                score -= 2
+        if score > best:
+            best, cursor = score, end
+        elif score == best:
+            cursor = None
+    if cursor is None:
+        return []
+    rules = {}
+    if learn:
+        for i in range(max(0, n-cursor)+2, n-2):
+            p = cursor-n+i
+            if all(source[p+k] == output[i+k] for k in (-2, -1, 1, 2)):
+                key = source[p]
+                if rules.setdefault(key, output[i]) != output[i]:
+                    rules[key] = key
+    return [rules.get(t, t) for t in source[cursor:cursor+limit]]
+
+
 def decode(model, prompt, count, kv, first, stats):
     """The cursor always points to the last emitted token, still to be evaluated."""
     history = list(prompt)
@@ -40,7 +73,12 @@ def decode(model, prompt, count, kv, first, stats):
         yield next_id
         if not remaining:
             break
-        draft = propose(history, min(model.tile, remaining)-1)
+        limit = min(model.tile, remaining)-1
+        mode = getattr(model, "lookup", True)
+        if mode in ("align", "repair"):
+            draft = repair(prompt, history[len(prompt):], limit, mode == "repair")
+        else:
+            draft = propose(history, limit)
         cursor = len(history)-1
         stats["passes"] += 1
         if not draft:
