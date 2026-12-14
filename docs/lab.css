@@ -122,3 +122,29 @@ summary{cursor:pointer;font-weight:600}
 #reader-summary{border-top:1px solid var(--line);margin-top:24px;padding-top:16px}
 #reader-summary b{font-size:14px}
 #reader-summary p{font-size:15px;margin:6px 0 0}
+#adaptive h1{letter-spacing:-.045em;word-spacing:.04em}
+.adapt-controls{justify-content:flex-start;flex-wrap:wrap;gap:10px 22px;margin-bottom:22px}
+.adapt-controls select{margin-left:4px;max-width:100%}
+#adaptive .line{flex-wrap:wrap}
+#ad-bars{margin:18px 0}
+#ad-bars button{display:grid;align-items:center;text-align:left;width:100%;grid-template-columns:138px 1fr 62px;gap:8px;padding:12px 7px;font-size:14px;border-radius:5px}
+#ad-bars button:nth-child(4){margin-top:15px}
+#ad-bars button[aria-pressed=true]{background:#e8f9d9;color:var(--ink)}
+#ad-bars button span:nth-child(2){background:#e6ebe6;height:13px;border-radius:2px}
+#ad-bars i{display:block;background:#83978c;height:100%;border-radius:2px}
+#ad-bars button[aria-pressed=true] i{background:var(--green)}
+#ad-bars b{font:13px var(--mono);text-align:right}
+#ad-comparison{font-size:15px}
+#ad-strip{display:flex;gap:2px;margin:9px 0 23px}
+#ad-strip i{flex:1;height:17px;background:#557168;border-radius:2px}
+#ad-strip .saved{background:var(--mint)}
+#ad-output,#ad-prompt{font:23px/1.45 Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere}
+#ad-output{color:#fff}
+#ad-info{margin-top:18px;font:12px/1.6 var(--mono);color:var(--mint)}
+#ad-widths{display:grid;grid-template-columns:0.65fr 1fr 1fr .85fr 1.1fr;max-width:740px;margin:18px 0 8px;font:14px/1.45 var(--mono)}
+#ad-widths span{padding:7px 2px;border-bottom:1px solid var(--line);text-align:right}
+#ad-widths span:nth-child(5n+1){text-align:left}
+#ad-widths span:nth-child(-n+5){font-weight:bold;color:var(--green)}
+#adaptive .detail pre{min-height:0;font-size:14px}
+#adaptive .stats strong{font-size:clamp(27px,3.3vw,46px)}
+@media(max-width:540px){#ad-widths{font-size:10px}#ad-bars button{font-size:12px;grid-template-columns:112px 1fr 52px;gap:4px}#ad-bars b{font-size:11px}#adaptive .stats{gap:14px}#adaptive .line h2{font-size:19px}#ad-output,#ad-prompt{font-size:20px}}

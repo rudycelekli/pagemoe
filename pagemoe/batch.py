@@ -74,7 +74,7 @@ def run(args):
         root = args.cache / args.model
         prepare(root, spec)
     model = Decoder(root, spec, tile=args.tile, window_mib=args.window_mib,
-                    lookup=args.lookup, readers=args.readers)
+                    lookup=args.lookup, readers=args.readers, adaptive=args.adaptive)
     try:
         return _run(args, model, prompts, start)
     finally:
@@ -86,14 +86,17 @@ def _run(args, model, prompts, start):
     if args.cmd == "chat":
         from .qwen import session
 
-        return session(model, args.tokens, stats=args.stats)
+        return session(model, args.tokens, stats=args.stats, reuse_mib=args.reuse_mib)
     load = time.perf_counter() - start
     result = (batch(model, prompts, args.tokens) if args.lanes == 1
               else parallel_batch(model, prompts, args.tokens, args.lanes))
     if model.window:
         result["window"] = model.window.stats()
+    if model.adaptive:
+        result["adaptive"] = model.adaptive.stats()
     result.update(process_usage())
     if args.verify:
+        model.adaptive = None
         model.readers = 0
         model.lookup = False
         model.tile = 0

@@ -1,0 +1,75 @@
+{
+  "model": "Qwen3-4B-4bit",
+  "revision": "4dcb3d101c2a062e5c1d4bb173588c54ea6c4d25",
+  "tile": 8,
+  "readers": 0,
+  "load_seconds": 2.057500917,
+  "elapsed_ms": 4428.730791999999,
+  "kv_bytes": 8257536,
+  "prompt_tokens": 24,
+  "reused": 0,
+  "responses": [
+    {
+      "order": 0,
+      "prompt_tokens": 24,
+      "reused": 0,
+      "generated": [
+        44,
+        1561
+      ],
+      "text": "Mars",
+      "first_ms": 3500.8299159999997,
+      "decode_tps": 2.1206211021831027,
+      "p95_gap_ms": 471.5599590000006,
+      "total_ms": 4428.112583
+    }
+  ],
+  "window": {
+    "capacity_bytes": 1048576,
+    "peak_payload_bytes": 1048320,
+    "payload_bytes": 10875101760,
+    "read_calls": 167028
+  },
+  "adaptive": {
+    "max_readers": 8,
+    "widths": {
+      "1": {
+        "chosen": 8,
+        "standard_layers": 3,
+        "parallel_layers": 69,
+        "reviews": 1,
+        "switches": 1,
+        "recent": [
+          {
+            "layer": 6,
+            "reason": "start",
+            "standard_ms": 15.869375,
+            "parallel_ms": 12.141,
+            "chosen": 8
+          }
+        ]
+      },
+      "8": {
+        "chosen": 8,
+        "standard_layers": 3,
+        "parallel_layers": 105,
+        "reviews": 1,
+        "switches": 1,
+        "recent": [
+          {
+            "layer": 6,
+            "reason": "start",
+            "standard_ms": 35.603833,
+            "parallel_ms": 30.409334,
+            "chosen": 8
+          }
+        ]
+      }
+    }
+  },
+  "peak_rss_bytes": 186417152,
+  "minor_faults": 16391,
+  "major_faults": 725,
+  "identical": true,
+  "independent_ms": 22283.320041
+}

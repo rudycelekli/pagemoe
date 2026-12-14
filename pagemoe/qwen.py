@@ -67,6 +67,7 @@ def rotate(x, cosine, sine):
 class Decoder:
     window = None
     readers = 0
+    adaptive = None
     lookup = False
     lookup_stats = None
 
@@ -74,7 +75,7 @@ class Decoder:
         if self.window is not None:
             self.window.close()
 
-    def __init__(self, root=None, spec=DEFAULT, *, tile=8, window_mib=0, lookup=False, readers=0):
+    def __init__(self, root=None, spec=DEFAULT, *, tile=8, window_mib=0, lookup=False, readers=0, adaptive=False):
         from tokenizers import Tokenizer
 
         from . import _cpu
@@ -89,6 +90,12 @@ class Decoder:
             raise ValueError("use 1–16 readers with a positive weight window, or 0 for standard reads")
         if readers > getattr(_cpu, "MAX_READERS", 0):
             raise ValueError("parallel readers require macOS or a Linux PAGEMOE_OPENMP=1 build")
+        if adaptive:
+            from .adaptive import AdaptiveReads
+
+            if readers or not window_mib:
+                raise ValueError("adaptive mode requires a weight window and no fixed readers")
+            self.adaptive = AdaptiveReads(getattr(_cpu, "MAX_READERS", 0))
         self.readers = readers
         self.lookup = lookup
         self.tile = tile
@@ -124,7 +131,8 @@ class Decoder:
     def tensors(self, name):
         return tuple(self.w[name + "." + s] for s in ("weight", "scales", "biases"))
 
-    def linear(self, x, name, *, top1=False):
+    def linear(self, x, name, *, top1=False, readers=None):
+        readers = self.readers if readers is None else readers
         rows = len(x) if x.ndim == 2 else 1
         if not 1 <= rows <= (self.tile or 1):
             raise ValueError("input exceeds the configured tile size")
@@ -143,14 +151,14 @@ class Decoder:
                 if [p[2] for p in parts] != strides:
                     raise ValueError("inconsistent packed row stride")
                 offsets = [a+start*stride for a, _, stride in parts]
-                splits = min(n, self.readers) if self.parallel and n >= 512 else 1
+                splits = min(n, readers) if self.parallel and n >= 512 else 1
                 data = _cpu.read_affine(value, self.window.buffer, self.window.file.fileno(),
                                         n, *offsets, self.spec.bits, self.fp16,
                                         rows if self.tile else 0, splits)
                 return data, 3*splits
 
             reduce = top1 and name + ".bias" not in self.w
-            y = self.window.project(name, rows, apply, top1=reduce, reader=reader if self.readers else None)
+            y = self.window.project(name, rows, apply, top1=reduce, reader=reader if readers else None)
             if reduce:
                 return y
         else:
@@ -206,20 +214,26 @@ class Decoder:
         positions = positions[:, None, None]
         angles = positions * c.theta ** (-np.arange(c.dim // 2) / (c.dim // 2))
         cosine, sine = np.cos(angles).astype("f"), np.sin(angles).astype("f")
+        policy = self.adaptive.for_width(n) if self.adaptive else None
         for i in range(c.layers):
+            if policy:
+                readers = policy.next_mode()
+                begin = time.perf_counter_ns()
+            else:
+                readers = self.readers
             prefix = f"model.layers.{i}."
             att = prefix + "self_attn."
             h = norm(x, self.w[prefix + "input_layernorm.weight"], c.eps)
 
             def qk(k):
-                u = self.linear(h, att + k + "_proj").reshape(n, -1, c.dim)
+                u = self.linear(h, att + k + "_proj", readers=readers).reshape(n, -1, c.dim)
                 if c.arch == "qwen3":
                     u = norm(u, self.w[att + k + "_norm.weight"], c.eps)
                 return rotate(u, cosine, sine)
 
             q = qk("q").reshape(n, c.kv, c.heads // c.kv, c.dim)
             k = qk("k")
-            v = self.linear(h, att + "v_proj").reshape(n, c.kv, c.dim)
+            v = self.linear(h, att + "v_proj", readers=readers).reshape(n, c.kv, c.dim)
             if lanes is None:
                 keys, values = kv[i]
                 keys[start:end], values[start:end] = k, v
@@ -236,18 +250,25 @@ class Decoder:
                 prob = np.exp(scores - scores.max(-1, keepdims=True))
                 prob /= prob.sum(-1, keepdims=True)
                 a[r] = np.einsum("hgt,thd->hgd", prob, values[:prefix_end])
-            x = x + self.linear(a.reshape(n, -1), att + "o_proj")
+            x = x + self.linear(a.reshape(n, -1), att + "o_proj", readers=readers)
             mlp = prefix + "mlp."
             h = norm(x, self.w[prefix + "post_attention_layernorm.weight"], c.eps)
-            gate = self.linear(h, mlp + "gate_proj")
+            gate = self.linear(h, mlp + "gate_proj", readers=readers)
             act = gate * np.exp(-np.logaddexp(0, -gate))
-            x = x + self.linear(act * self.linear(h, mlp + "up_proj"), mlp + "down_proj")
+            up = self.linear(h, mlp + "up_proj", readers=readers)
+            x = x + self.linear(act * up, mlp + "down_proj", readers=readers)
+            if policy:
+                policy.record((time.perf_counter_ns() - begin) / 1e6)
         if predict:
             head = "model.embed_tokens" if c.tied else "lm_head"
+            # The vocabulary projection is a different shape. Use the incumbent
+            # without charging this potentially large outlier to a layer sample.
+            readers = policy.chosen if policy else self.readers
             if greedy_rows:
-                return self.linear(norm(x, self.w["model.norm.weight"], c.eps), head, top1=True)
+                return self.linear(norm(x, self.w["model.norm.weight"], c.eps), head,
+                                   top1=True, readers=readers)
             final = x[-1] if lanes is None else x
-            logits = self.linear(norm(final, self.w["model.norm.weight"], c.eps), head)
+            logits = self.linear(norm(final, self.w["model.norm.weight"], c.eps), head, readers=readers)
             if not np.isfinite(logits).all():
                 raise ArithmeticError("nonfinite logits")
             return logits
@@ -316,12 +337,17 @@ def prepare(root, spec=DEFAULT):
             temp.unlink(missing_ok=True)
 
 
-def session(m, count, prompt=None, *, stats=False):
+def session(m, count, prompt=None, *, stats=False, reuse_mib=0):
     import sys
 
+    from .adaptive import PromptReuse
     from .bench import process_usage, timing
 
+    reuse = PromptReuse(m, reuse_mib) if reuse_mib else None
+    source = reuse or m
     print(f"{m.spec.name} · CPU · Independent prompts. Enter /quit to exit.")
+    if reuse:
+        print(f"Local KV reuse for up to {reuse.capacity} positions. Enter /clear to drop the prefix.")
     while True:
         if prompt is None:
             try:
@@ -331,13 +357,18 @@ def session(m, count, prompt=None, *, stats=False):
                 return
         if prompt.strip() == "/quit":
             return
+        if reuse and prompt.strip() == "/clear":
+            reuse.clear()
+            prompt = None
+            print("Dropped the saved prefix.")
+            continue
         if prompt.strip():
             ids = []
             emitted = 0
             try:
                 start = time.perf_counter()
                 stamps = []
-                for tok in m.generate(prompt, count):
+                for tok in source.generate(prompt, count):
                     if stats:
                         stamps.append(1000 * (time.perf_counter() - start))
                     ids.append(tok)
@@ -356,6 +387,12 @@ def session(m, count, prompt=None, *, stats=False):
                     peak = process_usage().get("peak_rss_bytes")
                     if peak:
                         parts.append(f"peak RSS {peak / 2**20:.1f} MiB")
+                    if reuse:
+                        parts.append(f"{reuse.reused} prefix tokens reused")
+                    if m.adaptive:
+                        widths = m.adaptive.stats()["widths"]
+                        choices = ", ".join(f"width {k} → {v['chosen'] or 'standard'}" for k, v in widths.items())
+                        parts.append("adaptive readers " + (choices or "standard only"))
                     if m.readers:
                         parts.append(f"up to {m.readers} readers")
                     if m.lookup_stats:
@@ -378,7 +415,7 @@ def run(args):
     if args.cache:
         prepare(args.cache, spec)
     m = Decoder(args.directory or args.cache, spec, tile=args.tile, window_mib=args.window_mib,
-                lookup=args.lookup, readers=args.readers)
+                lookup=args.lookup, readers=args.readers, adaptive=args.adaptive)
     try:
         return _run(args, m, start)
     finally:
@@ -407,6 +444,7 @@ def _run(args, m, start):
         backend=f"native-affine{spec.bits}",
         tile=m.tile,
         readers=m.readers,
+        adaptive=m.adaptive.stats() if m.adaptive else None,
         lookup=m.lookup_stats,
         window=m.window.stats() if m.window else None,
         model=spec.name.removesuffix(f"-{spec.bits}bit"),

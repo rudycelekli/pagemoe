@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Run a sparse language model in your browser. Check every skipped channel against dense math and explore real Amazon Ergo measurements.">
 <title>PageMoE · Gradia Labs</title>
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css?v=8">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css?v=9">
 </head>
 <body>
 <header><a class="brand" href="./"><img src="mark.svg" alt="" width="36" height="36">PageMoE</a>
@@ -15,7 +15,7 @@
 <div class="intro"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Live CPU experiment</div>
 <h1>See what the model skips.</h1>
 <p>Write a story one token at a time. Watch five layers choose which weights to use. Run both calculations to check the result yourself.</p>
-<p><a href="#readers">Replay six CPU models, including Qwen3 4B →</a></p></div>
+<p><a href="#adaptive">Explore adaptive inference →</a> &nbsp; <a href="#readers">Compare six CPU models →</a></p></div>
 <div class="grid">
 <section class="paper">
 <div class="line"><h2>Start a story</h2><button class="plain" id="example">Try another ↻</button></div>
@@ -43,6 +43,50 @@
 <small id="measure-note">Run locally for browser timings. First token includes prompt processing, excluding model load.</small>
 <div class="detail"><h3>What just ran?</h3><p><a href="https://huggingface.co/AntonKorznikov/SparseTransformer">SparseTransformer</a> is a small model trained on TinyStories. Its architecture keeps up to eight positive channels per layer. This demo loads the model into memory and skips multiplications in the second feed-forward matrix. With checking enabled, it also runs the full matrix and compares every output. The percentage describes the sparse calculation alone.</p>
 <p><a href="#models">Compare five local CPU models →</a></p><p><a href="#direct">See the new Amazon Ergo CPU benchmark →</a></p></div>
+</div>
+<div id="adaptive" hidden>
+<div class="intro">
+<div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Recorded CPU runs &nbsp; / &nbsp; Apple M4 Pro</div>
+<h1>When should the reader switch?</h1>
+<p>Try three ways to read the same weights. Then see what happens when the next question starts with the same text. Every run has an 8 MiB weight buffer.</p>
+</div>
+<div class="line adapt-controls">
+<label>Model <select id="ad-model"><option value="qwen3-4b">Qwen3 4B</option><option value="deepseek">DeepSeek R1 Distill 1.5B</option></select></label>
+<label>Trial <select id="ad-round"><option>Round 1</option><option>Round 2</option></select></label>
+<label>Prompt <select id="ad-task"><option>1 · Train</option><option>2 · Compass</option><option selected>3 · Bell</option></select></label>
+</div>
+<div class="grid">
+<section class="paper">
+<div class="line"><h2>Time to finish</h2><small>Shorter is faster</small></div>
+<div id="ad-bars" role="group" aria-label="Select reader and prefix settings"></div>
+<p id="ad-comparison"></p>
+</section>
+<section class="display" aria-live="polite">
+<div class="line"><h2 id="ad-name"></h2><b class="badge">Recorded</b></div>
+<div class="stats"><div><strong id="ad-first"></strong><small>first token</small></div><div><strong id="ad-rate"></strong><small>decode tokens/s</small></div></div>
+<small id="ad-count"></small>
+<div id="ad-strip" aria-hidden="true"></div>
+<p id="ad-output"></p>
+<small id="ad-stop"></small>
+<div id="ad-info"></div>
+</section>
+</div>
+<section class="stream">
+<div class="line"><h2>Prompt</h2><small id="ad-agreement"></small></div>
+<p id="ad-prompt"></p>
+</section>
+<section class="detail">
+<h3>How the controller decided</h3>
+<p>PageMoE times six actual layers at each tile width, then picks a reader. A slowdown or a scheduled check triggers a new comparison. Each row below covers an entire adaptive process, including all three prompts. Choose a bar with or without prefix reuse to see the corresponding controller.</p>
+<div id="ad-widths"></div>
+<small id="ad-events"></small>
+<h3>Try the same two questions locally</h3>
+<pre id="ad-cmd"></pre>
+<p>After <a href="https://github.com/rudycelekli/pagemoe#quick-start">installation</a>, run the command above and paste these lines into chat. The first run downloads verified model files. Enter <code>/clear</code> to drop the previous prefix or <code>/quit</code> to exit.</p>
+<pre id="ad-questions"></pre>
+<p>One 24 GiB Mac, two rounds per mode, 12 output tokens per prompt. Timings exclude load. RSS is the peak for a process running three prompts. The OS can cache files. The 32 MiB limit applies to retained attention state. Longer requests bypass reuse and can use more working RAM.</p>
+<p><a href="adaptive.json">All 72 replies</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/adaptive.md">Protocol and limitations ↗</a> &nbsp; / &nbsp; <a href="#readers">Six-model study →</a></p>
+</section>
 </div>
 <div id="readers" hidden>
 <div class="intro">
@@ -80,7 +124,7 @@
 <pre id="reader-command"></pre>
 <p>Use a <a href="https://github.com/rudycelekli/pagemoe#quick-start">native macOS or Linux OpenMP build</a>. Chat downloads the verified checkpoint once. Type <code>/quit</code> before running the second command. It compares both modes offline and prints a suggested command for your machine. The default stays unchanged.</p>
 <p>On a busy repeat with SmolLM2, parallel reads lost all four comparisons. <a href="https://github.com/rudycelekli/pagemoe/blob/main/results/smol-tune-busy.json">See why the tuner kept standard reads.</a></p>
-<p><a href="readers.json">All 24 paired runs</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/readers.md">Methods and limitations ↗</a> &nbsp; / &nbsp; <a href="#memory">Memory study →</a></p>
+<p><a href="#adaptive">See adaptive inference →</a> &nbsp; / &nbsp; <a href="readers.json">All 24 paired runs</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/readers.md">Methods and limitations ↗</a> &nbsp; / &nbsp; <a href="#memory">Memory study →</a></p>
 </section>
 </div>
 <div id="lookup" hidden>
@@ -325,4 +369,4 @@
 <p><a href="response.json">All token timings</a> &nbsp; / &nbsp; <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/README.md">Read the Gradia Labs research log ↗</a></p></div></details></div>
 </main>
 <footer><span>PageMoE by <a href="https://gradiahq.com">Gradia Labs ↗</a></span><a href="https://github.com/rudycelekli/pagemoe">Get the CPU runtime ↗</a></footer>
-<script src="lab.js?v=8" defer></script></body></html>
+<script src="lab.js?v=9" defer></script></body></html>

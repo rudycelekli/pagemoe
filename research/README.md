@@ -4,6 +4,12 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## Can the decoder change reader settings during an answer?
+
+[Adaptive inference and prompt reuse](adaptive.md) · [Compare all 72 replies](https://rudycelekli.github.io/pagemoe/#adaptive)
+
+On Qwen3 4B, adaptive reads cut total time by 7.4% against standard reads across six replies. Adding exact prefix reuse saved more, and fixed eight readers with reuse finished fastest overall. DeepSeek ran out of output tokens before answering either factual question.
+
 ## Can a CPU read and compute at the same time?
 
 [Parallel reads and local tuning](readers.md) · [Replay six models](https://rudycelekli.github.io/pagemoe/#readers)

@@ -9,6 +9,7 @@
 | Try | What runs | Evidence |
 | --- | --- | --- |
 | [Browser lab](https://rudycelekli.github.io/pagemoe/) | TinyStories SparseTransformer in a CPU worker, 131 MB first download | [112/112 generated IDs matched PyTorch](results/story.json) |
+| [Adaptive inference](https://rudycelekli.github.io/pagemoe/#adaptive) | Switch reader settings during generation and optionally reuse a matching prompt prefix | [Six Qwen3 4B replies took 29.09 s with standard reads, 26.94 s with adaptive reads and 18.27 s with adaptive reads plus reuse](research/adaptive.md) |
 | [Parallel reads](https://rudycelekli.github.io/pagemoe/#readers) | Compare six models under the same 8 MiB packed weight limit | [23/24 faster pairs on one Mac, 404/404 IDs matched. A busy repeat reversed the SmolLM2 result.](research/readers.md) |
 | [Qwen3 4B](results/qwen3-4b-ask.json) | Chat locally with a 2.28 GB download | [9/9 greedy decisions matched Transformers on two prompts](results/qwen3-4b-reference.json) |
 | [Verified prompt lookup](https://rudycelekli.github.io/pagemoe/#lookup) | Let one weight scan check several guesses for a single reply | [Qwen3 used 4 decode passes instead of 19 on one extraction task. Stories showed mixed results.](research/lookup.md) |
@@ -37,6 +38,18 @@ pagemoe chat smol --cache .cache
 ```
 
 Enter `/quit` to exit the interactive prompt. Choose `smol` for a 147 MB download or `qwen3` for a 347 MB general assistant. Run `pagemoe chat coder --cache .cache` for code. All six run in the native CLI. The web comparison shows recorded results. The live browser model is TinyStories.
+
+### Adapt while generating
+
+```sh
+pagemoe chat qwen3-4b --cache .cache --adaptive --reuse-mib 32 --tokens 32 --stats
+```
+
+Try two questions with the same opening text. The first use downloads about 2.28 GB. For a 147 MB test, substitute `smol`. The controller measures real layers, compares standard and parallel reads, and checks again when layers slow down. It defaults to an 8 MiB packed-weight buffer. Specify `--window-mib 1` to try a smaller buffer. On builds without parallel readers, adaptive mode keeps standard reads.
+
+`--reuse-mib 32` separately allows one chat session to keep up to 32 MiB of attention state in memory for an exact matching prefix. Use `/clear` to drop it or omit the flag to keep reuse off. Longer requests bypass reuse and can require more working memory. These budgets cover two parts of the process. They do not cap total RAM or the OS file cache.
+
+In a two-round Qwen3 4B experiment the final question reused 34 of 49 positions. With adaptive reads, its mean first token fell from 4.04 to 1.32 seconds. Fixed eight readers plus reuse narrowly won overall on this model. [Explore all six settings](https://rudycelekli.github.io/pagemoe/#adaptive) · [Methods and limitations](research/adaptive.md)
 
 ### Find the faster setting on your machine
 

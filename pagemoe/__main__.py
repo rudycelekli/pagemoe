@@ -162,6 +162,8 @@ def main():
     chat = commands.add_parser("chat", help="stream replies to independent prompts until /quit")
     chat.add_argument("model", choices=MODELS)
     chat.add_argument("--tokens", type=int, default=96)
+    chat.add_argument("--reuse-mib", type=int, default=0,
+                      help="retain one prompt KV buffer up to this size for repeated chat prefixes")
     for command in (ask, chat):
         src = command.add_mutually_exclusive_group(required=True)
         src.add_argument("--fetch", action="store_true", help="fetch verified files into RAM")
@@ -169,7 +171,10 @@ def main():
         src.add_argument("--directory", type=Path, help="read verified files offline from this directory")
     qwen = commands.add_parser("qwen", help="native 4-bit Qwen3-0.6B CPU inference")
     for command in (ask, chat, qwen):
-        command.add_argument("--readers", type=int, choices=range(17), default=0,
+        scheduling = command.add_mutually_exclusive_group()
+        scheduling.add_argument("--adaptive", action="store_true",
+                                help="measure layers and switch readers online (default window 8 MiB)")
+        scheduling.add_argument("--readers", type=int, choices=range(17), default=0,
                              help="read and compute in parallel row ranges with --window-mib (0 disables)")
         command.add_argument("--lookup", action="store_true",
                              help="verify repeated text up to one tile at a time (single lane)")
@@ -203,6 +208,10 @@ def main():
     for cmd in (run, local):
         cmd.add_argument("--tokens", type=int, default=8)
     args = p.parse_args()
+    if getattr(args, "reuse_mib", 0) < 0:
+        p.error("--reuse-mib cannot be negative")
+    if getattr(args, "adaptive", False) and not args.window_mib:
+        args.window_mib = 8
     if getattr(args, "readers", 0):
         from . import _cpu
 

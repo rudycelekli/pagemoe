@@ -120,6 +120,12 @@ async function page(){
   const ergo=location.hash==='#ergo',speed=location.hash==='#speed';
   const models=location.hash==='#models',direct=location.hash==='#direct';
   const memory=location.hash==='#memory',lookup=location.hash==='#lookup';
+  const adaptive=location.hash==='#adaptive';
+  $('adaptive').hidden=!adaptive;
+  if(adaptive&&!$('ad-bars').childElementCount&&!$('adaptive').hasAttribute('aria-busy')){
+    $('adaptive').setAttribute('aria-busy','true');
+    renderAdaptive().finally(()=>$('adaptive').removeAttribute('aria-busy'));
+  }
   const readers=location.hash==='#readers';
   $('readers').hidden=!readers;
   if(readers&&!$('reader-models').childElementCount&&!$('readers').hasAttribute('aria-busy')){
@@ -153,11 +159,11 @@ async function page(){
     if(!$('fast-models').childElementCount)renderReplay();
   }else $('nav-speed').removeAttribute('aria-current');
   for(const id of ['live','ergo']){
-    $(id).hidden=readers||lookup||memory||direct||models||speed||(id==='ergo')!==ergo;
+    $(id).hidden=adaptive||readers||lookup||memory||direct||models||speed||(id==='ergo')!==ergo;
     if($(id).hidden)$('nav-'+id).removeAttribute('aria-current');
     else $('nav-'+id).setAttribute('aria-current','page');
   }
-  if(memory||lookup||readers)$('nav-speed').setAttribute('aria-current','page');
+  if(memory||lookup||readers||adaptive)$('nav-speed').setAttribute('aria-current','page');
   if(direct)$('nav-ergo').setAttribute('aria-current','page');
   window.scrollTo(0,0);
   if(ergo&&!suite){
@@ -705,4 +711,73 @@ async function renderReaders(){
     window.addEventListener('hashchange',pause);
     choose('qwen3-4b');
   }catch{text('reader-models','Could not load the reader study. Please reload.');}
+}
+
+async function renderAdaptive(){
+  const labels={standard:'Standard',parallel:'8 readers',adaptive:'Adaptive'};
+  const name=mode=>labels[mode.split('+')[0]]+(mode.includes('+')?' + reuse':'');
+  const seconds=ms=>(ms/1000).toFixed(2)+' s';
+  const make=(tag,s)=>{const el=document.createElement(tag);el.textContent=s;return el};
+  const model=$('ad-model'), round=$('ad-round'), task=$('ad-task'), bars=$('ad-bars');
+  let selected='adaptive+reuse';
+  try{
+    const data=await (await fetch('./adaptive.json')).json();
+    const order=['standard','parallel','adaptive','standard+reuse','parallel+reuse','adaptive+reuse'];
+    function show(){
+      const group=data.reports[model.value].processes.slice(round.selectedIndex*6,round.selectedIndex*6+6);
+      const process=mode=>group.find(p=>p.mode===mode);
+      const row=mode=>process(mode).runs[task.selectedIndex];
+      const times=order.map(mode=>row(mode).total_ms);
+      const p=process(selected), r=row(selected);
+      for(const [i,button] of [...bars.children].entries()){
+        button.setAttribute('aria-pressed',String(order[i]===selected));
+        button.querySelector('i').style.width=(100*times[i]/Math.max(...times))+'%';
+        button.querySelector('b').textContent=seconds(times[i]);
+      }
+      const matched=group.every(o=>{
+        const a=o.runs[task.selectedIndex];
+        return JSON.stringify(r.ids)===JSON.stringify(a.ids)&&r.stop===a.stop;
+      });
+      text('ad-agreement',matched?r.ids.length+' output IDs matched in all six modes':'Output mismatch');
+      text('ad-prompt',data.prompts[task.selectedIndex]);
+      text('ad-name',name(selected));
+      text('ad-first',seconds(r.first_ms));
+      text('ad-rate',r.decode_tps===null?'—':r.decode_tps.toFixed(2));
+      text('ad-output',r.output);
+      const goal=data.expected[task.selectedIndex];
+      const scored=r.output.trim().toLowerCase().replace(/[.!]$/,'')===goal;
+      text('ad-stop',(r.stop==='limit'?'12-token limit':'Model stopped')+
+        (goal?' · '+(scored?'Answer matched':'Expected “'+goal+'”'):' · Writing sample, ungraded'));
+      text('ad-count',r.reused+' of '+r.input_ids.length+' prompt positions reused');
+      $('ad-strip').replaceChildren(...r.input_ids.map((_,i)=>{
+        const tick=make('i','');if(i<r.reused)tick.className='saved';return tick;
+      }));
+      text('ad-info',(r.payload_bytes/1e9).toFixed(2)+' GB requested · '+(p.peak_rss_bytes/2**20).toFixed(1)+' MiB peak RSS');
+      const total=mode=>process(mode).runs.reduce((t,x)=>t+x.total_ms,0);
+      text('ad-comparison','Across all three prompts this round, '+name(selected)+' took '+seconds(total(selected))+
+        '. The fastest setting was '+name(order.slice().sort((a,b)=>total(a)-total(b))[0])+'.');
+      const variant=selected.includes('+')?'adaptive+reuse':'adaptive';
+      const table=$('ad-widths');table.replaceChildren();
+      const line=(...items)=>table.append(...items.map(i=>make('span',i)));
+      line('Width','Standard layers','Parallel layers','Switches','Last choice');
+      const widths=process(variant).policy.widths;
+      for(const [width,s] of Object.entries(widths)){
+        line(width,s.standard_layers,s.parallel_layers,s.switches,s.chosen?s.chosen+' readers':'Standard');
+      }
+      const checks=Object.values(widths).reduce((n,s)=>n+s.reviews,0);
+      text('ad-events',name(variant)+' · '+checks+' completed comparisons. Width is the number of positions processed together.');
+      text('ad-cmd','pagemoe chat '+model.value+' --cache .cache --adaptive --reuse-mib 32 --tokens 12 --stats');
+      text('ad-questions',data.prompts.slice(1).join('\n'));
+    }
+    bars.replaceChildren();
+    for(const mode of order){
+      const button=make('button',''),track=make('span','');
+      track.append(make('i',''));
+      button.append(make('span',name(mode)),track,make('b',''));
+      button.onclick=()=>{selected=mode;show()};
+      bars.append(button);
+    }
+    for(const select of [model,round,task])select.onchange=show;
+    show();
+  }catch{text('ad-bars','Could not load the adaptive benchmark. Please reload.')}
 }
