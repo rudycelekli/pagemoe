@@ -55,6 +55,10 @@ def install(root):
                 }
             }
             batch.add(dp.id_last, dp.pos0, seq_id, true);""")
+    # For a batch with debt, only its final input produced logits. llama.cpp
+    # takes an input row index, not the compacted output index.
+    insert("common_sampler_sample(smpl, ctx_dft, i_batch, true)",
+           "common_sampler_sample(smpl, ctx_dft, pm.active() && i == 0 ? pm.catchup : i_batch, true)")
     insert("                if ((params.n_max <= (int) result.size()) ||", """                bool pm_stop = false;
                 if (pm.active()) {
                     double z = 0;
