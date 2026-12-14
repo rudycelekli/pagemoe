@@ -109,6 +109,25 @@ class Decoder:
     resources = None
     lookup = False
     lookup_stats = None
+    draft = scan_cost = spec_stats = None
+    pricing = False
+
+    def accelerate(self, *, resident_mib=0, draft=None, draft_tokens=5, fixed=False):
+        from .residency import Residency
+
+        if resident_mib and not self.window:
+            raise ValueError("residency requires a local weight window")
+        if draft is not None:
+            if (self.lookup or self.tile < 2 or draft is self or draft.tile < 1
+                    or self.spec.tokenizer != draft.spec.tokenizer or self.spec.eos != draft.spec.eos):
+                raise ValueError("draft must have compatible token IDs, a separate decoder and no lookup")
+            if type(draft_tokens) is not int or not 1 <= draft_tokens <= 7:
+                raise ValueError("draft length must be between 1 and 7")
+        if self.window:
+            self.window.residency = Residency(resident_mib) if resident_mib else None
+        self.draft, self.draft_tokens, self.fixed_draft = draft, draft_tokens, fixed
+        self.scan_cost = self.spec_stats = None
+
 
     def close(self):
         if self.window is not None:
@@ -214,7 +233,18 @@ class Decoder:
                 return data, 3*splits
 
             reduce = top1 and name + ".bias" not in self.w
-            y = self.window.project(name, rows, apply, top1=reduce, reader=reader if readers else None)
+            def calibrate(views, size, read_s):
+                x = value.reshape(rows, -1)
+                width = min(5, rows)
+                start = time.perf_counter()
+                self.affine(x[0], *views, self.parallel, self.spec.bits, self.fp16, 1)
+                mid = time.perf_counter()
+                self.affine(x[:width], *views, self.parallel, self.spec.bits, self.fp16, width)
+                self.scan_cost.record(size, read_s, mid-start, time.perf_counter()-mid, width)
+
+            probe = (self.scan_cost, calibrate) if self.pricing and rows > 1 else None
+            y = self.window.project(name, rows, apply, top1=reduce,
+                                    reader=reader if readers else None, probe=probe)
             if reduce:
                 return y
         else:
@@ -258,6 +288,8 @@ class Decoder:
         n = len(tokens)
         if self.resources:
             self.resources.refresh(self.window)
+        if self.window and self.window.residency:
+            self.window.residency.refresh()
         end = start + n
         if not 1 <= n <= (self.tile or 1):
             raise ValueError("invalid token tile")
@@ -350,14 +382,28 @@ class Decoder:
             self.resources.refresh(self.window, request=True)
             self.tile = self.resources.tile
         width = getattr(self, "tile", 0) or 1
+        self.spec_stats = self.scan_cost = None
+        if self.draft is not None and not self.fixed_draft:
+            from .speculate import ScanCost
+
+            self.scan_cost = ScanCost()
         for pos in range(start, len(prompt_ids), width):
+            self.pricing = self.scan_cost is not None and pos == start
             chunk = prompt_ids[pos:pos + width]
             predict = pos + len(chunk) == len(prompt_ids)
             if len(chunk) == 1:
                 logits = self.step(chunk[0], pos, kv, predict)
             else:
                 logits = self._chunk(chunk, pos, kv, predict)
+        self.pricing = False
         self.lookup_stats = None
+        if self.draft is not None:
+            from .speculate import decode
+
+            self.spec_stats = dict(passes=0, drafted=0, accepted=0, cutoffs=0, draft_s=0., spans=[],
+                                   probes=self.scan_cost.stats() if self.scan_cost else None)
+            yield from decode(self, prompt_ids, count, kv, int(logits.argmax()), self.spec_stats)
+            return
         if self.lookup:
             from .lookup import decode
 
@@ -462,7 +508,7 @@ def session(m, count, prompt=None, *, stats=False, reuse_mib=0):
                     if stamps:
                         parts.append(f"first token {metrics['first_ms']:.0f} ms")
                     if metrics["decode_tps"] is not None:
-                        parts.append(f"{metrics['decode_tps']:.1f} tok/s")
+                        parts.append(f"{metrics['decode_tps']:.3f} tok/s")
                     peak = process_usage().get("peak_rss_bytes")
                     if peak:
                         parts.append(f"peak RSS {peak / 2**20:.1f} MiB")
@@ -474,6 +520,10 @@ def session(m, count, prompt=None, *, stats=False, reuse_mib=0):
                         parts.append("adaptive readers " + (choices or "standard only"))
                     if m.readers:
                         parts.append(f"up to {m.readers} readers")
+                    if m.spec_stats:
+                        parts.append(f"{m.spec_stats['accepted']}/{m.spec_stats['drafted']} draft IDs accepted")
+                    if m.window and m.window.residency:
+                        parts.append(f"{m.window.residency.used/2**20:.1f} MiB resident")
                     if m.lookup_stats:
                         parts.append(f"{m.lookup_stats['accepted']} lookup tokens accepted")
                     if m.resources:

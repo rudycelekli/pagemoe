@@ -44,6 +44,8 @@ def batch(model, prompts, count, reuse=True):
             generated=tokens, text=model.tokenizer.decode(tokens),
             **timing(stamps, elapsed),
         )
+        if getattr(model, "spec_stats", None):
+            rows[i]["speculation"] = model.spec_stats
         if getattr(model, "lookup_stats", None):
             rows[i]["lookup"] = model.lookup_stats
     return dict(
@@ -89,9 +91,20 @@ def run(args):
         progress(f"{status} · {spec.weight_bytes/1e9:.2f} GB of weights")
     model = Decoder(root, spec, tile=args.tile, window_mib=args.window_mib,
                     lookup=args.lookup, readers=args.readers, adaptive=args.adaptive, auto=args.auto)
+    draft = None
     try:
+        if args.draft:
+            from .resources import memory_available, MIB
+
+            if memory_available() < MODELS["qwen3"].weight_bytes + 1024*MIB:
+                raise ValueError("not enough estimated draft headroom")
+            draft = Decoder(args.draft, MODELS["qwen3"], tile=32)
+        model.accelerate(resident_mib=args.resident_mib, draft=draft,
+                         draft_tokens=args.draft_tokens, fixed=args.fixed_draft)
         return _run(args, model, prompts, start)
     finally:
+        if draft:
+            draft.close()
         model.close()
 
 
@@ -113,6 +126,7 @@ def _run(args, model, prompts, start):
         result["adaptive"] = model.adaptive.stats()
     result.update(process_usage())
     if args.verify:
+        model.accelerate()
         model.resources = None
         model.adaptive = None
         model.readers = 0

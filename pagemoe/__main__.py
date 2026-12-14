@@ -170,6 +170,11 @@ def main():
     chat.add_argument("--reuse-mib", type=int, default=0,
                       help="retain one prompt KV buffer up to this size for repeated chat prefixes")
     for command in (ask, chat):
+        command.add_argument("--resident-mib", type=int, default=0,
+                             help="adaptive packed block cache ceiling (local window only)")
+        command.add_argument("--draft", type=Path, help="local verified Qwen3 0.6B directory for greedy speculation")
+        command.add_argument("--draft-tokens", type=int, choices=range(1, 8), default=5)
+        command.add_argument("--fixed-draft", action="store_true", help="disable cost-based early stopping")
         command.add_argument("--auto", action="store_true", help="size reads from available RAM, adapt during use")
         command.add_argument("--spill", type=Path, help="existing second cache directory on another drive")
         src = command.add_mutually_exclusive_group(required=True)
@@ -216,6 +221,13 @@ def main():
         cmd.add_argument("--tokens", type=int, default=8)
     args = p.parse_args()
     if args.cmd in ("ask", "chat"):
+        if args.resident_mib < 0 or (args.resident_mib and not (args.auto or args.window_mib or args.adaptive)):
+            p.error("--resident-mib needs --auto, --adaptive or a positive --window-mib")
+        if args.draft and (args.lookup or args.tile < 2 or getattr(args, "lanes", 1) != 1
+                           or MODELS[args.model].tokenizer != MODELS["qwen3"].tokenizer):
+            p.error("--draft needs a Qwen3 target, one lane, tile >=2 and no --lookup")
+        if not args.draft and (args.fixed_draft or args.draft_tokens != 5):
+            p.error("draft length options need --draft")
         if args.spill and not args.cache:
             p.error("--spill requires --cache")
         if args.auto and (args.fetch or args.window_mib or args.readers or args.adaptive or args.tile != 8):

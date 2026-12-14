@@ -1,0 +1,43 @@
+name: Qwen3 CPU parity and llama.cpp comparison
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [count, code]
+    env:
+      PAGEMOE_OPENMP: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '4'
+      OMP_WAIT_POLICY: PASSIVE
+      TASK: ${{ matrix.task }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[text]'
+      - run: python -m unittest discover -s tests -q
+      - name: Verify pinned llama.cpp build
+        run: |
+          cd "$RUNNER_TEMP"
+          curl --retry 3 -fLsS https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-ubuntu-x64.tar.gz -o llama.tar.gz
+          echo '9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b  llama.tar.gz' | sha256sum -c -
+          mkdir llama models
+          tar -xzf llama.tar.gz --strip-components=1 -C llama
+          echo "LD_LIBRARY_PATH=$RUNNER_TEMP/llama" >> "$GITHUB_ENV"
+          LD_LIBRARY_PATH="$RUNNER_TEMP/llama" llama/llama-server --version
+          lscpu
+      - name: Verify pinned model files
+        run: python -m research.duel "$RUNNER_TEMP/models" "$TASK" --stage
+      - name: Check generated tokens and record timings
+        run: python -m research.duel "$RUNNER_TEMP/models" "$TASK" --binary "$RUNNER_TEMP/llama/llama-server"

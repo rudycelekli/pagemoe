@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import time
 
 import numpy as np
 
@@ -20,6 +21,7 @@ class WeightWindow:
         if root is None or type(mib) is not int or mib < 1:
             raise ValueError("a positive weight window needs a local checkpoint")
         shards = getattr(spec, "weight_files", {"model.safetensors": spec.weights})
+        self.residency = None
         self.capacity = min(max(v[0] for v in shards.values()), mib << 20)
         self.max_capacity = self.capacity
         self.buffer = memoryview(bytearray(self.capacity))
@@ -47,6 +49,8 @@ class WeightWindow:
             raise
 
     def close(self):
+        if self.residency:
+            self.residency.clear()
         for file in self.files:
             file.close()
         self.buffer.release()
@@ -54,6 +58,8 @@ class WeightWindow:
     def resize(self, mib):
         if type(mib) is not int or not 1 <= mib <= 16:
             raise ValueError("automatic buffer must be 1–16 MiB")
+        if self.residency:
+            self.residency.clear()
         new = memoryview(bytearray(mib << 20))
         self.buffer.release()
         self.buffer = new
@@ -121,7 +127,7 @@ class WeightWindow:
                 array[i] = np.frombuffer(view, array.dtype)
         return result
 
-    def project(self, name, batch, apply, *, top1=False, reader=None):
+    def project(self, name, batch, apply, *, top1=False, reader=None, probe=None):
         parts = self._parts(name)
         # One projection may cross a shard boundary. Read its three components
         # from their owning files before handing the block to the same kernel.
@@ -134,12 +140,35 @@ class WeightWindow:
             raise ValueError("weight window too small for one row")
 
         def project_rows(start, n):
-            if reader is None:
-                return apply(*self._read(parts, start, n))
-            data, calls = reader(parts, start, n)
-            self.bytes_read += n * row_bytes
-            self.peak = max(self.peak, n * row_bytes)
-            self.reads += calls
+            size = n*row_bytes
+            cache = self.residency
+            key = (name, start, n)
+            sample = probe and probe[0].sample(size)
+            if cache:
+                saved = cache.get(key)
+                if saved is not None:
+                    if sample:
+                        probe[1](saved, size, 0.)
+                    return apply(*saved)
+            # Probe the first prefill only. Reuse exactly the same packed
+            # bytes for narrow and wide compute timings, never reread them.
+            if sample or reader is None:
+                if sample:
+                    begin = time.perf_counter()
+                views = self._read(parts, start, n)
+                if sample:
+                    probe[1](views, size, time.perf_counter()-begin)
+                data = apply(*views)
+            else:
+                data, calls = reader(parts, start, n)
+                self.bytes_read += size
+                self.peak = max(self.peak, size)
+                self.reads += calls
+                if cache and size + cache.used <= cache.budget:
+                    a, b = n*parts[0][2], n*parts[1][2]
+                    views = self.buffer[:a], self.buffer[a:a+b], self.buffer[a+b:size]
+            if cache and size + cache.used <= cache.budget:
+                cache.admit(key, views)
             return data
 
         if top1:
@@ -172,4 +201,5 @@ class WeightWindow:
 
     def stats(self):
         return dict(capacity_bytes=self.max_capacity, current_capacity_bytes=self.capacity, peak_payload_bytes=self.peak,
-                    payload_bytes=self.bytes_read, read_calls=self.reads)
+                    payload_bytes=self.bytes_read, read_calls=self.reads,
+                    **({"residency": self.residency.stats()} if self.residency else {}))
