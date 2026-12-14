@@ -44,6 +44,7 @@ def install(root):
                     throw std::runtime_error("PageMoE draft frontier out of range");
                 }
                 pm.begin(dp.pos0, debt, ggml_time_us());
+                if (pm.strategy == pagemoe_policy::pulse && !pm.clock.depth) return;
                 const int limit = dp.n_max > 0 ? std::min(dp.n_max, params.n_max) : params.n_max;
                 if (debt+limit+2 < int(llama_n_batch(ctx_dft)) &&
                     pm.extend(*dp.prompt, dp.id_last, *dp.result, limit)) {
@@ -107,8 +108,10 @@ def install(root):
             "struct common_speculative_impl_ngram_map_k :"+end)
     header = path.with_name("pagemoe_policy.h")
     repair = path.with_name("pagemoe_repair.h")
-    if header.exists() or repair.exists():
+    pulse = path.with_name("pulse.h")
+    if header.exists() or repair.exists() or pulse.exists():
         raise ValueError("refusing to overwrite a previous adapter")
+    shutil.copyfile(Path(__file__).with_name("pulse.h"), pulse)
     shutil.copyfile(Path(__file__).with_name("policy.h"), header)
     shutil.copyfile(Path(__file__).with_name("repair.h"), repair)
     path.write_text('#include "pagemoe_repair.h"\n#include "pagemoe_policy.h"\n'+before+"struct common_speculative_impl_draft_simple :"+

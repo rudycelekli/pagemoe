@@ -8,10 +8,12 @@
 #include <cstring>
 #include <cstdint>
 #include <vector>
+#include "pulse.h"
 
 struct pagemoe_policy {
     using ids = std::vector<int32_t>;
-    enum mode { stock, deferred, splice, adaptive };
+    enum mode { stock, deferred, splice, adaptive, pulse };
+    pagemoe_pulse clock;
     mode strategy = stock;
     int pending = -1, catchup = 0, copied = 0;
     int trials[4] = {}, hits[4] = {};
@@ -25,10 +27,12 @@ struct pagemoe_policy {
         if (!value) return;
         if (!std::strcmp(value, "deferred")) strategy = deferred;
         if (!std::strcmp(value, "splice")) strategy = splice;
+        if (!std::strcmp(value, "pulse")) strategy = pulse;
         if (!std::strcmp(value, "adaptive")) strategy = adaptive;
     }
     bool active() const { return strategy != stock; }
     void begin(int pos, int debt, int64_t now) {
+        if (strategy == pulse) clock.choose(pos, debt, now);
         pending = pos;
         start_us = now;
         catchup = debt;
@@ -39,7 +43,7 @@ struct pagemoe_policy {
     // Return a suffix continuation only if the longest usable source match
     // is unambiguous. Never read past an already committed position.
     int extend(const ids & prefix, int32_t last, ids & guesses, int limit) {
-        if (strategy < splice || limit - int(guesses.size()) < 3) return 0;
+        if (strategy == pulse || strategy < splice || limit - int(guesses.size()) < 3) return 0;
         ids history(prefix);
         history.push_back(last);
         history.insert(history.end(), guesses.begin(), guesses.end());
@@ -68,6 +72,7 @@ struct pagemoe_policy {
     bool stop(double confidence) {
         const int b = std::min(3, int(confidence*4));
         bins.push_back(b);
+        if (strategy == pulse) return int(bins.size()) >= clock.depth;
         if (strategy != adaptive) return false;
         // Empirical agreement is observed only up to the first rejection.
         const double p = (hits[b] + 5*(0.28+0.70*confidence))/(trials[b]+5);
@@ -78,6 +83,7 @@ struct pagemoe_policy {
         return bins.size() >= 12 || survival*0.83*(1+price*bins.size()) <= gain*price;
     }
     void finish(int accepted, int64_t now) {
+        if (strategy == pulse) clock.drafted(draft_us);
         const int model = int(bins.size());
         for (int j=0; j<model && j<=accepted; ++j) {
             ++trials[bins[j]];

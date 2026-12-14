@@ -23,9 +23,18 @@ GGUF = [
 ]
 MODELS_GGUF = {
     "32B": GGUF[0],
+    "14B": ("14B", "Q4_K_M", "530227a7d994db8eca5ab5ced2fb692b614357fd", 9001752960,
+            "500a8806e85ee9c83f3ae08420295592451379b4f8cf2d0f41c15dffeb6b81f0"),
+    "32B-Q2": ("32B", "Q2_K", "931c84066f88693a02ab8de820cfcd066d913241", 12344652448,
+               "a44c487474fcbd04f0c9bdaf4396621585c738ffe43019efe58252ff43b7461a"),
     "4B": ("4B", "Q4_K_M", "bc640142c66e1fdd12af0bd68f40445458f3869b", 2497280256,
            "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"),
 }
+
+
+def gguf_base(item):
+    owner = "unsloth" if item == MODELS_GGUF["32B-Q2"] else "Qwen"
+    return f"https://huggingface.co/{owner}/Qwen3-{item[0]}-GGUF/resolve/{item[2]}/"
 
 
 def gguf_name(item):
@@ -74,7 +83,7 @@ def configure(parser):
     parser.add_argument("--tokens", type=int, default=512)
     parser.add_argument("--download", action="store_true", help="fetch missing pinned files from Hugging Face")
     parser.add_argument("--tokenizer", type=Path, help="use an existing tokenizer.json")
-    parser.add_argument("--mode", choices=("adaptive", "ngram", "stock5", "plain", *LOOKUP), default="adaptive")
+    parser.add_argument("--mode", choices=("adaptive", "pulse", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="adaptive")
 
 
 def checkpoint(root, size, draft, tokenizer, download):
@@ -88,7 +97,7 @@ def checkpoint(root, size, draft, tokenizer, download):
         tokenizer = root/"tokenizer.json"
         files["tokenizer.json"] = (model.base, model.tokenizer)
     for item in [MODELS_GGUF[size]] + ([GGUF[1]] if draft else []):
-        base = f"https://huggingface.co/Qwen/Qwen3-{item[0]}-GGUF/resolve/{item[2]}/"
+        base = gguf_base(item)
         files[gguf_name(item)] = (base, item[-2:])
     if download:
         preflight(root, SimpleNamespace(files={k: v[1] for k, v in files.items()}))
@@ -202,9 +211,12 @@ def serve(command, policy, ids, limit, emit, *, capture=None):
                     proc.kill()
                     proc.wait()
         log.seek(0)
-        prefix = b"PMMETER " if policy in METERED else (b"PMGUARD " if policy=="guarded" else (b"PMROUND ", b"PMEDIT "))
+        prefix = b"PMPULSE " if policy=="pulse" else b"PMMETER " if policy in METERED else (b"PMGUARD " if policy=="guarded" else (b"PMROUND ", b"PMEDIT "))
         records = [line for line in log if line.startswith(prefix)]
         result["controller_rounds"] = len(records)
+        if policy=="pulse":
+            from collections import Counter
+            result["draft_widths"] = dict(Counter(int(line.split()[-1]) for line in records))
         if policy in METERED:
             from .meter import audit
             rows = [list(map(int, line.split()[1:])) for line in records]
@@ -216,7 +228,7 @@ def serve(command, policy, ids, limit, emit, *, capture=None):
                 result["work"] = None
             else:
                 result["work"] = audit(rows, result["predictions"])
-        if policy in ("adaptive", "guarded", *METERED) and result["tokens"] > 2 and not result["controller_rounds"]:
+        if policy in ("adaptive", "pulse", "guarded", *METERED) and result["tokens"] > 2 and not result["controller_rounds"]:
             raise ValueError("response unverified, missing PageMoE trace. Check the patched build")
         return result
 
@@ -237,7 +249,7 @@ def ask(args):
     if len(ids)+args.tokens > 1536:
         raise ValueError("prompt and reply must fit within 1536 tokens")
     cmd = [str(args.binary.resolve()), *flags(args.directory.resolve(), args.size, args.mode, args.threads)]
-    stats = serve(cmd, args.mode if args.mode in ("adaptive", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
+    stats = serve(cmd, args.mode if args.mode in ("adaptive", "pulse", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
                   lambda piece: print(piece, end="", flush=True))
     print()
     print(json.dumps(dict(mode=args.mode, **stats)), file=sys.stderr)

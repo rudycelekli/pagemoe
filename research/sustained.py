@@ -18,7 +18,7 @@ from tokenizers import Tokenizer
 
 from pagemoe.adapters import MODELS
 from pagemoe.bench import timing
-from pagemoe.gguf import GGUF, METERED, MODELS_GGUF, flags, gguf_name, verify
+from pagemoe.gguf import GGUF, METERED, MODELS_GGUF, flags, gguf_name, gguf_base, verify
 from research.scale import download
 
 # Frozen public editing task. No secret templates or answers in the policy.
@@ -55,7 +55,7 @@ def stage(root, size, draft=True):
     for item in files:
         key, _, rev, n, sha = item
         name = gguf_name(item)
-        base = f"https://huggingface.co/Qwen/Qwen3-{key}-GGUF/resolve/{rev}/"
+        base = gguf_base(item)
         download(SimpleNamespace(base=base, files={name: (n, sha)}), name, root)
 
 
@@ -93,7 +93,7 @@ def run(binary, root, size, mode, task, threads, tokenizer, *, edit_prompt=None)
         port = str(s.getsockname()[1])
     url = "http://127.0.0.1:"+port
     args = [str(binary), *flags(root, size, mode, threads), "--host", "127.0.0.1", "--port", port]
-    env = dict(os.environ, PAGEMOE_POLICY=mode if mode in (*POLICIES, "align", "repair", "guarded", *METERED) else "stock")
+    env = dict(os.environ, PAGEMOE_POLICY=mode if mode in (*POLICIES, "pulse", "align", "repair", "guarded", *METERED) else "stock")
     ids = tokenizer.encode(MODELS["qwen3"].chat(TASKS[task] if edit_prompt is None else edit_prompt), add_special_tokens=False).ids
     with tempfile.TemporaryFile(mode="w+") as log:
         begin = time.perf_counter()
@@ -133,7 +133,11 @@ def run(binary, root, size, mode, task, threads, tokenizer, *, edit_prompt=None)
             if "reply" not in locals():
                 print(lines[-1600:], flush=True)
     rounds = [list(map(int, r)) for r in re.findall(r"PMROUND (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)", lines)]
-    if bool(rounds) != (mode in POLICIES):
+    if mode=="pulse":
+        reply["pulse"] = [list(map(int,r)) for r in re.findall(r"PMPULSE (\d+) (\d+) (\d+) (\d+)",lines)]
+        if not reply["pulse"]:
+            raise ValueError("missing Pulse trace")
+    elif bool(rounds) != (mode in POLICIES):
         raise ValueError("missing or unexpected adapter trace")
     if mode in METERED:
         reply["meter"] = [list(map(int, r)) for r in re.findall(
