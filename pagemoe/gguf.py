@@ -43,14 +43,15 @@ def verify(path, n, sha):
         raise ValueError(f"digest mismatch for {path.name}")
 
 
-LOOKUP = ("paced", "metered", "guarded", "repair", "align", "lookup24", "lookup48")
+METERED = ("paced4", "paced", "metered")
+LOOKUP = (*METERED, "guarded", "repair", "align", "lookup8", "lookup24", "lookup48")
 
 
 def flags(root, size, mode, threads):
     args = ["-m", str(root/gguf_name(MODELS_GGUF[size])), "-ngl", "0", "-t", str(threads),
             "-tb", str(threads), "-c", "1536", "-np", "1", "--no-warmup", "--no-cache-prompt",
             "--no-repack", "--no-context-shift", "--cache-ram", "0"]
-    if mode in LOOKUP or mode == "lookup8":
+    if mode in LOOKUP:
         cap = {"lookup8": "8", "lookup24": "24"}.get(mode, "48")
         return args + ["--spec-type", "ngram-simple", "--spec-ngram-simple-size-n", "3",
                        "--spec-ngram-simple-size-m", cap]
@@ -114,7 +115,7 @@ class LocalConnection(http.client.HTTPConnection):
 
 
 def stream_reply(response, prompt_size, limit, emit, start=None):
-    count, final, first = 0, None, None
+    count, final, first, previous, longest = 0, None, None, None, 0.0
     if start is None:
         start = time.monotonic()
     for line in response:
@@ -125,8 +126,12 @@ def stream_reply(response, prompt_size, limit, emit, start=None):
         if count > limit or event.get("truncated") or final:
             raise ValueError("unexpected server stream")
         if event.get("content"):
+            now = time.monotonic()-start
             if first is None:
-                first = time.monotonic()-start
+                first = now
+            else:
+                longest = max(longest, now-previous)
+            previous = now
             emit(event["content"])
         if event.get("stop"):
             final = event
@@ -136,7 +141,7 @@ def stream_reply(response, prompt_size, limit, emit, start=None):
             or final.get("stop_type") not in ("eos", "limit")):
         raise ValueError("incomplete or inconsistent server reply")
     return dict(tokens=count, stop=final["stop_type"], decode_tps=t.get("predicted_per_second"),
-                first_text_s=first)
+                first_text_s=first, max_text_gap_s=longest, predictions=t["predicted_n"])
 
 
 def serve(command, policy, ids, limit, emit):
@@ -185,9 +190,19 @@ def serve(command, policy, ids, limit, emit):
                     proc.kill()
                     proc.wait()
         log.seek(0)
-        prefix = {"guarded": b"PMGUARD ", "metered": b"PMMETER ", "paced": b"PMMETER "}.get(policy, (b"PMROUND ", b"PMEDIT "))
-        result["controller_rounds"] = sum(line.startswith(prefix) for line in log)
-        if policy in ("adaptive", "guarded", "metered", "paced") and result["tokens"] > 2 and not result["controller_rounds"]:
+        prefix = b"PMMETER " if policy in METERED else (b"PMGUARD " if policy=="guarded" else (b"PMROUND ", b"PMEDIT "))
+        records = [line for line in log if line.startswith(prefix)]
+        result["controller_rounds"] = len(records)
+        if policy in METERED:
+            from .meter import audit
+            rows = [list(map(int, line.split()[1:])) for line in records]
+            # b13171 may finish a capped request with one ordinary final decode
+            # after speculation becomes unavailable. Do not certify partial traces.
+            if result["stop"] == "limit":
+                result["work"] = None
+            else:
+                result["work"] = audit(rows, result["predictions"])
+        if policy in ("adaptive", "guarded", *METERED) and result["tokens"] > 2 and not result["controller_rounds"]:
             raise ValueError("response unverified, missing PageMoE trace. Check the patched build")
         return result
 
@@ -208,7 +223,7 @@ def ask(args):
     if len(ids)+args.tokens > 1536:
         raise ValueError("prompt and reply must fit within 1536 tokens")
     cmd = [str(args.binary.resolve()), *flags(args.directory.resolve(), args.size, args.mode, args.threads)]
-    stats = serve(cmd, args.mode if args.mode in ("adaptive", "guarded", "repair", "align", "metered", "paced") else "stock", ids, args.tokens,
+    stats = serve(cmd, args.mode if args.mode in ("adaptive", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
                   lambda piece: print(piece, end="", flush=True))
     print()
     print(json.dumps(dict(mode=args.mode, **stats)), file=sys.stderr)

@@ -18,7 +18,7 @@ from tokenizers import Tokenizer
 
 from pagemoe.adapters import MODELS
 from pagemoe.bench import timing
-from pagemoe.gguf import GGUF, MODELS_GGUF, flags, gguf_name, verify
+from pagemoe.gguf import GGUF, METERED, MODELS_GGUF, flags, gguf_name, verify
 from research.scale import download
 
 # Frozen public editing task. No secret templates or answers in the policy.
@@ -93,7 +93,7 @@ def run(binary, root, size, mode, task, threads, tokenizer, *, edit_prompt=None)
         port = str(s.getsockname()[1])
     url = "http://127.0.0.1:"+port
     args = [str(binary), *flags(root, size, mode, threads), "--host", "127.0.0.1", "--port", port]
-    env = dict(os.environ, PAGEMOE_POLICY=mode if mode in (*POLICIES, "align", "repair", "guarded", "metered", "paced") else "stock")
+    env = dict(os.environ, PAGEMOE_POLICY=mode if mode in (*POLICIES, "align", "repair", "guarded", *METERED) else "stock")
     ids = tokenizer.encode(MODELS["qwen3"].chat(TASKS[task] if edit_prompt is None else edit_prompt), add_special_tokens=False).ids
     with tempfile.TemporaryFile(mode="w+") as log:
         begin = time.perf_counter()
@@ -135,7 +135,7 @@ def run(binary, root, size, mode, task, threads, tokenizer, *, edit_prompt=None)
     rounds = [list(map(int, r)) for r in re.findall(r"PMROUND (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)", lines)]
     if bool(rounds) != (mode in POLICIES):
         raise ValueError("missing or unexpected adapter trace")
-    if mode in ("metered", "paced"):
+    if mode in METERED:
         reply["meter"] = [list(map(int, r)) for r in re.findall(
             r"PMMETER (\d+) (\d+) (\d+) (\d+)", lines)]
     if edit_prompt is not None or mode == "guarded":

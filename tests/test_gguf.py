@@ -14,7 +14,7 @@ class AdapterTests(unittest.TestCase):
             cmd = flags(Path("."), "4B", mode, 2)
             self.assertNotIn("-md", cmd)
             self.assertIn("ngram-simple", cmd)
-            self.assertEqual(cmd[-1], "24" if mode == "lookup24" else "48")
+            self.assertEqual(cmd[-1], mode[6:] if mode.startswith("lookup") else "48")
 
     def test_no_implicit_download(self):
         with tempfile.TemporaryDirectory() as d, patch("pagemoe.qwen.prepare") as fetch:

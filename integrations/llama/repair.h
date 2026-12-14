@@ -21,7 +21,8 @@ struct pagemoe_repair {
         source = n;
         const char * mode = std::getenv("PAGEMOE_POLICY");
         guarded = mode && !std::strcmp(mode, "guarded");
-        paced = mode && !std::strcmp(mode, "paced");
+        if (mode && !std::strcmp(mode, "paced4")) burst = 4;
+        paced = burst == 4 || (mode && !std::strcmp(mode, "paced"));
         metered = paced || (mode && !std::strcmp(mode, "metered"));
         learn = metered || guarded || (mode && !std::strcmp(mode, "repair"));
         active = learn || (mode && !std::strcmp(mode, "align"));
@@ -80,7 +81,7 @@ struct pagemoe_repair {
         const int allowed = std::min({cap, 16, balance/2});
         ids guesses = draft(prefix, last, allowed);
         if (paced) {
-            if (last_width > 1) pace = n-previous == last_width ? std::min(16, pace*2) : 1;
+            if (last_width > 1) pace = n-previous == last_width ? std::min(burst, pace*2) : 1;
             if (int(guesses.size()) > pace) guesses.resize(pace);
             // Both pinned Qwen3 tokenizers have these end markers.
             auto stop = std::find_if(guesses.begin(), guesses.end(),
@@ -94,7 +95,7 @@ struct pagemoe_repair {
         std::fprintf(stderr, "PMMETER %d %d %d %d\n", n, calls, work, balance);
         return guesses;
     }
-    int last_width = 0, pace = 1;
+    int last_width = 0, pace = 1, burst = 16;
 
     ids draft(const ids & prefix, int32_t last, int cap) const {
         const int n = int(prefix.size())+1-source;

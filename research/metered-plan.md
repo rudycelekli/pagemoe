@@ -17,3 +17,9 @@ Use the cached native Qwen3 4B on the M4 Pro with an 8 MiB weight window, 32-tok
 Test is now development data. Clipping proposals at the first end marker reduced overrun. Among initial widths 1, 2 and 3 followed by doubling after a full block and resetting on rejection, width 1 had the lowest simulated cost. Freeze that rule as paced before opening the JFLEG dev texts. Use all dev sentences and four references under the same replay contract. Report whether total proxy work is lower than greedy on that separate split and count individual losses. Do not treat the four alternative references as independent samples.
 
 Use a separate network-disabled container with one CPU quota, one thread, 4 GiB RAM and zero swap. Keep preparation outside that ceiling. Test the new river edit and the earlier Python request. Compare paced and original metered against clean upstream plain and lookup 8. Require the same EOS, length, parity, timing and correctness gates. Do not claim speed against neural drafts on this host. Include all failures.
+
+## One CPU replication after the first river result
+
+The original file cache may be charged outside the measured group. Write a fresh copy inside an offline container with the same 4 GiB ceiling. Rerun the river edit and add a new letter with three substitution pairs. Compare the unchanged paced policy against clean upstream lookup with 8, 24 and 48 token limits and plain. Require the same exact answer, EOS, 128–512 visible IDs, matching IDs with plain and the fastest speculative control and lowest full request time among those controls in both orders. Include all rows. No comparison across machines.
+
+Also test paced with maximum width four. A secondary success requires the same correctness, parity and speed gates plus a longest gap under half a second and shorter than ordinary paced in both orders. Keep the first token separate. This is an exploratory latency target, with no theorem about wall time.

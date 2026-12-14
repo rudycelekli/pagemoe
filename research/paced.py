@@ -29,7 +29,7 @@ def order(task, repeat):
     return modes[::-1] if repeat else modes
 
 
-def main():
+def main(tasks=TASKS, sequence=order, upstream_modes=UPSTREAM):
     root, clean, patched = map(Path, sys.argv[1:])
     if clean.samefile(patched):
         raise ValueError("expected distinct binaries")
@@ -43,10 +43,10 @@ def main():
     tok = Tokenizer.from_file(str(checkpoint(root, "4B", False, None, False)))
     print("HOST", json.dumps(dict(system=platform.system(), arch=platform.machine(),
                                   ram=psutil.virtual_memory().total, cpus=psutil.cpu_count())), flush=True)
-    for task, text in TASKS.items():
+    for task, text in tasks.items():
         for repeat in range(2):
-            for mode in order(task, repeat):
-                upstream = mode in UPSTREAM
+            for mode in sequence(task, repeat):
+                upstream = mode in upstream_modes
                 print("Starting", task, mode, repeat, flush=True)
                 row = run(clean if upstream else patched, root, "4B", mode, task, 1, tok, edit_prompt=text)
                 row.update(repeat=repeat, binary="upstream" if upstream else "patched")

@@ -64,6 +64,34 @@ int main() {
     auto blank = [](const Policy::ids &, int32_t) { return Policy::ids{}; };
     assert(edit.guard({1,2,3},1,32,Policy::ids(25,3),blank).size()==8);
     assert(edit.guard({1,2,3,1},2,31,Policy::ids(25,3),blank).empty());
+    // A fully accepted first burst grows the next. One disagreement
+    // resets the pace. No proposal may cross the source end marker.
+    for (int burst : {0,4,16}) {
+        bool paced = burst != 0;
+        pagemoe_repair m;
+        m.active = m.learn = m.metered = true;
+        m.paced = paced;
+        if (paced) m.burst = burst;
+        Policy::ids src;
+        for (int i=0;i<48;++i) src.push_back(i);
+        src.push_back(151645);
+        src.push_back(123);
+        m.source=int(src.size());
+        auto trace = src;
+        int emitted = 1;
+        while (emitted <= 48) {
+            auto result = m.meter(trace,emitted-1,48);
+            if (emitted < 8) assert(result.empty());
+            if (emitted==8) assert(result.size()==(paced ? 1 : 4));
+            if (paced && emitted==10) assert(result.size()==2);
+            if (paced) assert(std::find(result.begin(),result.end(),151645)==result.end());
+            assert(int(result.size())<=m.burst);
+            int step = std::min(int(result.size())+1,49-emitted);
+            for(int j=0;j<step;++j) trace.push_back(emitted-1+j);
+            emitted+=step;
+            assert(m.calls+2*m.work<=3*(emitted-1)+8);
+        }
+    }
     std::mt19937 rng(132);
     for(int i=0;i<3000;++i) {
         Policy::ids prefix(rng()%256);

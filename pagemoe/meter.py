@@ -43,3 +43,35 @@ class Pace:
             block.append(token)
         self.position, self.guesses = n, len(block)
         return block
+
+
+def audit(trace, predictions):
+    """Check the issued widths at every boundary, including the final stop.
+
+    Trace entries are (visible prefix, call number, cumulative positions, balance before).
+    predictions includes prefill's first sampled ID and the terminal prediction, if any.
+    """
+    if type(predictions) is not int or predictions < 1:
+        raise ValueError("expected a first prediction")
+    positions = calls = previous = 0
+    max_cost = 0
+    width = 1
+    for n, step, issued, credit in trace:
+        if not all(type(x) is int for x in (n, step, issued, credit)):
+            raise ValueError("noninteger meter event")
+        if step != calls+1 or not previous < n <= previous+width:
+            raise ValueError("discontinuous meter trace")
+        actual = 8+3*(n-1)-calls-2*positions
+        width = issued-positions
+        if credit != actual or not 1 <= width <= 17 or 2*(width-1) > credit:
+            raise ValueError("unfunded meter trace")
+        max_cost = max(max_cost, 8-actual)
+        previous, positions, calls = n, issued, step
+    if not previous < predictions <= previous+width:
+        raise ValueError("missing or excess terminal work")
+    greedy = predictions-1
+    delta = calls+2*positions-3*greedy
+    if delta > 8:
+        raise ValueError("terminal work exceeded allowance")
+    return dict(calls=calls, positions=positions, calls_saved=greedy-calls,
+                extra_positions=positions-greedy, score_delta=delta, peak_excess=max(max_cost, delta))
