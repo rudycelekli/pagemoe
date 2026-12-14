@@ -23,3 +23,7 @@ Use a separate network-disabled container with one CPU quota, one thread, 4 GiB 
 The original file cache may be charged outside the measured group. Write a fresh copy inside an offline container with the same 4 GiB ceiling. Rerun the river edit and add a new letter with three substitution pairs. Compare the unchanged paced policy against clean upstream lookup with 8, 24 and 48 token limits and plain. Require the same exact answer, EOS, 128–512 visible IDs, matching IDs with plain and the fastest speculative control and lowest full request time among those controls in both orders. Include all rows. No comparison across machines.
 
 Also test paced with maximum width four. A secondary success requires the same correctness, parity and speed gates plus a longest gap under half a second and shorter than ordinary paced in both orders. Keep the first token separate. This is an exploratory latency target, with no theorem about wall time.
+
+## Local benchmark command under 3 GiB
+
+Repeat the train edit with the new local replication command in a network-disabled 3 GiB, single-CPU, zero-swap container, after writing fresh weights inside it. Use the same six modes, two orders and primary and secondary gates as the one CPU replication. This also checks the CLI's Unix socket path instead of TCP loopback. Do not compare request times across hosts.

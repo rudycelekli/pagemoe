@@ -114,7 +114,7 @@ class LocalConnection(http.client.HTTPConnection):
         self.sock.connect(self.path)
 
 
-def stream_reply(response, prompt_size, limit, emit, start=None):
+def stream_reply(response, prompt_size, limit, emit, start=None, *, capture=None):
     count, final, first, previous, longest = 0, None, None, None, 0.0
     if start is None:
         start = time.monotonic()
@@ -122,6 +122,10 @@ def stream_reply(response, prompt_size, limit, emit, start=None):
         if not line.startswith(b"data: ") or line.strip() == b"data: [DONE]":
             continue
         event = json.loads(line[6:])
+        if capture is not None:
+            for token in event.get("tokens", []):
+                capture["ids"].append(token)
+                capture["token_ms"].append((time.monotonic()-start)*1000)
         count += len(event.get("tokens", []))
         if count > limit or event.get("truncated") or final:
             raise ValueError("unexpected server stream")
@@ -140,11 +144,13 @@ def stream_reply(response, prompt_size, limit, emit, start=None):
             or t.get("predicted_n") not in (count, count+1) or t["predicted_n"] > limit
             or final.get("stop_type") not in ("eos", "limit")):
         raise ValueError("incomplete or inconsistent server reply")
+    if capture is not None:
+        capture["server"] = t
     return dict(tokens=count, stop=final["stop_type"], decode_tps=t.get("predicted_per_second"),
                 first_text_s=first, max_text_gap_s=longest, predictions=t["predicted_n"])
 
 
-def serve(command, policy, ids, limit, emit):
+def serve(command, policy, ids, limit, emit, *, capture=None):
     secret = secrets.token_hex(32)
     headers = {"Authorization": "Bearer "+secret, "Content-Type": "application/json"}
     body = json.dumps(dict(prompt=ids, n_predict=limit, seed=42, temperature=0,
@@ -177,8 +183,14 @@ def serve(command, policy, ids, limit, emit):
                 with conn.getresponse() as response:
                     if response.status != 200:
                         raise ValueError(f"local server returned HTTP {response.status}")
-                    result = stream_reply(response, len(ids), limit, emit, begin)
+                    result = stream_reply(response, len(ids), limit, emit, begin, capture=capture)
                     result.update(setup_s=begin-start, request_s=time.monotonic()-begin)
+                    if capture is not None:
+                        capture["peak_rss_bytes"] = None
+                        if sys.platform=="linux":
+                            for line in Path(f"/proc/{proc.pid}/status").read_text().splitlines():
+                                if line.startswith("VmHWM:"):
+                                    capture["peak_rss_bytes"] = int(line.split()[1])*1024
             finally:
                 conn.close()
         finally:
@@ -196,6 +208,8 @@ def serve(command, policy, ids, limit, emit):
         if policy in METERED:
             from .meter import audit
             rows = [list(map(int, line.split()[1:])) for line in records]
+            if capture is not None:
+                capture["meter"] = rows
             # b13171 may finish a capped request with one ordinary final decode
             # after speculation becomes unavailable. Do not certify partial traces.
             if result["stop"] == "limit":

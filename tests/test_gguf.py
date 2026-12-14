@@ -38,6 +38,10 @@ class AdapterTests(unittest.TestCase):
         with patch("pagemoe.gguf.time.monotonic",return_value=19):
             stats = stream_reply(BytesIO(data), 2, 2, pieces.append, 12)
         self.assertEqual(stats["first_text_s"], 7)
+        trace = dict(ids=[],token_ms=[])
+        with patch("pagemoe.gguf.time.monotonic",return_value=17):
+            stream_reply(BytesIO(data), 2, 2, pieces.append, 12, capture=trace)
+        self.assertEqual(trace,dict(ids=[1],token_ms=[5000],server=event["timings"]))
         for body, size in ((b"",2),(data,1),(data*2,2)):
             with self.assertRaises(ValueError):
                 stream_reply(BytesIO(body), size, 2, pieces.append)
