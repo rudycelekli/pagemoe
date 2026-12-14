@@ -120,7 +120,14 @@ class ReaderEvidenceTests(unittest.TestCase):
             self.assertEqual(validate(ps), report["paired_ids"])
             ids += report["paired_ids"]
             for mode, readers in (("parallel", 8), ("standard", 0)):
-                self.assertEqual(summarize(ps, readers), report[mode])
+                measured = summarize(ps, readers)
+                self.assertEqual(measured.keys(), report[mode].keys())
+                for field, value in measured.items():
+                    # Floating-point summation can round differently across Python versions.
+                    if field in ("total_ms", "decode_tps"):
+                        self.assertAlmostEqual(value, report[mode][field], delta=1e-9)
+                    else:
+                        self.assertEqual(value, report[mode][field])
             self.assertGreater(report["parallel"]["read_calls"], report["standard"]["read_calls"])
             decision = recommend(ps)
             wins += decision["faster_pairs"]
