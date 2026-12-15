@@ -62,8 +62,13 @@ static void pm_check(int bits, int bytes, pm_ref ref) {
     free(act);
 }
 
+#include "stripe_check.h"
+
 int main(void) {
 #define CHECK(k) pm_check(k,sizeof(block_q##k##_K),ggml_vec_dot_q##k##_K_q8_K)
     CHECK(2); CHECK(3); CHECK(4); CHECK(6);
+    if (setenv("PAGEMOE_STRIPE","1",1)) abort();
+#define RANGE(k) pm_dispatch_check(k,sizeof(block_q##k##_K),ggml_vec_dot_q##k##_K_q8_K)
+    RANGE(2); RANGE(3); RANGE(4); RANGE(6);
     return 0;
 }

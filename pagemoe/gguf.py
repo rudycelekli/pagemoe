@@ -95,9 +95,10 @@ def configure(parser):
                         help="experimental: protect one retry on weak matches with device or wide")
     parser.add_argument("--refresh-device", action="store_true",
                         help="repeat the public cost probe with --mode device or wide")
-    parser.add_argument("--mode", choices=("auto", "ledger", "always", "pair", "adaptive", "pulse", "screen", "stock1", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="auto",
+    parser.add_argument("--mode", choices=("auto", *STRIPE, "ledger", "always", "pair", "adaptive", "pulse", "screen", "stock1", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="auto",
                         help="default auto checks memory and storage and only uses an already cached draft. "
-                             "On a paired build, always verifies every one-token guess and ledger learns when to skip")
+                             "On a paired build use stripe for four-position prefill with one draft token, "
+                             "stripe-plain for target only, always for paired drafting or ledger for learned skips")
 
 
 def checkpoint(root, size, draft, tokenizer, download, *, durations=None):
@@ -145,12 +146,15 @@ class LocalConnection(http.client.HTTPConnection):
 
 def stream_reply(response, prompt_size, limit, emit, start=None, *, capture=None):
     count, final, first, previous, longest = 0, None, None, None, 0.0
+    first_id = None
     if start is None:
         start = time.monotonic()
     for line in response:
         if not line.startswith(b"data: ") or line.strip() == b"data: [DONE]":
             continue
         event = json.loads(line[6:])
+        if first_id is None and event.get("tokens"):
+            first_id = time.monotonic()-start
         if capture is not None:
             for token in event.get("tokens", []):
                 capture["ids"].append(token)
@@ -178,7 +182,7 @@ def stream_reply(response, prompt_size, limit, emit, start=None, *, capture=None
     if capture is not None:
         capture["server"] = t
     return dict(tokens=count, stop=final["stop_type"], decode_tps=t.get("predicted_per_second"),
-                first_text_s=first, max_text_gap_s=longest, predictions=t["predicted_n"])
+                first_id_s=first_id, first_text_s=first, max_text_gap_s=longest, predictions=t["predicted_n"])
 
 
 def _trace_record(line, prefix):
@@ -320,7 +324,7 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
         return result
 
 
-def require_pair(binary, *, ledger=False):
+def require_pair(binary, *, ledger=False, stripe=False):
     """Reject unsupported hardware and stale static builds before model I/O."""
     import mmap
     import platform
@@ -338,6 +342,8 @@ def require_pair(binary, *, ledger=False):
     with binary.open("rb") as f, mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as image:
         if image.find(b"PMPAIR %d") < 0:
             raise ValueError("pair needs the metered executable from integrations/llama/build.sh --pair")
+        if stripe and image.find(b"PMSTRIPE ") < 0:
+            raise ValueError("rebuild for four-column prefill with integrations/llama/build.sh --pair")
         if ledger and image.find(b"PMLEDGER ") < 0:
             raise ValueError("rebuild for deferred replay with integrations/llama/build.sh --pair")
 
@@ -366,10 +372,13 @@ def ask(args):
     if args.refresh_device and not device:
         raise ValueError("--refresh-device requires --mode device or wide")
     prices = None
-    paired = args.mode in ("pair",*LEDGER)
-    if paired:
+    paired = args.mode in ("pair","stripe",*LEDGER)
+    striped = args.mode in STRIPE
+    if striped:
+        require_pair(args.binary,ledger=args.mode=="stripe",stripe=True)
+    elif paired:
         require_pair(args.binary,ledger=args.mode in LEDGER)
-    if automatic or device or paired:
+    if automatic or device or paired or striped:
         from .device import calibrate, load, save
         from .gguf_fit import estimate, threads
         from .resources import memory_available
@@ -377,7 +386,9 @@ def ask(args):
         if not admission["mode"]:
             raise ValueError(admission["reason"])
         args.threads = args.threads or threads()
-        if paired:
+        if striped and not paired:
+            admission.update(mode=args.mode,reason="Four-column prompt processing without a draft")
+        elif paired:
             if not admission["fits_pair"]:
                 raise ValueError("pair requires headroom for both target and draft. Check gguf-fit")
             admission.update(mode=args.mode,reason="Explicit two-column verification with a neural draft")
@@ -405,13 +416,13 @@ def ask(args):
         print(json.dumps(dict(admission=admission,threads=args.threads)),file=sys.stderr)
     args.threads = args.threads or 2
     files_start = time.monotonic()
-    path = checkpoint(args.directory, args.size, args.mode not in ("plain", *LOOKUP), args.tokenizer, args.download)
+    path = checkpoint(args.directory, args.size, args.mode not in ("plain","stripe-plain",*LOOKUP), args.tokenizer, args.download)
     files_s = time.monotonic()-files_start
     tokenizer = Tokenizer.from_file(str(path))
     ids = tokenizer.encode(MODELS["qwen3"].chat(prompt), add_special_tokens=False).ids
     if len(ids)+args.tokens > 1536:
         raise ValueError("prompt and reply must fit within 1536 tokens")
-    if automatic or device or paired:
+    if automatic or device or paired or striped:
         available = memory_available()
         if available < admission["target_budget_bytes"]:
             raise ValueError("Available memory fell below the target estimate during verification")
@@ -436,12 +447,14 @@ def ask(args):
         print(json.dumps(dict(prices_us=prices)),file=sys.stderr)
     cmd = [str(args.binary.resolve()), *flags(args.directory.resolve(), args.size, args.mode, args.threads)]
     before_server_s = time.monotonic()-started
-    stats = serve(cmd, args.mode if args.mode in ("pair", *LEDGER, "device", "wide", "adaptive", "pulse", "screen", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
+    stats = serve(cmd, args.mode if args.mode in ("pair", *STRIPE, *LEDGER, "device", "wide", "adaptive", "pulse", "screen", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
                   lambda piece: print(piece, end="", flush=True),prices=prices,reserve=args.reserve_restart)
     print()
     if args.mode in ("device","wide"):
         stats.update(profile_reused=not calibrated,calibration_s=calibration_s,reserve_restart=args.reserve_restart)
     stats.update(files_s=files_s, before_server_s=before_server_s, elapsed_s=time.monotonic()-started)
+    if stats.get("first_id_s") is not None:
+        stats["elapsed_to_id_s"] = before_server_s + stats["setup_s"] + stats["first_id_s"]
     if stats.get("first_text_s") is not None:
         stats["elapsed_to_text_s"] = before_server_s + stats["setup_s"] + stats["first_text_s"]
     print(json.dumps(dict(mode=args.mode, **stats)), file=sys.stderr)
