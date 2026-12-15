@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "reference": "329a6e6648c8885c095061d2379fe527e2913bb4",
+  "tracks": {
+    "Scientific novelty": {
+      "reference_score": 7.5,
+      "milestones": [
+        [8, "mechanism", "Publish a scoped comparison to related work, a falsifiable mechanism with independent replay, and an intervention against a simpler alternative on each target. Establish one predicted benefit on both sizes without a change of answer and quantify tradeoffs."],
+        [9, "transfer", "Replicate the benefit on a second model family and a separate physical CPU architecture. An independent technical reader must confirm the comparison to the closest prior work."],
+        [10, "independent", "Independent group reproduces the core effect and a peer-reviewed report establishes a distinct contribution."]
+      ]
+    },
+    "Consistent end-to-end acceleration": {
+      "reference_score": 7,
+      "milestones": [
+        [8, "joint", "On all four prospective Relay panel jobs, beat the fastest of plain, Draft 1, Draft 2 and lookup 24 per clock on first ID, first text and completion in both orders, with exact answers and passing content."],
+        [9, "replicated", "Repeat on a separately frozen set of at least 20 coding and 20 writing tasks per model across three physical laptops. At least 90% strict job wins in each model and workload, no mismatches and positive lower 95% paired savings bounds clustered by task and machine."],
+        [10, "tails", "Independent replication of the preceding gate with at least 5% lower-bound savings per clock, no p95 pause regression, no higher peak RSS and no increase in measured joules per reply."]
+      ]
+    },
+    "Weak-laptop validation": {
+      "reference_score": 4,
+      "milestones": [
+        [5, "first_device", "One physical 12–16 GiB x86 laptop completes the pinned 14B comparison with public machine, power, memory and timing records."],
+        [6, "large_device", "One physical laptop at or below 16 GiB completes the 32B Q2 comparison with no swap growth and auditable memory measurements."],
+        [7, "second_device", "Both sizes replicated on a second physical laptop from another CPU family with paired baselines."],
+        [8, "sustained", "Three physical laptops including AMD and Intel, two orders, alternated power settings and 30-minute sustained tests with temperature, memory pressure and swap records. Keep all admission failures."],
+        [9, "portable", "An independent operator reproduces both workloads from the documented setup on a fourth modest laptop."],
+        [10, "field", "Independent replication on at least five devices total with battery energy, background load and cold-storage sensitivity."]
+      ]
+    },
+    "NeurIPS readiness": {
+      "reference_score": 6,
+      "milestones": [
+        [7, "prospective", "Rebuild a complete preregistered first evaluation of both models and both task types from source jobs. Independent code replays every controller decision. Include negative results, strong baselines, prior work, failure analysis, costs and a reproducible method."],
+        [8, "paper", "Complete a paper draft and checklist with a separately protected external evaluation, component ablations, blinded or independent quality checks and paired uncertainty accounting for task and device dependence."],
+        [9, "audit", "Independent reproduction, full reviewer-style technical critique and documented resolutions. Claims and artifact pass a separate anonymity and licensing review."],
+        [10, "ready", "Independent final submission audit against the intended venue and year, including all required artifacts and author approvals."]
+      ]
+    }
+  }
+}

@@ -46,8 +46,8 @@ class Stripe(unittest.TestCase):
                      patch("pagemoe.gguf_fit.estimate",return_value=plan),redirect_stderr(err),redirect_stdout(StringIO()):
                     tok.from_file.return_value.encode.return_value.ids=[1]*5
                     ask(args)
-                    draft = mode=="stripe"
-                    check.assert_called_once_with(binary,ledger=draft,stripe=True)
+                    draft = mode in ("stripe","relay")
+                    check.assert_called_once_with(binary,ledger=draft,stripe=True,relay=mode=="relay")
                     self.assertEqual(serve.call_args.args[1],mode)
                     self.assertEqual(ck.call_args.args[2],draft)
                     self.assertFalse(serve.call_args.kwargs.get("public_trial"))
@@ -55,6 +55,9 @@ class Stripe(unittest.TestCase):
                     row=json.loads(err.getvalue().splitlines()[-1])
                     self.assertAlmostEqual(row["elapsed_to_text_s"]-row["elapsed_to_id_s"],1.)
             run("stripe-plain",False,3)
+            run("relay",True,6)
+            with self.assertRaisesRegex(ValueError,"headroom"):
+                run("relay",False,3)
             run("stripe",True,6)
             with self.assertRaisesRegex(ValueError,"headroom"):
                 run("stripe",False,3)
