@@ -1,0 +1,7 @@
+# Alignment diagnostic on a known failure
+
+After seeing four distinct 14B answers in the [trail component job](https://github.com/rudycelekli/pagemoe/actions/runs/49665916268/job/152976820698), repeat that same public development prompt on one new host. All original failures remain. This follow-up cannot affect the v1 scores.
+
+Use the [main protocol](relay-plan.md) for precheck, inclusive clocks, streaming and controls. Use five arms, [order and reverse](relay_alignment.py), the [guide review rules](relay-components-plan.md), and one Qwen3 14B Q4_K_M job. The aligned variant processes the complete draft prompt in one batch after the first token and before the first proposal. It makes no target-only probes and never retires. It should preserve Stripe's proposal positions on this single-batch prompt, at the risk of a longer pause before token two.
+
+Compare the aligned and eager Stripe IDs, stops, candidate IDs by position and accepted counts in both orders. Check first ID and first text against Stripe. Measure the second-token gap explicitly. Report differences against ordinary Relay, upstream plain and upstream Draft 1, including full duration and content. Test first ID, first text, full time, quality and identity in both orders against the faster upstream per clock. Report divergence positions. An identity recovery relative to Stripe alone does not establish identity against plain. No general claim.

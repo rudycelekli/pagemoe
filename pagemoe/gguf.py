@@ -84,7 +84,7 @@ def flags(root, size, mode, threads):
     args = ["-m", str(root/gguf_name(MODELS_GGUF[size])), "-ngl", "0", "-t", str(threads),
             "-tb", str(threads), "-c", "1536", "-np", "1", "--no-warmup", "--no-cache-prompt",
             "--no-repack", "--no-context-shift", "--cache-ram", "0"]
-    if mode=="relay":
+    if mode in ("relay","relay-aligned"):
         mode="stripe"
     if mode in STRIPE:
         mode = "stock1" if mode=="stripe" else "plain"
@@ -125,7 +125,7 @@ def configure(parser):
                         help="experimental: protect one retry on weak matches with device or wide")
     parser.add_argument("--refresh-device", action="store_true",
                         help="repeat the public cost probe with --mode device or wide")
-    parser.add_argument("--mode", choices=("auto", "relay", *STRIPE, "ledger", "always", "pair", "adaptive", "pulse", "screen", "stock1", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="auto",
+    parser.add_argument("--mode", choices=("auto", "relay", "relay-aligned", *STRIPE, "ledger", "always", "pair", "adaptive", "pulse", "screen", "stock1", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="auto",
                         help="default auto checks memory and storage and only uses an already cached draft. "
                              "On a paired build use stripe for tiled prefill with one draft token, "
                              "relay for paced draft prefill, stripe-plain for target only, always for paired drafting or ledger for learned skips")
@@ -232,6 +232,9 @@ def _trace_record(line, prefix):
 
 def _environment(policy,prices,reserve,public_trial):
     env = {k: os.environ[k] for k in ("HOME", "PATH", "LANG", "TMPDIR") if k in os.environ}
+    if policy=="relay-aligned":
+        env["PAGEMOE_RELAY_ALIGNED"]="1"
+        policy="relay"
     if policy=="relay":
         env["PAGEMOE_RELAY"]="1"
         policy="stripe"
@@ -315,7 +318,7 @@ def _server(command,env,log):
 
 def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reserve=False, public_trial=False,
           origin=None, relay_ablation=None):
-    relay = policy=="relay"
+    relay = policy in ("relay","relay-aligned")
     env,policy,stripe = _environment(policy,prices,reserve,public_trial and capture is not None)
     if relay_ablation is not None:
         if not (relay and public_trial and capture is not None and relay_ablation in ("bulk","fixed","persist")):
@@ -421,7 +424,8 @@ def require_pair(binary, *, ledger=False, stripe=False, relay=False):
             raise ValueError("pair needs the metered executable from integrations/llama/build.sh --pair")
         if stripe and (image.find(b"PMSTRIPE ") < 0 or image.find(b"PMTILE ") < 0):
             raise ValueError("rebuild for four-column prefill with integrations/llama/build.sh --pair")
-        if relay and image.find(b"PMRELAY ") < 0:
+        if relay and (image.find(b"PMRELAY ") < 0 or
+                      (relay=="relay-aligned" and image.find(b"PAGEMOE_RELAY_ALIGNED")<0)):
             raise ValueError("rebuild for Relay with integrations/llama/build.sh --pair")
         if ledger and image.find(b"PMLEDGER ") < 0:
             raise ValueError("rebuild for deferred replay with integrations/llama/build.sh --pair")
@@ -456,10 +460,10 @@ def ask(args):
     if args.refresh_device and not device:
         raise ValueError("--refresh-device requires --mode device or wide")
     prices = None
-    paired = args.mode in ("pair","stripe","relay",*LEDGER)
-    striped = args.mode in (*STRIPE,"relay")
+    paired = args.mode in ("pair","stripe","relay","relay-aligned",*LEDGER)
+    striped = args.mode in (*STRIPE,"relay","relay-aligned")
     if striped:
-        require_pair(args.binary,ledger=paired,stripe=True,relay=args.mode=="relay")
+        require_pair(args.binary,ledger=paired,stripe=True,relay=args.mode if args.mode=="relay-aligned" else args.mode=="relay")
     elif paired:
         require_pair(args.binary,ledger=args.mode in LEDGER)
     if automatic or device or paired or striped:
@@ -533,7 +537,7 @@ def ask(args):
         print(json.dumps(dict(prices_us=prices)),file=sys.stderr)
     cmd = [str(args.binary.resolve()), *flags(args.directory.resolve(), args.size, args.mode, args.threads)]
     before_server_s = time.monotonic()-started
-    stats = serve(cmd, args.mode if args.mode in ("pair", "relay", *STRIPE, *LEDGER, "device", "wide", "adaptive", "pulse", "screen", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
+    stats = serve(cmd, args.mode if args.mode in ("pair", "relay", "relay-aligned", *STRIPE, *LEDGER, "device", "wide", "adaptive", "pulse", "screen", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
                   lambda piece: print(piece, end="", flush=True),prices=prices,reserve=args.reserve_restart,
                   origin=started)
     print()
