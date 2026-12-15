@@ -1,5 +1,5 @@
 // PageMoE, MIT. Included at the end of the pinned x86 quants.c.
-// One weight row, two contiguous Q8_K activation columns. Preserve the
+// One weight row, two or four strided Q8_K activation columns. Preserve the
 // upstream 8-lane integer grouping, FMA order and final float reduction.
 #if defined(__AVX2__) && defined(__FMA__)
 #include <immintrin.h>
@@ -22,15 +22,21 @@ static inline __m256 pm_fma(__m256 acc, float factor, __m256i dot) {
     return _mm256_fmadd_ps(_mm256_set1_ps(factor),_mm256_cvtepi32_ps(dot),acc);
 }
 
-// The activation stride is in bytes. Bit width is constant in each specialization.
-static inline void pm_pair_inner(int bits, int n, const void *vx, const void *vy, size_t stride,
-                                  float *out0, float *out1) {
-    const block_q8_K *a = vy;
-    const block_q8_K *b = (const block_q8_K *)((const char *)vy+stride);
-    __m256 u = _mm256_setzero_ps(), v = u;
-    __m128 mu = _mm_setzero_ps(), mv = mu;
+// Both width and bit depth are compile-time constants at each call site.
+// A separate accumulator per token keeps the original order of every FMA.
+static inline __attribute__((always_inline)) void pm_columns_inner(
+        int bits, int width, int n, const void *vx, const void *vy, size_t stride, float *out) {
+    const block_q8_K *y[4];
+    __m256 acc[4];
+    __m128 bias[4];
+    for (int c=0; c<width; ++c) {
+        y[c] = (const block_q8_K *)((const char *)vy+c*stride);
+        acc[c] = _mm256_setzero_ps();
+        bias[c] = _mm_setzero_ps();
+    }
     for (int i=0; i<n/QK_K; ++i) {
-        __m256i sa = _mm256_setzero_si256(), sb = sa;
+        __m256i sums[4];
+        for (int c=0; c<width; ++c) sums[c] = _mm256_setzero_si256();
         __m128i scales;
         const uint8_t *low;
         float d;
@@ -48,14 +54,11 @@ static inline void pm_pair_inner(int bits, int n, const void *vx, const void *vy
             scales = _mm_cvtepu8_epi16(raw);
             const __m128i mins = _mm_cvtepu8_epi16(_mm_srli_si128(raw,8));
             const float neg = -GGML_CPU_FP16_TO_FP32(x->dmin);
-#define PM_MIN4(y,acc) do { \
-                const __m256i sums = pm_load(y[i].bsums); \
-                const __m128i p = _mm_hadd_epi16(_mm256_castsi256_si128(sums),_mm256_extracti128_si256(sums,1)); \
-                acc = _mm_fmadd_ps(_mm_set1_ps(neg*y[i].d),_mm_cvtepi32_ps(_mm_madd_epi16(mins,p)),acc); \
-            } while (0)
-            PM_MIN4(a,mu);
-            PM_MIN4(b,mv);
-#undef PM_MIN4
+            for (int c=0; c<width; ++c) {
+                const __m256i bs = pm_load(y[c][i].bsums);
+                const __m128i p = _mm_hadd_epi16(_mm256_castsi256_si128(bs),_mm256_extracti128_si256(bs,1));
+                bias[c] = _mm_fmadd_ps(_mm_set1_ps(neg*y[c][i].d),_mm_cvtepi32_ps(_mm_madd_epi16(mins,p)),bias[c]);
+            }
         } else if (bits==2) {
             const block_q2_K *x = (const block_q2_K *)vx+i;
             low = x->qs;
@@ -64,8 +67,8 @@ static inline void pm_pair_inner(int bits, int n, const void *vx, const void *vy
             scales = _mm_and_si128(both,_mm_set1_epi8(15));
             const __m256i mins = _mm256_cvtepu8_epi16(_mm_and_si128(_mm_srli_epi16(both,4),_mm_set1_epi8(15)));
             const float neg = -GGML_CPU_FP16_TO_FP32(x->dmin);
-            u = pm_fma(u,neg*a[i].d,_mm256_madd_epi16(mins,pm_load(a[i].bsums)));
-            v = pm_fma(v,neg*b[i].d,_mm256_madd_epi16(mins,pm_load(b[i].bsums)));
+            for (int c=0; c<width; ++c)
+                acc[c] = pm_fma(acc[c],neg*y[c][i].d,_mm256_madd_epi16(mins,pm_load(y[c][i].bsums)));
         } else if (bits==3) {
             const block_q3_K *x = (const block_q3_K *)vx+i;
             low = x->qs;
@@ -84,10 +87,10 @@ static inline void pm_pair_inner(int bits, int n, const void *vx, const void *vy
             d = GGML_CPU_FP16_TO_FP32(x->d);
             scales = _mm_loadu_si128((const __m128i *)x->scales);
             const __m256i sm = _mm256_cvtepi8_epi16(scales);
-            sa = _mm256_slli_epi32(_mm256_madd_epi16(sm,pm_load(a[i].bsums)),5);
-            sb = _mm256_slli_epi32(_mm256_madd_epi16(sm,pm_load(b[i].bsums)),5);
-            sa = _mm256_sub_epi32(_mm256_setzero_si256(),sa);
-            sb = _mm256_sub_epi32(_mm256_setzero_si256(),sb);
+            for (int c=0; c<width; ++c) {
+                const __m256i base = _mm256_madd_epi16(sm,pm_load(y[c][i].bsums));
+                sums[c] = _mm256_sub_epi32(_mm256_setzero_si256(),_mm256_slli_epi32(base,5));
+            }
         }
 #pragma GCC unroll 8
         for (int j=0; j<8; ++j) {
@@ -108,35 +111,38 @@ static inline void pm_pair_inner(int bits, int n, const void *vx, const void *vy
                     w = _mm256_and_si256(_mm256_srli_epi16(pm_load(low+32*(j/4)),2*(j%4)),_mm256_set1_epi8(3));
                 }
             }
-            const __m256i ya = pm_load(a[i].qs+32*j);
-            const __m256i yb = pm_load(b[i].qs+32*j);
-            __m256i pa = _mm256_maddubs_epi16(w,ya);
-            __m256i pb = _mm256_maddubs_epi16(w,yb);
+            __m256i high;
             if (bits==3) {
                 const __m256i mask = pm_load(((const block_q3_K *)vx)[i].hmask);
                 const __m256i neg = _mm256_andnot_si256(_mm256_srli_epi16(mask,j),_mm256_set1_epi8(1));
-                const __m256i high = _mm256_slli_epi16(neg,2);
-                pa = _mm256_sub_epi16(pa,_mm256_maddubs_epi16(high,ya));
-                pb = _mm256_sub_epi16(pb,_mm256_maddubs_epi16(high,yb));
+                high = _mm256_slli_epi16(neg,2);
             }
-            sa = pm_acc(sa,scale,pa);
-            sb = pm_acc(sb,scale,pb);
+#pragma GCC unroll 4
+            for (int c=0; c<width; ++c) {
+                const __m256i activation = pm_load(y[c][i].qs+32*j);
+                __m256i pairs = _mm256_maddubs_epi16(w,activation);
+                if (bits==3) pairs = _mm256_sub_epi16(pairs,_mm256_maddubs_epi16(high,activation));
+                sums[c] = pm_acc(sums[c],scale,pairs);
+            }
         }
-        u = pm_fma(u,d*a[i].d,sa);
-        v = pm_fma(v,d*b[i].d,sb);
+        for (int c=0; c<width; ++c)
+            acc[c] = pm_fma(acc[c],d*y[c][i].d,sums[c]);
     }
-    *out0 = hsum_float_8(u);
-    *out1 = hsum_float_8(v);
-    if (bits==4) {
-        mu = _mm_add_ps(mu,_mm_movehl_ps(mu,mu));
-        mv = _mm_add_ps(mv,_mm_movehl_ps(mv,mv));
-        *out0 += _mm_cvtss_f32(_mm_add_ss(mu,_mm_movehdup_ps(mu)));
-        *out1 += _mm_cvtss_f32(_mm_add_ss(mv,_mm_movehdup_ps(mv)));
+    for (int c=0; c<width; ++c) {
+        out[c] = hsum_float_8(acc[c]);
+        if (bits==4) {
+            const __m128 t = _mm_add_ps(bias[c],_mm_movehl_ps(bias[c],bias[c]));
+            out[c] += _mm_cvtss_f32(_mm_add_ss(t,_mm_movehdup_ps(t)));
+        }
     }
 }
 
-void pm_pair_dot(int bits, int n, const void *x, const void *y, size_t stride, float *a, float *b) {
-#define PM_CASE(k) case k: pm_pair_inner(k,n,x,y,stride,a,b); break
+void pm_columns_dot(int bits, int width, int n, const void *x, const void *y, size_t stride, float *out) {
+#define PM_CASE(k) case k: \
+    if (width==4) pm_columns_inner(k,4,n,x,y,stride,out); \
+    else if (width==2) pm_columns_inner(k,2,n,x,y,stride,out); \
+    else abort(); \
+    break
     switch (bits) {
         PM_CASE(2);
         PM_CASE(3);

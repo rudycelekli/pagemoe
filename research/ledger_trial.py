@@ -10,7 +10,7 @@ from tokenizers import Tokenizer
 
 from pagemoe.adapters import MODELS
 from pagemoe.bench import timing
-from pagemoe.gguf import LEDGER, MODELS_GGUF, checkpoint, flags, require_pair, serve
+from pagemoe.gguf import LEDGER, STRIPE, MODELS_GGUF, checkpoint, flags, require_pair, serve
 from pagemoe.gguf_fit import estimate
 from pagemoe.resources import memory_available
 from research.pulse import RAM
@@ -53,16 +53,16 @@ def order(size, task, repeat):
     return seq[::-1] if repeat else seq
 
 
-def measure(bins, root, size, task, threads, mode, repeat):
+def measure(bins, root, size, task, threads, mode, repeat, *, prompts=TASKS):
     binary = "upstream" if mode in CLEAN else "metered"
-    policy = mode if mode in (*LEDGER,"pair") else "stock"
+    policy = mode if mode in (*LEDGER,*STRIPE,"pair") else "stock"
     args = flags(root,size,"stock1" if mode=="off" else mode,threads)
     cmd = [str(bins[binary]),*args]
     capture = dict(ids=[],token_ms=[])
     pieces = []
     started = time.monotonic()
     tok = Tokenizer.from_file(str(checkpoint(root,size,"-md" in args,None,False)))
-    prompt = tok.encode(MODELS["qwen3"].chat(TASKS[task]),add_special_tokens=False).ids
+    prompt = tok.encode(MODELS["qwen3"].chat(prompts[task]),add_special_tokens=False).ids
     ready = time.monotonic()
     stats = serve(cmd,policy,prompt,512,pieces.append,capture=capture,public_trial=True)
     end = time.monotonic()
@@ -73,10 +73,10 @@ def measure(bins, root, size, task, threads, mode, repeat):
                 **timing(capture["token_ms"],stats["request_s"]*1000))
 
 
-def main():
+def main(*, tasks=TASKS, modes=MODES, sequence=order):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("size",choices=RAM)
-    p.add_argument("task",choices=TASKS)
+    p.add_argument("task",choices=tasks)
     p.add_argument("--directory",type=Path,default=Path("models"))
     p.add_argument("--pair",type=Path,default=Path("backend"))
     p.add_argument("--threads",type=int,choices=range(1,9),default=2)
@@ -120,20 +120,20 @@ def main():
     try:
         record("HOST",host)
         for repeat in (0,1):
-            for mode in order(size,task,repeat):
+            for mode in sequence(size,task,repeat):
                 if not a.constrained and not estimate(root,size,memory_available())["fits_pair"]:
                     p.error("not enough headroom for a complete run")
                 print("Starting",mode,repeat,flush=True)
                 if not a.constrained:
                     before = sample()
-                row = measure(bins,root,size,task,a.threads,mode,repeat)
+                row = measure(bins,root,size,task,a.threads,mode,repeat,prompts=tasks)
                 if not a.constrained:
                     row.update(before=before,after=sample())
                 record("REPLY",row)
         if a.constrained:
             print("PEAK",(group/"memory.peak").read_text(),flush=True)
         else:
-            record("COMPLETE",len(MODES)*2)
+            record("COMPLETE",len(modes)*2)
     finally:
         if out:
             out.close()

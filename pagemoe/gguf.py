@@ -52,6 +52,7 @@ def verify(path, n, sha):
         raise ValueError(f"digest mismatch for {path.name}")
 
 
+STRIPE = ("stripe", "stripe-plain")
 LEDGER = ("ledger", "censored", "always")
 METERED = ("paced4", "paced", "metered")
 LOOKUP = (*METERED, "device", "wide", "guarded", "repair", "align", "lookup8", "lookup24", "lookup48")
@@ -61,6 +62,8 @@ def flags(root, size, mode, threads):
     args = ["-m", str(root/gguf_name(MODELS_GGUF[size])), "-ngl", "0", "-t", str(threads),
             "-tb", str(threads), "-c", "1536", "-np", "1", "--no-warmup", "--no-cache-prompt",
             "--no-repack", "--no-context-shift", "--cache-ram", "0"]
+    if mode in STRIPE:
+        mode = "stock1" if mode=="stripe" else "plain"
     if mode in LOOKUP or mode in ("probe","probe32"):
         cap = {"probe32":"32","wide":"32","probe":"8","device":"8","lookup8": "8", "lookup24": "24"}.get(mode, "48")
         return args + ["--spec-type", "ngram-simple", "--spec-ngram-simple-size-n", "3",
@@ -199,6 +202,10 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
     body = json.dumps(dict(prompt=ids, n_predict=limit, seed=42, temperature=0,
                            stream=True, return_tokens=True, cache_prompt=False))
     env = {k: os.environ[k] for k in ("HOME", "PATH", "LANG", "TMPDIR") if k in os.environ}
+    stripe = policy in STRIPE
+    if stripe:
+        env["PAGEMOE_STRIPE"] = "1"
+        policy = "always" if policy=="stripe" else "stock"
     env.update(PAGEMOE_POLICY=policy, LLAMA_API_KEY=secret)
     if policy=="pair":
         env.update(PAGEMOE_PAIR="1",PAGEMOE_POLICY="stock")
@@ -260,7 +267,7 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
         prefix = {"wide":b"PMDEVICE ", "probe32":b"PMPROBE ", "device":b"PMDEVICE ", "probe":b"PMPROBE ", "pulse":b"PMPULSE ", "screen":b"PMSCREEN ", "guarded":b"PMGUARD "}.get(
             policy, b"PMMETER " if policy in METERED else (b"PMROUND ",b"PMEDIT "))
         records = []
-        paired = set()
+        paired, striped = set(), set()
         if capture is not None and public_trial and policy in LEDGER:
             capture["decisions"] = []
         if capture is not None and policy in ("adaptive","pulse","screen","stock",*LEDGER):
@@ -268,6 +275,8 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
         for line in log:
             if public_trial and policy in LEDGER and capture is not None and b"PMLEDGER " in line:
                 capture["decisions"].append(list(map(int,line.rsplit(b"PMLEDGER ",1)[1].split())))
+            if line.startswith(b"PMSTRIPE "):
+                striped.add(int(line.split()[1]))
             if policy in ("pair",*LEDGER) and line.startswith(b"PMPAIR "):
                 paired.add(int(line.split()[1]))
             record = _trace_record(line, prefix)
@@ -275,6 +284,14 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
                 records.append(record)
             if capture is not None and "rounds" in capture and line.startswith(b"PMROUND "):
                 capture["rounds"].append(list(map(int,line.split()[1:])))
+        if stripe:
+            if not striped.issubset({2,3,4,6}) or (len(ids)>=4 and not striped):
+                raise ValueError("prompt kernel not observed. Rebuild with --pair")
+            result["stripe_bits"] = sorted(striped)
+            if capture is not None:
+                capture["stripe_bits"] = sorted(striped)
+        elif striped:
+            raise ValueError("unexpected prompt kernel")
         if policy in ("pair",*LEDGER):
             if not paired.issubset({2,3,4,6}) or (result["tokens"]>2 and not paired):
                 raise ValueError("pair kernel not observed. Use an AVX2/FMA paired build")
