@@ -92,8 +92,9 @@ def configure(parser):
                         help="experimental: protect one retry on weak matches with device or wide")
     parser.add_argument("--refresh-device", action="store_true",
                         help="repeat the public cost probe with --mode device or wide")
-    parser.add_argument("--mode", choices=("auto", "ledger", "pair", "adaptive", "pulse", "screen", "stock1", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="auto",
-                        help="default auto checks memory and storage and only uses an already cached draft")
+    parser.add_argument("--mode", choices=("auto", "ledger", "always", "pair", "adaptive", "pulse", "screen", "stock1", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="auto",
+                        help="default auto checks memory and storage and only uses an already cached draft. "
+                             "On a paired build, always verifies every one-token guess and ledger learns when to skip")
 
 
 def checkpoint(root, size, draft, tokenizer, download, *, durations=None):
@@ -302,7 +303,7 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
         return result
 
 
-def require_pair(binary):
+def require_pair(binary, *, ledger=False):
     """Reject unsupported hardware and stale static builds before model I/O."""
     import mmap
     import platform
@@ -320,6 +321,8 @@ def require_pair(binary):
     with binary.open("rb") as f, mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as image:
         if image.find(b"PMPAIR %d") < 0:
             raise ValueError("pair needs the metered executable from integrations/llama/build.sh --pair")
+        if ledger and image.find(b"PMLEDGER ") < 0:
+            raise ValueError("rebuild for deferred replay with integrations/llama/build.sh --pair")
 
 
 def ask(args):
@@ -346,9 +349,9 @@ def ask(args):
     if args.refresh_device and not device:
         raise ValueError("--refresh-device requires --mode device or wide")
     prices = None
-    paired = args.mode in ("pair","ledger")
+    paired = args.mode in ("pair",*LEDGER)
     if paired:
-        require_pair(args.binary)
+        require_pair(args.binary,ledger=args.mode in LEDGER)
     if automatic or device or paired:
         from .device import calibrate, load, save
         from .gguf_fit import estimate, threads
@@ -364,11 +367,11 @@ def ask(args):
         elif args.workload:
             from .routes import recall
             route = recall(profiles,args.binary,args.size,args.threads,args.workload) if args.tokens>=128 else None
-            if route and route["mode"] == "pair":
+            if route and route["mode"] in ("pair",*LEDGER):
                 if admission["mode"] != "pulse" or not admission["fits_pair"]:
                     route = None
                 else:
-                    require_pair(args.binary)
+                    require_pair(args.binary,ledger=route["mode"] in LEDGER)
             args.mode = route["mode"] if route else "plain"
             if args.mode in ("device","wide"):
                 prices = route["prices_us"]
@@ -397,7 +400,7 @@ def ask(args):
             raise ValueError("Available memory fell below the target estimate during verification")
         if paired and available<admission["with_draft_budget_bytes"]:
             raise ValueError("Available memory fell below the pair estimate during verification")
-        if args.mode in ("pulse","pair") and available<admission["with_draft_budget_bytes"]:
+        if args.mode in ("pulse","pair",*LEDGER) and available<admission["with_draft_budget_bytes"]:
             args.mode = "plain"
             print("Headroom fell during verification. Running target only.",file=sys.stderr)
     if args.mode in ("device","wide"):
@@ -416,7 +419,7 @@ def ask(args):
         print(json.dumps(dict(prices_us=prices)),file=sys.stderr)
     cmd = [str(args.binary.resolve()), *flags(args.directory.resolve(), args.size, args.mode, args.threads)]
     before_server_s = time.monotonic()-started
-    stats = serve(cmd, args.mode if args.mode in ("pair", "ledger", "device", "wide", "adaptive", "pulse", "screen", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
+    stats = serve(cmd, args.mode if args.mode in ("pair", *LEDGER, "device", "wide", "adaptive", "pulse", "screen", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
                   lambda piece: print(piece, end="", flush=True),prices=prices,reserve=args.reserve_restart)
     print()
     if args.mode in ("device","wide"):

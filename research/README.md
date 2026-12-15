@@ -4,6 +4,12 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## What can a decoder learn from skipped guesses?
+
+[Two-CPU study](ledger.md) · [Decision replay](https://rudycelekli.github.io/pagemoe/ledger.html) · [Cost model and path bounds](ledger-method.md) · [Original plan](ledger-plan.md) · [Secondary plan](ledger-bound-plan.md)
+
+Observing 167 skipped guesses reduced the summed width of the optimal hit count intervals by 51.2% under a fixed-transcript assumption. It did not establish a speed benefit from learning. Compare the simpler Always policy against both one-token drafting and the fastest stock control, including the wait for text and every stop from token 128.
+
 ## Can two positions share a weight read?
 
 [Two-column verification](pair.md) · [108 replies and stopping times](https://rudycelekli.github.io/pagemoe/pair.html) · [Pilot design](pair-plan.md) · [Prefix replay](pair-transfer-plan.md)

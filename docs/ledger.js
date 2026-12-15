@@ -17,21 +17,43 @@ function mount(db) {
   const q=new URLSearchParams(location.search);
   const studies=db.studies;
   let s=studies.find(d=>d.host.size===q.get("size")&&d.host.task===q.get("task"))||studies[0];
-  let vs="plain";
+  const canRepeat=g=>db.replica && g.host.size==="14B" && g.host.task==="batches";
+  if(canRepeat(s)&&q.get("repeat")==="1")s=db.replica;
+  el("sample").onchange=()=>{s=el("sample").value==="1"?db.replica:studies.find(canRepeat);show();};
+  let vs="plain",policy=q.get("policy")==="always"?"always":"ledger";
+  el("policy").value=policy;
+  el("policy").onchange=()=>{policy=el("policy").value;show();};
   el("kind").textContent=db.local?"Private CPU report":"Gradia Labs   /   Two logical CPUs   /   Linux VMs";
   el("matrix").hidden=el("link").hidden=el("raw").hidden=el("job").hidden=db.local;
   const buttons=studies.map(g=>{
-    const b=node("button",g.host.size.split("-")[0]+" · "+tasks[g.host.task]);
-    const t=g.results.ledger;
-    if(t.win)b.className="yes";
-    b.append(node("small",t.win?"Strict win":t.orders.every(x=>x.saving>0)?"Faster · check failed":"No strict win"));
+    const b=node("button");
     b.onclick=()=>{s=g;show();};
     return b;
   });
   el("matrix").replaceChildren(...buttons);
   function show(){
-    buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(studies[i]===s)));
-    const h=s.host, t=s.results.ledger, k=s.results.pair;
+    const results=studies.map(g=>g.results[policy]), orders=results.flatMap(t=>t.orders);
+    const wins=results.filter(t=>t.win).length;
+    el("inside").textContent=names[policy];
+    el("tally").textContent=db.local?"Private trial":wins+" / "+studies.length+" strict wins · "+results.filter(t=>t.practical).length+" with ≥5% savings in both orders";
+    el("baseline").textContent=names[policy]+" finished before the fastest of five stock settings in "+orders.filter(t=>t.saving>0).length+" of "+orders.length+" timed comparisons. "+
+      (policy==="always"?"Always submits every guess and defers draft replay. ":"Ledger learns from both submitted and skipped guesses. ")+
+      "Strict wins also require matching tokens and reviewed quality in both orders.";
+    buttons.forEach((b,i)=>{
+      const t=results[i];
+      b.className=t.win?"yes":"";
+      b.replaceChildren(node("span",studies[i].host.size.split("-")[0]+" · "+tasks[studies[i].host.task]),
+        node("small",t.win?"Strict win":t.orders.every(x=>x.saving>0)?"Faster · check failed":"No strict win"));
+      b.setAttribute("aria-pressed",String(studies[i]===s || Boolean(s===db.replica && canRepeat(studies[i]))));
+    });
+    el("replica").hidden=!canRepeat(s);
+    if(canRepeat(s)){
+      el("sample").value=s===db.replica?"1":"0";
+      el("repeatnote").textContent="Selected after seeing the original shipping result · fresh runner excluded from totals";
+    }
+    const winners=Object.keys(s.results).filter(m=>m!==policy && s.results[m].win);
+    el("secondary").textContent=winners.length?"Other methods passing the strict test here include "+winners.map(m=>names[m]).join(", ")+".":"No other method passed the strict test on this task.";
+    const h=s.host, t=s.results[policy], k=s.results.pair;
     el("title").textContent="Qwen3 "+h.size+" · "+tasks[h.task];
     el("badge").className="tag"+(t.win?" pass":"");
     el("badge").textContent=t.practical?"Strict win · at least 5%":t.win?"Strict win":"No strict win";
@@ -39,13 +61,33 @@ function mount(db) {
     if(t.orders.some(x=>!x.quality))reasons.push("quality or length");
     if(t.orders.some(x=>!x.same))reasons.push("different token IDs");
     if(t.orders.some(x=>x.saving<=0))reasons.push("wall time");
-    el("result").textContent="Ledger took "+t.orders.map(x=>diff(x.saving)+" time than "+names[x.best]).join(", then ")+". "+
+    el("result").textContent=names[policy]+" took "+t.orders.map(x=>diff(x.saving)+" time than "+names[x.best]).join(", then ")+". "+
       (reasons.length?"Missed criteria include "+reasons.join(", ")+".":"The required replies matched and passed.");
-    el("stats").textContent=db.local?"THIS RUN":studies.filter(g=>g.results.ledger.win).length+" / "+studies.length+" STRICT WINS";
-    el("summary").textContent=t.feedback?"Ledger also beat both feedback controls by 5% or more with matching, eligible answers.":"No qualifying 5% win over both feedback controls on this task.";
+    el("stats").textContent=db.local?"THIS RUN":(s===db.replica?"FRESH RUNNER":names[policy].toUpperCase()+" · "+(policy==="always"?"SECONDARY":"PRIMARY"));
+    const matched=[0,1].filter(i=>{
+      const a=get(s,policy,i), b=get(s,"stock1",i);
+      return a.stop===b.stop && a.ids.length===b.ids.length && a.ids.every((x,j)=>x===b.ids[j]) &&
+        ["draft_n","draft_n_accepted"].every(k=>a.server[k]===b.server[k]);
+    });
+    el("summary").textContent=policy==="always"?
+      (matched.length===2?"Same output IDs and draft counts as Draft 1 · "+t.orders.map(x=>diff(x.gain.stock1)+" time").join(" / ")+".":"Work differed from Draft 1 in at least one order."):
+      t.feedback?"Ledger also beat both feedback controls by 5% or more with matching, eligible answers.":"No qualifying 5% win over both feedback controls on this task.";
     el("kernel").textContent="Same binary, kernel on vs off · "+k.orders.map(x=>x.kernel_matched?diff(x.gain.off)+" time":"unmatched work").join(" / ")+".";
+    function arrivalCheck(){
+      const arrival=(el("reference").value==="plain"?s.against_plain:s.arrival)[policy];
+      el("arrival").textContent=arrival.orders.map((a,i)=>{
+        const label=i?"Reverse order":"First order";
+        if(!a)return label+" has different IDs, a different stop or fewer than 128 tokens.";
+        return label+(a.from_token?" stayed ahead from token "+a.from_token+".":" missed a sustained lead.")+
+          " Budget "+(a.slack_ms/1000).toFixed(2)+" s at "+(a.limiting_stop==="exit"?"exit":"token "+a.limiting_stop)+"."+
+          (a.qualified?"":" Quality or length check failed.");
+      }).join(" ");
+    }
+    el("reference").onchange=arrivalCheck;
+    arrivalCheck();
+    el("route").textContent="With both orders and all required controls, the optional local preference would choose "+names[s.route.mode]+".";
     el("job").href="https://github.com/rudycelekli/pagemoe/actions/runs/"+h.run+"/job/"+h.job;
-    el("link").href="?size="+h.size+"&task="+h.task;
+    el("link").href="?size="+h.size+"&task="+h.task+(s===db.replica?"&repeat=1":"")+(policy==="always"?"&policy=always":"");
     el("host").textContent=[h.processor,h.system,h.threads+" threads",db.local?"local":(h.peak_bytes/2**30).toFixed(2)+" GiB peak / "+h.memory/2**30+" GiB limit"].join(" · ")+".";
     el("prompt").textContent=db.prompts[h.task];
     el("repeat").value="0";
@@ -53,7 +95,7 @@ function mount(db) {
     chart();replay();
   }
   function replay(){
-    const r=get(s,"ledger",Number(el("repeat").value)), a=r.audit;
+    const r=get(s,policy,Number(el("repeat").value)), a=r.audit;
     const events=r.decisions.slice(0,-1);
     const marks=events.map(e=>{
       const i=node("i"),hit=e[4]===r.ids[e[0]-r.input_ids.length+1];
@@ -72,7 +114,7 @@ function mount(db) {
       marks[prev].classList.remove("selected");
       marks[j].classList.add("selected");prev=j;
       const outcome=e[4]===r.ids[e[0]-r.input_ids.length+1]?"matched":"missed";
-      const reason=j<4||j%32<2?"scheduled probe":"learned decision";
+      const reason=policy==="always"?"always offer":j<4||j%32<2?"scheduled probe":"learned decision";
       el("event").textContent="Step "+(j+1)+" / "+events.length+" · "+reason+" · "+(e[8]?"offered":"skipped")+" · "+outcome+
         " · draft confidence "+pct(e[5]/1e6)+" · estimated match "+pct(e[6]/1e6)+" · cutoff "+(e[7]>1e6?"above 100%":pct(e[7]/1e6))+" · draft "+(e[3]/1000).toFixed(1)+" ms";
     };
@@ -90,7 +132,7 @@ function mount(db) {
       const reading=o=>[(o.available_bytes/2**30).toFixed(1)+" GiB available",
         o.plugged==null?"power unknown":o.plugged?"plugged in":"battery",
         o.cpu_celsius==null?"temperature unknown":o.cpu_celsius+" °C"].join(", ");
-      el("sensor").textContent="Ledger before · "+reading(r.before)+". After · "+reading(r.after)+".";
+      el("sensor").textContent=names[policy]+" before · "+reading(r.before)+". After · "+reading(r.after)+".";
     }
     answers();
   }
@@ -101,15 +143,15 @@ function mount(db) {
     const hdr=node("div");hdr.className="row hdr";
     hdr.append(node("b","Method"),node("i"),node("span","First"),node("span","Reverse"));
     el("chart").replaceChildren(hdr);
-    for(const m of Object.keys(names)){
-      const b=node(m==="ledger"?"div":"button"), bars=node("i");
-      b.className=m==="ledger"?"row main":"row";
+    for(const m of [policy,...Object.keys(names).filter(m=>m!==policy)]){
+      const b=node(m===policy?"div":"button"), bars=node("i");
+      b.className=m===policy?"row main":"row";
       b.append(node("b",names[m]),bars);
       for(const i of [0,1]){
         const v=get(s,m,i)[k],mark=node("em");
         mark.style.width=100*v/max+"%";bars.append(mark);b.append(node("span",format(v)));
       }
-      if(m!=="ledger"){
+      if(m!==policy){
         b.setAttribute("aria-pressed",String(m===vs));
         b.onclick=()=>{
           vs=m;
@@ -121,11 +163,20 @@ function mount(db) {
     }
   }
   function answers(){
-    const rows=["ledger",vs].map(m=>get(s,m,Number(el("repeat").value)));
-    el("parity").textContent=JSON.stringify(rows[0].ids)===JSON.stringify(rows[1].ids)?"Token IDs match.":"Token IDs differ. Interpret timing differences with care.";
+    const rows=[policy,vs].map(m=>get(s,m,Number(el("repeat").value)));
+    const a=rows[0].ids,b=rows[1].ids;
+    let j=0;
+    while(j<a.length&&a[j]===b[j])j++;
+    el("parity").textContent=j===a.length&&j===b.length?"Token IDs match.":
+      "First difference at token "+(j+1)+" · "+names[policy]+" "+(a[j]??"end")+" vs "+names[vs]+" "+(b[j]??"end")+". Times may cover different answers.";
+    const [left,right]=rows.map(r=>Array.from(r.output));
+    let i=0;
+    while(i<left.length&&i<right.length&&left[i]===right[i])i++;
+    const sample=text=>JSON.stringify(text.slice(Math.max(0,i-18),i+18).join(""));
+    el("difference").textContent=i===left.length&&i===right.length?"":("First text difference at character "+(i+1)+" · "+sample(left)+" vs "+sample(right));
     el("answers").replaceChildren(...rows.map(r=>{
       const a=node("article"),review=db.reviews[r.digest],text=node("pre",r.output),q=r.quality;
-      const stat=node("p",r.content_tokens+" tokens · "+r.stop+" · "+(q.words?q.words+" words":q.assertions.filter(Boolean).length+"/"+q.assertions.length+" literal checks"));
+      const stat=node("p",r.content_tokens+" tokens · "+r.stop+" · "+(q.words?q.words+" words":q.assertions.filter(Boolean).length+"/"+q.assertions.length+" literal checks"+(q.missing.length?" · missing "+q.missing.join(", "):"")));
       if(q.words)text.className="mail";
       stat.className="note";
       a.append(node("h3",names[r.mode]+" · "+(!review?"Unreviewed":r.correct?"Passed":"Failed")),stat,text,node("p",review?review.note:"This output needs review."));

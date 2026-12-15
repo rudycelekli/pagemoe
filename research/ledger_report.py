@@ -12,6 +12,7 @@ import tempfile
 from tokenizers import Tokenizer
 
 from pagemoe.adapters import MODELS
+from pagemoe.arrival import sustained, transfer
 from pagemoe.gguf import GGUF, LEDGER, MODELS_GGUF, verify
 from research.cpu_dashboard import DOCS, standalone
 from research.ledger_audit import audit, consistency
@@ -66,19 +67,46 @@ def compare(rows, mode):
                          min(t["gain"]["always"],t["gain"]["censored"])>=.05 for t in trials))
 
 
-def process(groups,tok,reviews,*,local=False):
+def local_route(rows, results):
+    """Post-study deployment guard. Preserve the prospectively defined scores."""
+    best = dict(mode="plain",margin=0.)
+    for mode in ("always","ledger"):
+        result = results[mode]
+        if not result["practical"]:
+            continue
+        # Even the fastest clean speculative setting must match through each stop.
+        for i,t in enumerate(result["orders"]):
+            by = {r["mode"]:r for r in rows if r["repeat"]==i}
+            checks = [sustained(by[mode],by[b]) for b in {"plain","stock1",t["spec"]}]
+            if not all(c and c["qualified"] and c["slack_ms"]>=0 for c in checks):
+                break
+        else:
+            margin = min(t["saving"] for t in result["orders"])
+            if margin>best["margin"]:
+                best = dict(mode=mode,margin=margin)
+    return best
+
+
+def process(groups,tok,reviews,*,local=False,replica=None):
     groups = deepcopy(groups)
+    if replica is not None:
+        if (local or (replica["host"]["size"],replica["host"]["task"])!=("14B","batches")
+                or any(g["host"]["run"]==replica["host"]["run"] for g in groups)):
+            raise ValueError("invalid replication")
+        replica = deepcopy(replica)
+        groups.append(replica)
     seen, jobs, keys = set(), set(), set()
     for g in groups:
         h,rows = g["host"],g["rows"]
         size,task = h["size"],h["task"]
-        if (size not in RAM or task not in TASKS or (size,task) in keys
+        if (size not in RAM or task not in TASKS or ((size,task) in keys and g is not replica)
                 or h["arch"].lower() not in ("x86_64","amd64") or not h["processor"]
                 or h["model_sha256"]!=MODELS_GGUF[size][-1] or not 1<=h["threads"]<=8
                 or set(h["builds"])!={"upstream","metered"} or len(set(h["builds"].values()))!=2
                 or not all(re.fullmatch("[0-9a-f]{64}",v) for v in h["builds"].values())):
             raise ValueError("unexpected study or build")
-        keys.add((size,task))
+        if g is not replica:
+            keys.add((size,task))
         if not local:
             q,period = h["cpu"]
             if (h["system"]!="Linux" or h["threads"]!=2 or period<=0 or q!=2*period
@@ -93,7 +121,12 @@ def process(groups,tok,reviews,*,local=False):
             check(row,tok,h,reviews)
             seen.add(row["digest"])
         g["consistency"] = consistency(rows)
+        g["arrival"] = {m:transfer(rows,m) for m in ("always","ledger")}
         g["results"] = {m:compare(rows,m) for m in MODES if m not in CLEAN}
+        g["route"] = local_route(rows,g["results"])
+        g["against_plain"] = {m:transfer(rows,m,"plain") for m in ("always","ledger")}
+    if replica:
+        groups.pop()
     if ((local and len(groups)!=1) or (not local and
             (keys!=set(itertools.product(RAM,TASKS)) or seen!=set(reviews)))):
         raise ValueError("incomplete matrix or review coverage")
@@ -101,7 +134,7 @@ def process(groups,tok,reviews,*,local=False):
     if any(type(r["pass"]) is not bool or not r["note"].strip() for r in used.values()):
         raise ValueError("invalid review")
     groups.sort(key=lambda g:(g["host"]["size"],list(TASKS).index(g["host"]["task"])))
-    return dict(studies=groups,prompts=TASKS,reviews=used,local=local,draft_sha256=GGUF[1][-1])
+    return dict(studies=groups,replica=replica,prompts=TASKS,reviews=used,local=local,draft_sha256=GGUF[1][-1])
 
 
 def read_local(path):
@@ -115,7 +148,7 @@ def read_local(path):
 def remote(source):
     groups = []
     with tempfile.TemporaryDirectory() as folder:
-        for g in source["studies"]:
+        for g in source["studies"] + ([source["replica"]] if source["replica"] else []):
             h = g["host"]
             job = int(h["job"])
             url = f"repos/rudycelekli/pagemoe/actions/jobs/{job}"
@@ -125,7 +158,8 @@ def remote(source):
             path = Path(folder)/f"{job}.log"
             path.write_bytes(subprocess.check_output(["gh","api",url+"/logs"]))
             groups.append(trial_log(path,h["run"]))
-    return groups
+    replica = groups.pop() if source["replica"] else None
+    return groups,replica
 
 
 def main():
@@ -133,7 +167,9 @@ def main():
     p.add_argument("--tokenizer",type=Path,default=Path(".cache/gguf/tokenizer.json"))
     p.add_argument("--data",type=Path,default=DOCS/"ledger.json")
     p.add_argument("--report",type=Path,help="new offline HTML file")
+    p.add_argument("--summary",action="store_true",help="emit descriptive statistics as JSON")
     p.add_argument("--run",type=int)
+    p.add_argument("--repeat-run",type=int)
     group = p.add_mutually_exclusive_group()
     group.add_argument("--logs",type=Path,help="directory with JOB.log files and reviews.json")
     group.add_argument("--verify-jobs",action="store_true")
@@ -143,19 +179,28 @@ def main():
     tok = Tokenizer.from_file(str(args.tokenizer))
     if args.logs:
         groups = [trial_log(f,args.run) for f in args.logs.glob("[0-9]*.log")]
-        data = process(groups,tok,json.loads((args.logs/"reviews.json").read_text()))
+        replica = None
+        if args.repeat_run:
+            path, = (args.logs/"rep").glob("[0-9]*.log")
+            replica = trial_log(path,args.repeat_run)
+        data = process(groups,tok,json.loads((args.logs/"reviews.json").read_text()),replica=replica)
         args.data.write_text(json.dumps(data,allow_nan=False,separators=(",",":"))+"\n")
     elif args.local:
         reviews = json.loads(args.data.read_text())["reviews"] if args.data.exists() else {}
         data = process([read_local(args.local)],tok,reviews,local=True)
     else:
         source = json.loads(args.data.read_text())
-        data = process(remote(source) if args.verify_jobs else source["studies"],tok,source["reviews"])
+        groups,replica = remote(source) if args.verify_jobs else (source["studies"],source["replica"])
+        data = process(groups,tok,source["reviews"],replica=replica)
         if data!=source:
             raise ValueError("published scores or inputs differ")
     if args.report:
         with args.report.open("x",encoding="utf-8") as f:
             f.write(standalone(data,name="ledger"))
+    if args.summary:
+        from research.ledger_summary import summary
+        print(json.dumps(summary(data),indent=2,allow_nan=False))
+        return
     for g in data["studies"]:
         h = g["host"]
         t = g["results"]["ledger"]

@@ -47,11 +47,7 @@ def preflight(directory, pair, size):
         problems.append("Build the paired executables")
     else:
         try:
-            require_pair(pair/"metered")
-            import mmap
-            with (pair/"metered").open("rb") as f, mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as image:
-                if image.find(b"PMLEDGER ")<0:
-                    problems.append("Build a fresh Ledger executable")
+            require_pair(pair/"metered",ledger=True)
         except (ValueError,OSError,subprocess.CalledProcessError) as exc:
             problems.append(str(exc))
     if available<plan["with_draft_budget_bytes"]:
@@ -68,7 +64,7 @@ def preflight(directory, pair, size):
                 disk_free_gib=round(plan["disk_free_bytes"]/2**30,2))
 
 
-def report(path,tokenizer):
+def report(path,tokenizer,*,learn=None):
     from research.cpu_dashboard import DOCS, standalone
     from research.ledger_report import process, read_local
     verify(tokenizer,*MODELS["qwen3"].tokenizer)
@@ -78,6 +74,15 @@ def report(path,tokenizer):
     dest = path.with_suffix(".html")
     with dest.open("x",encoding="utf-8") as out:
         out.write(standalone(data,name="ledger"))
+    if learn is not None:
+        from pagemoe.routes import remember
+        from research.replicate import digest
+        h = group["host"]
+        if any(digest(learn/k)!=sha for k,sha in h["builds"].items()):
+            raise ValueError("build changed since the comparison")
+        route = data["studies"][0]["route"]
+        remember(path.parent/"profiles",learn/"metered",h["size"],h["threads"],h["task"],[],route)
+        print("Local workload preference",h["task"],route["mode"],flush=True)
     return dest
 
 
@@ -89,7 +94,10 @@ def main():
     p.add_argument("--threads",type=int,choices=range(1,9),default=2)
     p.add_argument("--run",choices=(*TASKS,"all"),help="omit for the offline preflight only")
     p.add_argument("--out",type=Path,help="new private results directory")
+    p.add_argument("--learn",action="store_true",help="write a task preference under the new output directory")
     args = p.parse_args()
+    if args.learn and not args.run:
+        p.error("--learn requires a new --run comparison")
     state = preflight(args.directory,args.pair,args.size)
     print(json.dumps(state,indent=2),flush=True)
     if not args.run:
@@ -104,7 +112,7 @@ def main():
         subprocess.run([sys.executable,"-m","research.ledger_trial",args.size,task,
                         "--threads",str(args.threads),"--out",str(path),"--directory",str(args.directory),
                         "--pair",str(args.pair)], check=True)
-        print("Checked private report",report(path,args.directory/"tokenizer.json"),flush=True)
+        print("Checked private report",report(path,args.directory/"tokenizer.json",learn=args.pair if args.learn else None),flush=True)
 
 
 if __name__=="__main__":

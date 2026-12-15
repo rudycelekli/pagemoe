@@ -107,6 +107,10 @@ class KernelStudy(unittest.TestCase):
                     require_pair(binary)
                 binary.write_bytes(b"PMPAIR %d")
                 require_pair(binary)
+                with self.assertRaisesRegex(ValueError,"rebuild"):
+                    require_pair(binary,ledger=True)
+                binary.write_bytes(b"PMPAIR %d PMLEDGER ")
+                require_pair(binary,ledger=True)
                 cpu.return_value += "\nflags : avx2"
                 with self.assertRaisesRegex(ValueError,"F16C"):
                     require_pair(binary)
@@ -127,18 +131,23 @@ class KernelStudy(unittest.TestCase):
             self.assertIsNone(recall(root,binary,"14B",3,"clinic"))
             with self.assertRaises(ValueError):
                 remember(root,binary,"14B",2,"revision",[],data)
-            def run(mode="auto",fits=True,cached=True,free=10):
+            def run(mode="auto",fits=True,cached=True,free=10,task="clinic",limit=512):
                 args=parser.parse_args(["--binary",str(binary),"--directory",d,"--size","14B","--threads","2",
-                                        "--mode",mode,"--download","hi"]+(["--workload","clinic"] if mode=="auto" else []))
+                                        "--mode",mode,"--download","hi"]+(["--workload",task,"--tokens",str(limit)] if mode=="auto" else []))
                 estimate=dict(fits_pair=fits,mode="pulse" if cached else "plain",
                               target_budget_bytes=2,with_draft_budget_bytes=5)
-                with patch("pagemoe.gguf.require_pair"),patch("pagemoe.gguf.checkpoint",return_value=binary) as ck, \
+                with patch("pagemoe.gguf.require_pair") as check,patch("pagemoe.gguf.checkpoint",return_value=binary) as ck, \
                      patch("tokenizers.Tokenizer") as tok,patch("pagemoe.gguf.serve",return_value={}) as serve, \
                      patch("pagemoe.resources.memory_available",side_effect=[10,free]), \
                      patch("pagemoe.gguf_fit.estimate",return_value=estimate),redirect_stderr(StringIO()),redirect_stdout(StringIO()):
                     tok.from_file.return_value.encode.return_value.ids=[4]
                     ask(args)
-                    self.assertEqual("-md" in serve.call_args.args[0],args.mode=="pair")
+                    self.assertEqual("-md" in serve.call_args.args[0],args.mode in ("pair","always","ledger"))
+                    if args.mode in ("ledger","always"):
+                        check.assert_called_once_with(binary,ledger=True)
+                        self.assertEqual(serve.call_args.args[1],args.mode)
+                        self.assertEqual(serve.call_args.args[0][1:],flags(root.resolve(),"14B","stock1",2))
+                        self.assertFalse(serve.call_args.kwargs.get("public_trial"))
                     if not cached:
                         self.assertFalse(ck.call_args.args[2])
                     return args.mode
@@ -146,7 +155,19 @@ class KernelStudy(unittest.TestCase):
             self.assertEqual(run(cached=False),"plain")
             self.assertEqual(run(fits=False),"plain")
             self.assertEqual(run(free=3),"plain")
-            with self.assertRaisesRegex(ValueError,"headroom"):
-                run("pair",fits=False)
-            with self.assertRaisesRegex(ValueError,"fell"):
-                run("pair",free=3)
+            for mode in ("always","ledger"):
+                record=remember(root,binary,"14B",2,"batches",[],dict(mode=mode,margin=.09))
+                self.assertNotIn("token_ms",record.read_text())
+                self.assertEqual(run(task="batches"),mode)
+                self.assertEqual(run(task="batches",limit=127),"plain")
+                self.assertEqual(run(task="batches",cached=False),"plain")
+                self.assertEqual(run(task="batches",free=3),"plain")
+                self.assertEqual(run(task="balances"),"plain")
+                with self.assertRaises(ValueError):
+                    remember(root,binary,"14B",2,"clinic",[],dict(mode=mode,margin=.09))
+            for mode in ("pair","ledger","always"):
+                self.assertEqual(run(mode),mode)
+                with self.assertRaisesRegex(ValueError,"headroom"):
+                    run(mode,fits=False)
+                with self.assertRaisesRegex(ValueError,"fell"):
+                    run(mode,free=3)

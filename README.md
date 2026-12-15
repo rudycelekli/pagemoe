@@ -11,6 +11,12 @@
 | Run 14B or 32B on CPU | [Choose a quantization](integrations/llama/README.md#check-your-machine-first) or [try native windowed reads](#check-what-fits-before-downloading). |
 | Audit a result | [Inspect recorded replies](https://rudycelekli.github.io/pagemoe/device.html), [replay an edit](https://rudycelekli.github.io/pagemoe/metered.html) or [repeat the comparison](integrations/llama/README.md#compare-on-your-own-computer). |
 
+### What does a two-thread CPU gain?
+
+**18.1% less median wall time with identical answers and draft counts** versus llama.cpp at the same one-token draft depth. [Always](https://rudycelekli.github.io/pagemoe/ledger.html?policy=always) shares weight unpacking and defers draft replay. It beat the fastest of five stock settings on time in 16/16 runs, with matching IDs in 12/16. Only **two of eight** tasks met all quality, token and speed checks in both orders. [The selected 14B repeat](https://rudycelekli.github.io/pagemoe/ledger.html?size=14B&task=batches&policy=always&repeat=1) missed a required test case. The [adaptive controller](https://rudycelekli.github.io/pagemoe/ledger.html) had zero strict wins.
+
+These are 14B and 32B Qwen3 results from Linux VMs capped at 10 and 14 GiB. [Inspect the measurements](research/ledger.md), [see how skipped guesses constrain the best possible schedule](research/ledger-method.md) or [run the offline laptop check](research/ledger.md#laptop-protocol).
+
 ### Can two positions share one weight read?
 
 **A faster one-token draft on both models. One strict win in eight tests.** [PageMoE Pair](https://rudycelekli.github.io/pagemoe/pair.html) shares quantized weight unpacking across two positions on x86 CPUs. With matching token IDs and draft counts, median request time fell **14.1% on 14B** and **21.1% on 32B** versus unmodified llama.cpp at the same draft depth.

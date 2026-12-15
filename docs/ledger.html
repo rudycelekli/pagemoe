@@ -38,11 +38,11 @@ pre.mail{font:16px/1.55 system-ui}article p{overflow-wrap:anywhere}summary{color
 #matrix small{display:block;font-size:12px}
 .summary small{color:#ccdece}.summary .pass{color:var(--mint)}
 #seek{width:100%;accent-color:var(--green)}.note a{white-space:nowrap}
-#answers h3{margin:12px 0 4px}.note{line-height:1.6}#caveat{font-size:13px}
+#difference{overflow-wrap:anywhere;font-family:var(--mono)}#answers h3{margin:12px 0 4px}.note{line-height:1.6}#caveat{font-size:13px}
 #status{padding:32px 0}footer{border-top:1px solid var(--line);margin-top:35px}
-#matrix button{border-radius:8px}#matrix .yes{border-color:var(--green);background:#ddf6bd}
+#replica{margin-top:15px}#matrix button{border-radius:8px}#matrix .yes{border-color:var(--green);background:#ddf6bd}
 #matrix button[aria-pressed=true]{background:var(--ink)}
-#track{height:56px;display:flex;gap:1px;overflow:hidden;margin:8px 0 0}
+#track{height:56px;display:flex;gap:min(1px,.06%);overflow:hidden;margin:8px 0 0}
 #track i{flex:1;min-width:0;position:relative;background:#b5c5bb;align-self:end;height:40%}
 #track i.offer{height:80%;background:#cf5c1d}#track i.hit{background:var(--green)}#track i.missed{background:#df9a58}
 #track i.selected{height:100%;outline:2px solid #142928;z-index:1}
@@ -63,7 +63,7 @@ header{padding:12px 0;gap:10px}nav{gap:10px}nav a:first-child{display:none}.bran
 .intro{padding:18px 0 14px}.intro p{font-size:16px}.tag{font-size:11px}
 .grid{grid-template-columns:1fr}.summary{padding:16px;gap:18px}
 .row{grid-template-columns:1fr 70px 70px;gap:5px;padding:8px 4px}.row span,.row{font-size:12px}
-.row i{grid-area:2/1/3/4}.head i{display:none}
+.row i{grid-area:2/1/3/4}.hdr i{display:none}
 #matrix{gap:5px}#matrix button{padding:8px 6px;font-size:12px}#matrix small{font-size:11px}
 select{padding:7px;font-size:13px;max-width:100%}
 }
@@ -77,17 +77,25 @@ select{padding:7px;font-size:13px;max-width:100%}
 <div class="intro"><div id="kind" class="tag"></div>
 <h1>Learn from a skipped guess.</h1>
 <p>A small model suggests a token. Even if the CPU skips checking it, the next token reveals whether the guess matched. Can that feedback help the next decision?</p></div>
+<div class="line"><label>Compare <select id="policy"><option value="ledger">Ledger · primary</option><option value="always">Always · secondary</option></select></label><small id="tally"></small></div>
+<p class="note" id="baseline"></p>
 <div id="matrix" aria-label="Model and task"></div>
+<div class="line" id="replica"><label>14B shipping <select id="sample"><option value="0">Original</option><option value="1">Fresh runner</option></select></label><small id="repeatnote"></small></div>
 <div class="summary" aria-live="polite">
 <div><div class="tag" id="badge"></div><h2 id="title"></h2><p id="result"></p></div>
 <div><small id="stats"></small><p id="summary"></p><p id="kernel"></p></div>
 </div>
 <p class="note"><span id="host"></span> <a id="job">View job ↗</a> · <a id="link">Link to this task</a></p>
+<p id="secondary" class="note"></p>
+<details><summary>How soon did it stay 5% ahead?</summary>
+<label>Reference <select id="reference"><option value="stock1">Draft 1</option><option value="plain">Plain</option></select></label>
+<p id="arrival"></p>
+<p class="note">Exploratory comparison against one fixed setting. We check every matching content ID through exit, assigning unclassified overhead to the candidate’s startup and the control’s shutdown. The time budget is the smallest remaining margin from token 128 onward. Negative values indicate a shortfall. The fresh runner is excluded from totals.</p><p id="route" class="note"></p></details>
 <section>
-<div class="line"><h2>Inside one reply</h2><label>Run order <select id="repeat"><option value="0">First</option><option value="1">Reversed</option></select></label></div>
+<div class="line"><h2><span id="inside"></span> decisions</h2><label>Run order <select id="repeat"><option value="0">First</option><option value="1">Reversed</option></select></label></div>
 <p class="note" id="trace"></p>
 <div id="track" aria-hidden="true"></div>
-<input id="seek" type="range" min="1" aria-label="Ledger decision">
+<input id="seek" type="range" min="1" aria-label="Draft decision">
 <output id="event" for="seek"></output>
 <p class="note">Tall marks show offers. Green means accepted and dark orange means rejected. Short marks show skips. Light orange marks guesses that matched anyway. Use the arrow keys to move one decision at a time. The last decision has no following observation.</p>
 <details><summary>What could a perfect scheduler have known?</summary>
@@ -104,14 +112,15 @@ select{padding:7px;font-size:13px;max-width:100%}
 <option value="max_gap_ms">Longest gap</option><option value="decode_tps">Decode tokens/s</option>
 <option value="content_tokens">Content tokens</option></select></label></div>
 <div id="chart"></div>
-<p class="note">Wall time includes file checks, tokenizer load, server setup, generation and shutdown. Each bar starts at zero. Select a control to read its answer beside Ledger.</p>
+<p class="note">Wall time includes file checks, tokenizer load, server setup, generation and shutdown. Each bar starts at zero. Select another method to compare answers.</p>
 <details><summary>What changed between runs?</summary><p>Plain, Draft 1, Draft 2, Lookup 8 and Lookup 24 use unmodified llama.cpp. Off and Pair use one patched executable and a one-token draft with the shared weight kernel disabled and enabled. Always defers replay and offers every guess. Censored learns only from offered guesses. Ledger also learns from skipped ones.</p></details>
 <details id="sensors"><summary>Local power and memory readings</summary><p id="sensor"></p></details>
 </section>
 <section><h2>Compare answers</h2><details><summary>Read the prompt</summary><p id="prompt"></p></details>
 <p class="note" id="parity"></p>
+<p class="note" id="difference"></p>
 <div id="answers" class="grid"></div>
-<p class="note">An assistant reviewed distinct public answers. Python examples were checked against independent oracles without executing generated code. Unknown replies remain unreviewed. A strict win requires identical IDs and reviewed answers of 128–512 content tokens ending naturally for Ledger, plain, Draft 1 and the fastest speculative control, plus lower wall time than all five clean controls in both orders.</p>
+<p class="note">An assistant reviewed distinct public answers. Python examples were checked against independent oracles without executing generated code. Unknown replies remain unreviewed. A strict win requires identical IDs and reviewed answers of 128–512 content tokens ending naturally for the selected method, plain, Draft 1 and the fastest speculative control, plus lower wall time than all five clean controls in both orders.</p>
 </section>
 <section id="try"><h2>Run it on your laptop</h2>
 <p class="note">An offline check inspects CPU features, file sizes and headroom before a full run. Your results stay on your machine.</p>
