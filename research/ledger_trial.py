@@ -102,6 +102,7 @@ def main():
             p.error("wrong limits")
         host.update(cpu=cpu,memory=memory,swap=swap)
     else:
+        from research.ledger_laptop import sample
         if not a.out:
             p.error("choose a new --out file for your local evidence")
         host["processor"] = platform.processor() or platform.machine()
@@ -123,7 +124,11 @@ def main():
                 if not a.constrained and not estimate(root,size,memory_available())["fits_pair"]:
                     p.error("not enough headroom for a complete run")
                 print("Starting",mode,repeat,flush=True)
+                if not a.constrained:
+                    before = sample()
                 row = measure(bins,root,size,task,a.threads,mode,repeat)
+                if not a.constrained:
+                    row.update(before=before,after=sample())
                 record("REPLY",row)
         if a.constrained:
             print("PEAK",(group/"memory.peak").read_text(),flush=True)

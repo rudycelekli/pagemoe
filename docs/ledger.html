@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Learn from a skipped guess · PageMoE / Gradia Labs</title>
+<meta name="description" content="Follow one Qwen3 reply across ten CPU settings and replay how a speculative decoder learns even when it skips a guess.">
+<link rel="icon" href="mark.svg">
+<style>
+:root{--paper:#f8f8f1;--ink:#102f29;--muted:#46605b;--line:#cad2c7;--green:#146451;--mint:#c1fb7b;--warn:#903b19;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}body{margin:auto;max-width:1250px;padding:0 clamp(16px,4vw,60px);background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+a{color:var(--green);text-underline-offset:4px}nav,header,footer,.line,.switch,.brand{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+header,footer,.line{justify-content:space-between}header{padding:18px 0;border-bottom:1px solid var(--line)}header a{text-decoration:none;font-weight:600;font-size:14px}
+.brand{font-size:22px;letter-spacing:-.045em;gap:10px;color:var(--ink)}
+h1,h2,h3,p{margin:0}p{max-width:78ch}
+h1{font-size:clamp(40px,5.4vw,70px);line-height:1.06;letter-spacing:-.05em;margin:10px 0}
+h2{font-size:clamp(22px,2.2vw,31px);line-height:1.17;letter-spacing:-.035em}h3{font-size:17px;letter-spacing:-.02em}
+.intro{padding:28px 0 18px}.intro p{color:var(--muted);font-size:17px}
+.tag{font:600 12px/1.45 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--green)}
+.note,label,footer{font-size:14px;color:var(--muted)}.note{margin:10px 0;max-width:none}
+button,select{font:600 14px system-ui;color:var(--ink);border:1px solid var(--line);padding:10px 14px;border-radius:8px;background:transparent;cursor:pointer}
+.switch{gap:3px;padding:4px;border-radius:11px;background:#e9eee4}.switch button{border:0}
+button:hover{background:#d7e5d8}button[aria-pressed=true]{background:var(--ink);color:var(--mint)}
+:focus-visible{outline:3px solid #d15c20;outline-offset:3px}
+section{border-top:1px solid var(--line);margin-top:22px;padding-top:24px}
+.summary{background:var(--ink);color:var(--paper);border-radius:14px;display:grid;grid-template-columns:1fr 1fr;gap:28px;padding:22px 26px;margin:18px 0 0;align-items:center}
+.summary .tag{color:#ffb58e}.summary .pass{color:var(--mint)}
+.summary p{margin-top:8px;color:#e2ede5;font-size:15px}.summary h2{margin-top:6px}
+#status:empty,[hidden]{display:none!important}
+input[type=range]{width:100%;margin:0;accent-color:var(--green);cursor:pointer;min-height:30px}output{display:block;margin:6px 0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+article{min-width:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#fffef9;padding:16px;border:1px solid var(--line);border-radius:8px;max-height:370px;overflow:auto;font:14px/1.55 var(--mono)}
+pre.mail{font:16px/1.55 system-ui}article p{overflow-wrap:anywhere}summary{color:var(--green);cursor:pointer;font-weight:600;margin:14px 0}
+.warn{color:var(--warn)}footer{padding:30px 0}
+#matrix{display:grid;gap:8px;grid-template-columns:repeat(4,1fr)}
+#matrix button{background:#fffef9;text-align:left;line-height:1.6}
+#matrix button[aria-pressed=true]{background:var(--ink)}
+#matrix small{display:block;font-size:12px}
+.summary small{color:#ccdece}.summary .pass{color:var(--mint)}
+#seek{width:100%;accent-color:var(--green)}.note a{white-space:nowrap}
+#answers h3{margin:12px 0 4px}.note{line-height:1.6}#caveat{font-size:13px}
+#status{padding:32px 0}footer{border-top:1px solid var(--line);margin-top:35px}
+#matrix button{border-radius:8px}#matrix .yes{border-color:var(--green);background:#ddf6bd}
+#matrix button[aria-pressed=true]{background:var(--ink)}
+#track{height:56px;display:flex;gap:1px;overflow:hidden;margin:8px 0 0}
+#track i{flex:1;min-width:0;position:relative;background:#b5c5bb;align-self:end;height:40%}
+#track i.offer{height:80%;background:#cf5c1d}#track i.hit{background:var(--green)}#track i.missed{background:#df9a58}
+#track i.selected{height:100%;outline:2px solid #142928;z-index:1}
+#chart{margin-top:14px}
+.row{display:grid;grid-template-columns:140px 1fr 100px 100px;gap:12px;width:100%;align-items:center;text-align:left;border:1px solid transparent;padding:6px 10px}
+.row span{text-align:right;white-space:nowrap;font:13px var(--mono)}
+.row i{display:grid;gap:3px}.row em{background:#99beac;min-width:1px;height:8px;border-radius:2px}.row em:first-child{background:var(--green)}
+.row[aria-pressed=true]{color:var(--ink);background:#e2f2d5;border-color:#78a865}.row.main{font-weight:800;background:var(--ink);color:white}.main em:first-child{background:var(--mint)}
+.hdr{font:12px var(--mono);color:var(--muted)}
+#event,#info{background:#eef2e9;padding:16px;border-radius:8px;overflow-wrap:anywhere}
+#event{display:block;line-height:1.65}#info{font-size:15px}
+#result{font-size:17px}#cost{font:14px var(--mono)}
+#stats{color:var(--mint)}#price{max-width:380px;display:block}
+#badge{line-height:2}small{font:12px/1.4 var(--mono)}
+@media(max-width:980px){.summary{grid-template-columns:1fr}.line{gap:10px}#matrix{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+header{padding:12px 0;gap:10px}nav{gap:10px}nav a:first-child{display:none}.brand{font-size:19px}
+.intro{padding:18px 0 14px}.intro p{font-size:16px}.tag{font-size:11px}
+.grid{grid-template-columns:1fr}.summary{padding:16px;gap:18px}
+.row{grid-template-columns:1fr 70px 70px;gap:5px;padding:8px 4px}.row span,.row{font-size:12px}
+.row i{grid-area:2/1/3/4}.head i{display:none}
+#matrix{gap:5px}#matrix button{padding:8px 6px;font-size:12px}#matrix small{font-size:11px}
+select{padding:7px;font-size:13px;max-width:100%}
+}
+</style>
+</head>
+<body>
+<header><a class="brand" href="./"><img src="mark.svg" width="34" height="34" alt="">PageMoE</a>
+<nav><a href="https://gradiahq.com">Gradia Labs</a><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/ledger.md">Study ↗</a><a href="#try">Laptop test ↓</a></nav></header>
+<p id="status" role="status">Loading measurements…</p>
+<main hidden id="study">
+<div class="intro"><div id="kind" class="tag"></div>
+<h1>Learn from a skipped guess.</h1>
+<p>A small model suggests a token. Even if the CPU skips checking it, the next token reveals whether the guess matched. Can that feedback help the next decision?</p></div>
+<div id="matrix" aria-label="Model and task"></div>
+<div class="summary" aria-live="polite">
+<div><div class="tag" id="badge"></div><h2 id="title"></h2><p id="result"></p></div>
+<div><small id="stats"></small><p id="summary"></p><p id="kernel"></p></div>
+</div>
+<p class="note"><span id="host"></span> <a id="job">View job ↗</a> · <a id="link">Link to this task</a></p>
+<section>
+<div class="line"><h2>Inside one reply</h2><label>Run order <select id="repeat"><option value="0">First</option><option value="1">Reversed</option></select></label></div>
+<p class="note" id="trace"></p>
+<div id="track" aria-hidden="true"></div>
+<input id="seek" type="range" min="1" aria-label="Ledger decision">
+<output id="event" for="seek"></output>
+<p class="note">Tall marks show offers. Green means accepted and dark orange means rejected. Short marks show skips. Light orange marks guesses that matched anyway. Use the arrow keys to move one decision at a time. The last decision has no following observation.</p>
+<details><summary>What could a perfect scheduler have known?</summary>
+<p id="info"></p>
+<p class="note">This simulation treats the reply and possible guesses as fixed. Each successful pair saves one step, valued at one unit. Each attempt costs the fraction below. Change the price to see the gap to the best possible schedule under the assumptions.</p>
+<label>Cost of one attempt<input id="price" type="range" min="0" max="120" value="60"></label>
+<output id="cost" for="price"></output>
+</details>
+</section>
+<section>
+<div class="line"><h2>Every timing, both orders</h2><label>Measure <select id="metric">
+<option value="wall_ms">Wall time</option><option value="total_ms">Request time</option><option value="first_visible_ms">Time to text</option><option value="files_ms">Files + tokenizer</option>
+<option value="load_s">Server setup</option><option value="p95_gap_ms">95th percentile gap</option>
+<option value="max_gap_ms">Longest gap</option><option value="decode_tps">Decode tokens/s</option>
+<option value="content_tokens">Content tokens</option></select></label></div>
+<div id="chart"></div>
+<p class="note">Wall time includes file checks, tokenizer load, server setup, generation and shutdown. Each bar starts at zero. Select a control to read its answer beside Ledger.</p>
+<details><summary>What changed between runs?</summary><p>Plain, Draft 1, Draft 2, Lookup 8 and Lookup 24 use unmodified llama.cpp. Off and Pair use one patched executable and a one-token draft with the shared weight kernel disabled and enabled. Always defers replay and offers every guess. Censored learns only from offered guesses. Ledger also learns from skipped ones.</p></details>
+<details id="sensors"><summary>Local power and memory readings</summary><p id="sensor"></p></details>
+</section>
+<section><h2>Compare answers</h2><details><summary>Read the prompt</summary><p id="prompt"></p></details>
+<p class="note" id="parity"></p>
+<div id="answers" class="grid"></div>
+<p class="note">An assistant reviewed distinct public answers. Python examples were checked against independent oracles without executing generated code. Unknown replies remain unreviewed. A strict win requires identical IDs and reviewed answers of 128–512 content tokens ending naturally for Ledger, plain, Draft 1 and the fastest speculative control, plus lower wall time than all five clean controls in both orders.</p>
+</section>
+<section id="try"><h2>Run it on your laptop</h2>
+<p class="note">An offline check inspects CPU features, file sizes and headroom before a full run. Your results stay on your machine.</p>
+<a href="https://github.com/rudycelekli/pagemoe/blob/main/research/ledger.md#laptop-protocol">Laptop protocol ↗</a> · <a id="raw" href="ledger.json">Public measurements</a></section>
+</main>
+<footer><a href="https://gradiahq.com">Gradia Labs</a><a href="https://github.com/rudycelekli/pagemoe">PageMoE on GitHub ↗</a></footer>
+<script src="ledger.js"></script>
+</body></html>

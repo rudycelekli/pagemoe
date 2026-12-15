@@ -110,10 +110,10 @@ def assertions(task, text, *, coverage=None):
     return checks
 
 
-def check(r, tok, host, reviews):
+def validate_response(r, tok, host, prompts, *, patched, dispatched):
     spec = MODELS["qwen3"]
     task, mode = host["task"], r["mode"]
-    prompt = tok.encode(spec.chat(TASKS[task]), add_special_tokens=False).ids
+    prompt = tok.encode(spec.chat(prompts[task]), add_special_tokens=False).ids
     ids, stop = r["ids"], r["stop"]
     if (r["task"] != task or r["size"] != host["size"] or r["threads"] != host["threads"]
             or r["input_ids"] != prompt or not 2 <= len(ids) <= 512
@@ -127,11 +127,11 @@ def check(r, tok, host, reviews):
     if (s["predicted_n"] != n or n > 512 or s["prompt_n"] != len(prompt)
             or s.get("cache_n", 0) or type(drafted) is not int or type(accepted) is not int
             or not 0 <= accepted <= min(n, drafted) or (mode == "plain" and drafted)
-            or (mode in ("stock1", "stock2", "pair") and not drafted)
-            or r["binary"] != ("metered" if mode == "pair" else "upstream")):
+            or ((mode in ("stock1", "stock2", "off") or dispatched) and not drafted)
+            or r["binary"] != ("metered" if patched else "upstream")):
         raise ValueError("unexpected server counts or binary")
     bits = r.get("pair_bits", [])
-    if (bool(bits) != (mode == "pair") or sorted(set(bits)) != bits
+    if (bool(bits) != dispatched or sorted(set(bits)) != bits
             or not set(bits) <= {2, 3, 4, 6}):
         raise ValueError("missing or unexpected pair dispatch")
     stamps, total = r["token_ms"], r["total_ms"]
@@ -145,6 +145,12 @@ def check(r, tok, host, reviews):
     r["content_tokens"] = len(ids) - int(ids[-1] in spec.eos)
     r["eligible"] = stop == "eos" and 128 <= r["content_tokens"] <= 512
     r["digest"] = hashlib.sha256(r["output"].encode()).hexdigest()
+
+
+def check(r, tok, host, reviews):
+    task = host["task"]
+    pair = r["mode"] == "pair"
+    validate_response(r, tok, host, TASKS, patched=pair, dispatched=pair)
     review = reviews.get(r["digest"])
     if task in ("unique", "streak"):
         coverage = set()
