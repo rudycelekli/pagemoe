@@ -32,6 +32,7 @@ jobs:
           persist-credentials: false
       - name: Require bitwise synthetic kernel parity before loading any model
         run: python3 integrations/llama/pair_check.py
+      - run: python3 integrations/llama/tile_check.py
       - name: Build clean static server before applying the controller
         run: |
           mkdir "$RUNNER_TEMP/lab"

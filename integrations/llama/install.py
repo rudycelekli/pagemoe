@@ -5,6 +5,37 @@ import shutil
 import sys
 
 
+def tiled_source(path):
+    if hashlib.sha256(path.read_bytes()).hexdigest()!="7e1a239f54f1081226049c18cce6e7f4bb5610b74641cb3978ea84c0fd3182bb":
+        raise ValueError("expected b13171 tiled.cpp")
+    src=path.read_text().replace('#include "tiled-kernel.h"', '#include "tiled-kernel.h"\n#include "stripe_tile.h"')
+    # Only the standard dense window. Preserve upstream quantization, K order,
+    # narrow matrices, MoE routing, reference builds and non-K types.
+    anchor="            // result buffer zeroed once per macrotile"
+    start=src.index(anchor,src.index("static void ggml_compute_forward_mul_mat_tiled_one_chunk("))
+    patch="""            constexpr int bits = std::is_same<B,block_q2_K>::value ? 2 :
+                std::is_same<B,block_q3_K>::value ? 3 :
+                std::is_same<B,block_q4_K>::value ? 4 :
+                std::is_same<B,block_q6_K>::value ? 6 : 0;
+            if constexpr (bits != 0) {
+                if (n_src1 > TILED_MICRO && n_src0 % TILED_MICRO == 0 && pm_stripe_active()) {
+                    const int stride = (n_src1+15)&~15;
+                    std::memset(ws->acc,0,(size_t)n_src0*stride*sizeof(float));
+                    for (int k=0; k<ne00/TILE; ++k) {
+                        const B *weights=(const B *)(src0_row+iir0*nb01+k*src0_bs);
+                        tiled_unpack_src0(weights,src0_stride,n_src0,&ws->src0,1);
+                        tiled_unpack_src1_q8_K(rows,n_src1,&ws->src1,k,1);
+                        pm_window<bits,SUBBLK,HAS_MIN,BIAS,ACTBIAS>(*ws,n_src0,n_src1,stride);
+                    }
+                    tiled_store_window(ws->acc,n_src0,n_src1,stride,
+                        (float *)(dst_col+iir0*nb0+i11*nb1),nb1/nb0);
+                    continue;
+                }
+            }
+"""
+    return src[:start]+patch+src[start:]
+
+
 def pair_sources(root):
     cpu = root/"ggml/src/ggml-cpu/ggml-cpu.c"
     x86 = cpu.parent/"arch/x86/quants.c"
@@ -17,7 +48,10 @@ def pair_sources(root):
     if source.count(anchor)!=1:
         raise ValueError("ambiguous CPU chunk stride")
     dispatch=Path(__file__).with_name("pair_dispatch.h").read_text()
-    return [(cpu,source.replace(anchor,anchor+"\n"+dispatch)),
+    tiled=cpu.parent/"tiled"/"tiled.cpp"
+    return [(tiled,tiled_source(tiled)),
+            (tiled.with_name("stripe_tile.h"),Path(__file__).with_name("stripe_tile.h").read_text()),
+            (cpu,source.replace(anchor,anchor+"\n"+dispatch)),
             (x86,x86.read_text()+"\n"+Path(__file__).with_name("pair.h").read_text())]
 
 

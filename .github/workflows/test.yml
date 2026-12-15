@@ -42,3 +42,4 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 integrations/llama/pair_check.py
+      - run: python3 integrations/llama/tile_check.py

@@ -97,7 +97,7 @@ def configure(parser):
                         help="repeat the public cost probe with --mode device or wide")
     parser.add_argument("--mode", choices=("auto", *STRIPE, "ledger", "always", "pair", "adaptive", "pulse", "screen", "stock1", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="auto",
                         help="default auto checks memory and storage and only uses an already cached draft. "
-                             "On a paired build use stripe for four-position prefill with one draft token, "
+                             "On a paired build use stripe for tiled prefill with one draft token, "
                              "stripe-plain for target only, always for paired drafting or ledger for learned skips")
 
 
@@ -271,7 +271,7 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
         prefix = {"wide":b"PMDEVICE ", "probe32":b"PMPROBE ", "device":b"PMDEVICE ", "probe":b"PMPROBE ", "pulse":b"PMPULSE ", "screen":b"PMSCREEN ", "guarded":b"PMGUARD "}.get(
             policy, b"PMMETER " if policy in METERED else (b"PMROUND ",b"PMEDIT "))
         records = []
-        paired, striped = set(), set()
+        paired, striped, tiles = set(), set(), set()
         if capture is not None and public_trial and policy in LEDGER:
             capture["decisions"] = []
         if capture is not None and policy in ("adaptive","pulse","screen","stock",*LEDGER):
@@ -279,6 +279,10 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
         for line in log:
             if public_trial and policy in LEDGER and capture is not None and b"PMLEDGER " in line:
                 capture["decisions"].append(list(map(int,line.rsplit(b"PMLEDGER ",1)[1].split())))
+            if line.startswith(b"PMTILE "):
+                _,bits,vnni = line.split()
+                tiles.add((int(bits),int(vnni)))
+                striped.add(int(bits))
             if line.startswith(b"PMSTRIPE "):
                 striped.add(int(line.split()[1]))
             if policy in ("pair",*LEDGER) and line.startswith(b"PMPAIR "):
@@ -292,8 +296,10 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
             if not striped.issubset({2,3,4,6}) or (len(ids)>=4 and not striped):
                 raise ValueError("prompt kernel not observed. Rebuild with --pair")
             result["stripe_bits"] = sorted(striped)
+            result["tiles"] = [list(t) for t in sorted(tiles)]
             if capture is not None:
                 capture["stripe_bits"] = sorted(striped)
+                capture["tiles"] = result["tiles"]
         elif striped:
             raise ValueError("unexpected prompt kernel")
         if policy in ("pair",*LEDGER):
@@ -342,7 +348,7 @@ def require_pair(binary, *, ledger=False, stripe=False):
     with binary.open("rb") as f, mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as image:
         if image.find(b"PMPAIR %d") < 0:
             raise ValueError("pair needs the metered executable from integrations/llama/build.sh --pair")
-        if stripe and image.find(b"PMSTRIPE ") < 0:
+        if stripe and (image.find(b"PMSTRIPE ") < 0 or image.find(b"PMTILE ") < 0):
             raise ValueError("rebuild for four-column prefill with integrations/llama/build.sh --pair")
         if ledger and image.find(b"PMLEDGER ") < 0:
             raise ValueError("rebuild for deferred replay with integrations/llama/build.sh --pair")
@@ -387,7 +393,7 @@ def ask(args):
             raise ValueError(admission["reason"])
         args.threads = args.threads or threads()
         if striped and not paired:
-            admission.update(mode=args.mode,reason="Four-column prompt processing without a draft")
+            admission.update(mode=args.mode,reason="Tiled prompt processing without a draft")
         elif paired:
             if not admission["fits_pair"]:
                 raise ValueError("pair requires headroom for both target and draft. Check gguf-fit")
