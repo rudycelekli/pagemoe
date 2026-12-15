@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The wait for an answer · PageMoE by Gradia Labs</title>
+<meta name="description" content="Compare Qwen3 first-token latency, time to visible text and full response time on CPU. Inspect every token against llama.cpp.">
+<link rel="icon" href="mark.svg">
+<style>
+:root{--ink:#102f29;--link:#11664e;--bg:#faf9f1;--stone:#e1e7dc;--line:#c8d3c6;--minor:#476159;--mint:#c1fb7b;--warn:#8c401b;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}body{margin:auto;max-width:1220px;padding:0 clamp(15px,4vw,56px);color:var(--ink);background:var(--bg);font:16px/1.5 system-ui,sans-serif}
+[hidden]{display:none!important}p,h1,h2,h3{margin:0}header,footer,nav,.flex,.brand,.line,.key{display:flex;align-items:center;flex-wrap:wrap;gap:16px}header,footer,.line{justify-content:space-between}header{padding:18px 0;border-bottom:1px solid var(--line)}
+header a{font-size:14px;text-decoration:none;font-weight:600}.brand{font-size:23px;gap:9px;letter-spacing:-1px;color:var(--ink)}
+footer{padding:28px 0 44px;border-top:1px solid var(--line);margin-top:30px}
+a{color:var(--link);text-underline-offset:4px}h1{font-size:clamp(39px,6.2vw,80px);letter-spacing:-.06em;line-height:1.04;margin:10px 0 12px}
+h2{font-size:clamp(23px,3vw,34px);letter-spacing:-.035em;line-height:1.15}
+h3{font-size:18px;letter-spacing:-.02em}small,.tag,.numbers,.ms{font:600 13px/1.5 var(--mono)}.tag{color:var(--link);text-transform:uppercase;letter-spacing:.055em}
+.intro{padding:30px 0 22px}.intro p{max-width:76ch;color:var(--minor);font-size:17px}
+label,.note,footer{font-size:14px;color:var(--minor)}.note{margin:10px 0}
+button,select{cursor:pointer;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:white;font:600 14px system-ui;padding:9px 12px;max-width:100%}
+:focus-visible{outline:3px solid #e77238;outline-offset:3px}button:hover{background:#edf4df}button[aria-pressed=true]{background:var(--ink);color:var(--mint)}
+.controls{margin-bottom:16px}.controls label{max-width:100%}
+#scores{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#38584d;overflow:hidden;border-radius:15px}
+.score{color:var(--bg);background:var(--ink);padding:20px}.score strong{display:block;font-size:clamp(29px,3.8vw,48px);line-height:1.25;letter-spacing:-.04em;color:var(--mint)}
+.score small{display:block;color:#d7e5de;font-size:12px}.score .loss{color:#ffc398}
+section{margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
+#matrix{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}
+#matrix button{text-align:left;padding:13px}#matrix small{display:block;font-size:12px;margin-top:4px}
+#outcome{font-weight:700;color:var(--warn)}#outcome.pass{color:var(--link)}
+#timing{margin:18px 0}.bar{display:grid;grid-template-columns:130px 1fr 92px;gap:8px;align-items:center;padding:6px 0}.bar b{font-size:14px}.bar .ms{text-align:right}.parts{display:flex;height:22px;gap:0;border-radius:3px;overflow:hidden;background:var(--stone)}
+.key{font-size:13px;color:var(--minor);gap:12px;margin-top:14px}.key i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px}
+.file{background:#c28351}.load{background:#edbd7b}.prompt{background:#14664f}.decode{background:#62b49a}.end{background:#536e80}
+details{margin:13px 0}summary{cursor:pointer;color:var(--link);font-weight:600}
+.scroll{overflow:auto}table{width:100%;font:14px/1.4 var(--mono);border-collapse:collapse}th,td{text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);padding:10px}th{font-size:12px;color:var(--minor)}th:first-child,td:first-child{text-align:left}tr.chosen{background:#e7f1dd}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}article{overflow-wrap:anywhere}pre{font:14px/1.55 var(--mono);max-height:390px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:white;padding:16px;border:1px solid var(--line);border-radius:8px}pre.mail{font:16px/1.5 system-ui}
+input{width:100%;accent-color:var(--link)}#cursor{background:#edf1e5;padding:12px;display:block;overflow-wrap:anywhere;font:14px/1.6 var(--mono);border-radius:8px}
+#status{padding:35px 0}#status:empty{display:none}#parity{overflow-wrap:anywhere}
+@media(max-width:800px){#scores,#matrix{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.score{padding:14px}.flex,.line{gap:10px}}
+@media(max-width:550px){nav a:first-child{display:none}nav{gap:10px}header{gap:8px}.brand{font-size:19px}header a{font-size:12px}.bar{grid-template-columns:92px 1fr 63px;gap:5px}.bar b,.ms{font-size:12px}#matrix button{padding:9px 6px;font-size:12px}#matrix small{font-size:11px}select{font-size:13px;padding:8px 6px}.score{padding:12px 10px;font-size:14px}.score small{font-size:11px}}
+#matrix{margin:12px 0 20px}.summary{margin-bottom:16px}.total{padding:12px 0;color:var(--minor);font-size:14px}
+#focus{font-size:17px;color:var(--ink);max-width:83ch;margin:12px 0}
+#subtitle{margin-bottom:14px}select{max-width:100%}.score strong{font-variant-numeric:tabular-nums}
+.choice{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 18px}
+#trace{display:block;width:100%;height:148px;background:#edf1ea;border-radius:8px}
+#trace path{fill:none;stroke:var(--link);stroke-width:2;vector-effect:non-scaling-stroke}
+#trace .zero{stroke:#839687;stroke-width:1;stroke-dasharray:4 4}
+#trace .tick{stroke:var(--warn);stroke-width:1}
+#bars .bar{grid-template-columns:150px 1fr 95px}.parts span{height:100%}
+@media(max-width:550px){#bars .bar{grid-template-columns:85px 1fr 67px}.choice button{font-size:12px}#focus{font-size:15px}}
+</style></head>
+<body>
+<header><a class="brand" href="./"><img src="mark.svg" width="34" height="34" alt="">PageMoE</a>
+<nav><a href="https://gradiahq.com">Gradia Labs</a><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/start.md">Study ↗</a><a href="https://github.com/rudycelekli/pagemoe">GitHub ↗</a></nav></header>
+<p id="status" role="status">Opening CPU measurements…</p>
+<main id="study" hidden>
+<div class="intro"><div class="tag" id="tag"></div>
+<h1>The wait for an answer.</h1>
+<p>How much time goes into reading weights, starting the server and generating tokens? Trace each second of a local Qwen3 response.</p></div>
+<div class="choice" id="view">
+<button value="fresh">New process</button><button value="reuse">Reuse a process</button><button value="warm">Two loaded engines</button>
+</div>
+<div class="line controls">
+<label>Compare <select id="pair"></select></label>
+<label id="filter">Model <select id="size"><option value="all">Both sizes</option><option value="14B">14B Q4</option><option value="32B-Q2">32B Q2</option></select></label>
+</div>
+<p class="note" id="subtitle"></p>
+<div id="scores" aria-live="polite"></div>
+<p id="focus"></p><p class="note" id="sample"></p>
+<details><summary>How to read the results</summary>
+<p id="rule" class="note"></p>
+<p class="note">Percentages and seconds are separate medians of paired savings. All timings count, including short replies, incorrect answers and differences in output. A correct match requires identical token IDs and stop reasons plus a passing content review. Only two public prompts were tested.</p></details>
+<section>
+<div class="line"><h2>Inspect a request</h2><label id="orderLabel">Order <select id="order"><option value="0">First</option><option value="1">Reversed</option></select></label></div>
+<div id="matrix"></div>
+<h3 id="task"></h3>
+<p id="host" class="note"></p>
+<p id="outcome"></p>
+<p class="note"><a id="job">GitHub job ↗</a> <a id="link">Share view</a></p>
+</section>
+<section>
+<div class="line"><h2>Where the time went</h2><label>Compare <select id="clock"><option value="first_id_ms">First token</option><option value="first_text_ms">First text</option><option value="elapsed_ms">Completion</option></select></label></div>
+<div class="key"><span><i class="file"></i><span id="flabel">Verification</span></span><span><i class="load"></i>Other setup</span><span><i class="prompt"></i>Request to output</span><span id="tail"><i class="decode"></i>Remaining time</span></div>
+<div id="bars"></div>
+<p class="note" id="difference"></p>
+<div class="scroll"><table><thead><tr><th>Method</th><th id="stage">Verify</th><th>Setup*</th><th>First ID</th><th>First text</th><th>Finish</th><th>IDs/s</th><th>p95 gap</th><th>Storage reads</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note" id="detail"></p>
+<details><summary>What changed in the loader?</summary>
+<p class="note">Serial alternates reading a chunk and hashing it. The new loader reads the next chunk while hashing the current one. Two 2 MiB buffers keep memory use bounded. Each server starts only after the complete SHA-256 check passes. The second independent prompt in a session uses the same verified server. It has no chat history or prompt cache.</p></details>
+</section>
+<section>
+<h2>Are the answers the same?</h2>
+<p class="note" id="match"></p>
+<h3>Who leads as the reply grows?</h3>
+<p class="note" id="lead"></p>
+<svg id="trace" viewBox="0 0 1000 148" preserveAspectRatio="none" role="img" aria-labelledby="lead"></svg>
+<input id="seek" type="range" min="1" aria-label="Streamed token position"><output for="seek" id="cursor"></output>
+<details><summary>Read the prompt</summary><p id="prompt"></p></details>
+<div class="grid" id="answers"></div>
+</section>
+</main>
+<footer><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/start.md#run-locally">Run locally ↗</a><a id="raw" href="start.json">Trial data</a><a href="https://rudycelekli.github.io/pagemoe/stripe.html">Earlier study</a></footer>
+<script src="start.js"></script>
+</body></html>

@@ -113,6 +113,8 @@ def configure(parser):
     parser.add_argument("--download", action="store_true", help="fetch missing pinned files from Hugging Face")
     parser.add_argument("--session",action="store_true",
                         help="keep a verified server open for independent lines of stdin until EOF")
+    parser.add_argument("--ollama-4b",action="store_true",
+                        help="session only: use Ollama's existing qwen3:4b-instruct-2507-q4_K_M weights")
     parser.add_argument("--pipeline-verify", action="store_true",
                         help="overlap file reads with full SHA-256 verification before startup")
     parser.add_argument("--tokenizer", type=Path, help="use an existing tokenizer.json")
@@ -409,6 +411,8 @@ def ask(args):
     if getattr(args,"session",False):
         from .resident import interactive
         return interactive(args)
+    if getattr(args,"ollama_4b",False):
+        raise ValueError("--ollama-4b requires --session")
     prompt = args.prompt if args.prompt is not None else sys.stdin.read(65537)
     if not prompt.strip() or len(prompt) > 65536:
         raise ValueError("expected a nonempty prompt up to 65536 characters")

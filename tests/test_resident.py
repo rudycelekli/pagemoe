@@ -10,6 +10,20 @@ from pagemoe.resident import resident
 
 
 class ResidentTests(unittest.TestCase):
+    def test_terminal_and_pipe(self):
+        from pagemoe.resident import _display,_summary
+        stats=dict(index=2,reused=True,elapsed_to_id_s=1.23,elapsed_to_text_s=None,
+                   elapsed_s=2.34,tokens=12,decode_tps=5.6,stop="limit")
+        line=_summary(stats)
+        for label in ("#2 reused","1.23 s","first text none","2.34 s","5.60 tokens/s","limit reached"):
+            self.assertIn(label,line)
+        piece="\x1b[2Jhello\r\x07\x9b\n\t🚲"
+        for tty in (True,False):
+            with patch("sys.stdout",StringIO()) as stream:
+                stream.isatty=lambda:tty
+                _display(piece)
+                self.assertEqual(stream.getvalue(),"[2Jhello\n\t🚲" if tty else piece)
+
     def test_private_process(self):
         child=MagicMock()
         child.poll.return_value=None
@@ -71,3 +85,42 @@ class ResidentTests(unittest.TestCase):
         with patch("sys.stdin",StringIO(" \n\n")),patch("pagemoe.resident.checkpoint") as check:
             interactive(args)
             check.assert_not_called()
+
+    def test_pinned_ollama_blob_only(self):
+        from pagemoe.resident import ollama_path,OLLAMA
+        with tempfile.TemporaryDirectory() as directory,patch.dict("os.environ",OLLAMA_MODELS=directory):
+            root=Path(directory)
+            (root/"blobs").mkdir()
+            with self.assertRaisesRegex(ValueError,"missing Ollama"):
+                ollama_path()
+            file=root/"blobs"/("sha256-"+OLLAMA[1])
+            file.write_bytes(b"mismatch")
+            self.assertEqual(ollama_path(),file.resolve())
+            with patch("pagemoe.resident._server") as launch:
+                with self.assertRaisesRegex(ValueError,"wrong size"):
+                    with resident(root/"server",root,"4B","plain",2,5,ollama=True):
+                        self.fail()
+                with self.assertRaisesRegex(ValueError,"requires 4B"):
+                    with resident(root/"server",root,"14B","plain",2,5,ollama=True):
+                        self.fail()
+                launch.assert_not_called()
+
+    def test_model_prompt_format(self):
+        from pagemoe.resident import OLLAMA
+        with tempfile.TemporaryDirectory() as directory,patch.dict("os.environ",OLLAMA_MODELS=directory), \
+             patch("pagemoe.resident._server") as launch,patch("tokenizers.Tokenizer") as tok, \
+             patch("pagemoe.resident.verify") as verify:
+            root=Path(directory)
+            (root/"blobs").mkdir()
+            blob=root/"blobs"/("sha256-"+OLLAMA[1])
+            blob.touch()
+            (root/"tokenizer.json").touch()
+            tok.from_file.return_value.encode.return_value.ids=[22,35]
+            launch.return_value.__enter__.return_value.return_value=dict(
+                tokens=2,request_offset_s=.2,first_id_s=.4,first_text_s=.5)
+            with resident(root/"server",root,"4B","plain",2,5,ollama=True,pipeline=True) as ask:
+                ask("hello",lambda _:None)
+            verify.assert_any_call(blob.resolve(),*OLLAMA,pipeline=True)
+            self.assertIn(str(blob.resolve()),launch.call_args.args[0])
+            tok.from_file.return_value.encode.assert_called_once_with(
+                "<|im_start|>user\nhello<|im_end|>\n<|im_start|>assistant\n",add_special_tokens=False)

@@ -9,7 +9,14 @@
 | See a model running without installation | [TinyStories in your browser](https://rudycelekli.github.io/pagemoe/). The first run downloads 131 MB. |
 | Check a laptop before downloading weights | [Install locally](#quick-start) and run `pagemoe gguf-fit` for GGUF or `pagemoe fit` for native checkpoints. |
 | Run 14B or 32B on CPU | [Choose a quantization](integrations/llama/README.md#check-your-machine-first) or [try native windowed reads](#check-what-fits-before-downloading). |
+| Keep a model open for several requests | [Run a local session](integrations/llama/README.md#keep-a-model-open-for-multiple-requests) or [use an existing Ollama Qwen3 4B Instruct file](integrations/llama/README.md#reuse-an-existing-ollama-qwen3-model). |
 | Audit a result | [Inspect recorded replies](https://rudycelekli.github.io/pagemoe/device.html), [replay an edit](https://rudycelekli.github.io/pagemoe/metered.html) or [repeat the comparison](integrations/llama/README.md#compare-on-your-own-computer). |
+
+### What happens when both models are already loaded?
+
+**9.1% less time to first token and 23.1% less time to finish** for PageMoE Stripe against unmodified llama.cpp with one draft token. These are medians across four [second requests](https://rudycelekli.github.io/pagemoe/start.html?view=warm&pair=second) on two Linux VMs. All four matched token for token. The 32B Python response took 193.87 seconds instead of 254.65. The 32B notice missed the word count with both engines.
+
+[Inspect the 48 responses](research/start.md) or [compare the cost of a new process](https://rudycelekli.github.io/pagemoe/start.html?view=fresh&pair=fastest). The two public prompts are development tests. The sessions disable prompt caching. The CPU and memory limits do not establish laptop performance.
 
 ### Can the same answer start and finish sooner?
 

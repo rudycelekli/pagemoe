@@ -4,6 +4,12 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## How long does it take to start and finish an answer?
+
+[Study and reproduction](start.md) · [Fresh launches](https://rudycelekli.github.io/pagemoe/start.html) · [Two loaded engines](https://rudycelekli.github.io/pagemoe/start.html?view=warm&pair=second) · [First plan](start-plan.md) · [Session plan](session-plan.md)
+
+Follow the first token through to the final answer. Separate file verification, server setup, prompt processing and generation across 48 replies on six Linux VMs. These prompts and builds are separate from the earlier AVX2 comparison.
+
 ## Can exact CPU prompt processing reduce first-token latency?
 
 [Stripe study](stripe.md) · [Native controls](https://rudycelekli.github.io/pagemoe/stripe.html) · [Restricted AVX2 follow-up](https://rudycelekli.github.io/pagemoe/stripe.html?study=panel) · [First plan](stripe-plan.md) · [Follow-up plan](panel-plan.md)

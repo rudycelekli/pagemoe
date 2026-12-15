@@ -1,6 +1,6 @@
 # Try the CPU adapter
 
-Use a fresh checkout of PageMoE and a Python 3.12 environment. The build needs a C++17 compiler, CMake, Ninja, curl, tar and shasum. It downloads the pinned llama.cpp source, verifies its SHA-256 and patches a fresh directory. Linux and macOS are the intended platforms. This is an experimental CPU build for Qwen3 text, greedy decoding, one slot and one request per process.
+Use a fresh checkout of PageMoE and a Python 3.12 environment. The build needs a C++17 compiler, CMake, Ninja, curl, tar and shasum. It downloads the pinned llama.cpp source, verifies its SHA-256 and patches a fresh directory. Linux and macOS are the intended platforms. This is an experimental CPU build for Qwen3 text, greedy decoding, one slot and one request per process by default.
 
 ```sh
 python -m pip install -e '.[text]'
@@ -10,7 +10,29 @@ printf '%s\n' 'Return only the revised text. Replace every blue with green. The 
   pagemoe gguf --binary "$SERVER" --directory .cache/gguf --mode paced --download
 ```
 
-Only use a trusted local build. The server runs on a private Unix socket with a per-process key. The CLI reads the prompt from stdin or its positional argument. Use stdin to avoid putting your text in shell history. It sends token IDs locally, streams text to stdout, writes counters to stderr and terminates the process. Avoid treating model output as trusted commands. A result may stop at the token limit. No generated text is evaluated as code.
+Only use a trusted local build. The server runs on a private Unix socket with a per-process key. The CLI reads the prompt from stdin or its positional argument. Use stdin to avoid putting your text in shell history. It sends token IDs locally, streams text to stdout, writes counters to stderr and terminates the process after one request or at the end of a session. Avoid treating model output as trusted commands. A result may stop at the token limit. No generated text is evaluated as code.
+
+## Keep a model open for multiple requests
+
+Use `--session` to keep one verified process open. Enter one independent prompt per line. A blank line is ignored. Control-D closes the server and releases its memory. There is no conversation history, and the client disables prompt caching and rejects reported cache hits. Standard output streams replies. In the terminal, each reply shows time to first token, first text, completion and decode rate. Redirect standard error to a file or pipe prompts into stdin to get JSON records with those measurements, session index, reuse flag and file time. The first request includes verification and setup. Later requests start when the next input is ready. Per-request completion excludes shutdown.
+
+Session mode accepts `plain`, `stock1`, `stripe` and `stripe-plain`. In a session the default `auto` uses plain target-only inference. Profiles and adaptive modes remain available with one-shot launches. The optional `--pipeline-verify` overlaps reads with SHA-256 on files of at least 16 MiB using two 2 MiB buffers. Serial verification remains the default. Either way, verification must finish before starting the server. Do not edit or replace files while running. The client checks for metadata changes between requests and stops if detected. This is a guard against accidental modification. It does not provide file isolation.
+
+With an existing 14B target and draft in the cache and a [paired build](../../research/start.md#run-locally), try the following. The server continues to occupy memory until exit.
+
+```sh
+pagemoe gguf --binary .cache-llama-pair/metered --directory .cache/gguf --size 14B --threads 2 --mode stripe --session
+```
+
+### Reuse an existing Ollama Qwen3 model
+
+If you already have [qwen3:4b-instruct-2507-q4_K_M](https://registry.ollama.ai/v2/library/qwen3/manifests/4b-instruct-2507-q4_K_M), the standard build above can read its GGUF in place. Only that exact digest and size are supported. This option uses the [Instruct-2507 chat template](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/blob/main/tokenizer_config.json) for a single user message. It does not contact the Ollama service or convert, edit or copy its weights. The file must already exist under `$OLLAMA_MODELS/blobs` or `~/.ollama/models/blobs`. Avoid running a second copy in another application when memory is limited.
+
+```sh
+pagemoe gguf --binary "$SERVER" --directory .cache/gguf --session --ollama-4b --pipeline-verify --threads 2 --download
+```
+
+Here `--download` permits **only the small tokenizer download** if missing. Omit it for a fully offline session with the tokenizer already cached, or specify `--tokenizer PATH`. This is plain CPU inference, including on Apple silicon. The x86-64 Stripe kernels are separate. [Compare startup and session timings](../../research/start.md).
 
 ## Check your machine first
 

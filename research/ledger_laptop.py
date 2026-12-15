@@ -42,7 +42,7 @@ def preflight(directory, pair, size):
     plan = estimate(directory,size,available)
     problems = []
     if platform.machine().lower() not in ("x86_64","amd64"):
-        problems.append("Ledger requires x86-64 with AVX2, F16C and FMA")
+        problems.append("Paired builds require x86-64 with AVX2, F16C and FMA")
     if not all(f.is_file() and os.access(f,os.X_OK) for f in (pair/"metered",pair/"upstream")):
         problems.append("Build the paired executables")
     else:

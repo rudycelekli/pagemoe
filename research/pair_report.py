@@ -110,7 +110,7 @@ def assertions(task, text, *, coverage=None):
     return checks
 
 
-def validate_response(r, tok, host, prompts, *, patched, dispatched):
+def validate_response(r, tok, host, prompts, *, patched, dispatched, reused=False):
     spec = MODELS["qwen3"]
     task, mode = host["task"], r["mode"]
     prompt = tok.encode(spec.chat(prompts[task]), add_special_tokens=False).ids
@@ -136,7 +136,8 @@ def validate_response(r, tok, host, prompts, *, patched, dispatched):
         raise ValueError("missing or unexpected pair dispatch")
     stamps, total = r["token_ms"], r["total_ms"]
     if (len(stamps) != len(ids) or stamps[-1] > total
-            or not all(math.isfinite(v) and v > 0 for v in [*stamps, total, r["load_s"]])):
+            or not all(math.isfinite(v) and v > 0 for v in [*stamps, total])
+            or not math.isfinite(r["load_s"]) or not (r["load_s"]==0 if reused else r["load_s"]>0)):
         raise ValueError("invalid clock")
     for key, value in timing(stamps, total).items():
         if not math.isclose(r[key], value, rel_tol=1e-8):
