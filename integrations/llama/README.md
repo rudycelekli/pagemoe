@@ -99,6 +99,10 @@ The GGUF command now reports `files_s` for checks and any downloads, `before_ser
 
 With a fresh paired build and the cached files above, use `--mode always` to submit each one-token draft or `--mode ledger` to learn from every guess. Both modes defer draft replay. The [laptop protocol](../../research/ledger.md#laptop-protocol) adds an offline hardware check and an optional workload preference. It uses the complete clock, including file checks and shutdown. [Compare timings and answers](https://rudycelekli.github.io/pagemoe/ledger.html?policy=always). These modes require explicit selection or a matching opt-in workload profile.
 
+## Measure the first token
+
+A new x86-64 paired build supports `--mode stripe` and `--mode stripe-plain`. Both report `elapsed_to_id_s` and `elapsed_to_text_s` separately. The first streamed token can arrive before any visible text. These clocks include file checks, setup and any requested download. [Replay the public trials](https://rudycelekli.github.io/pagemoe/stripe.html?study=panel) or [measure both orders offline](../../research/stripe.md#run-on-your-cpu). The 16-bit panel kernel runs on AVX2 builds. Native AVX-512 VNNI builds use a separate kernel.
+
 ## Generate code or prose
 
 **Default change** · An omitted mode now selects `auto`. Earlier versions used `adaptive`, which loads a draft even on a fresh cache. Select it explicitly to reproduce older runs. Auto is a resource check. It does not know which method will be fastest on your task.
@@ -122,6 +126,8 @@ The first run with `--download` stages verified files from Hugging Face. Omit th
 | `auto` (default) | Target, optionally cached draft | Check headroom and choose plain, a calibrated device profile or Pulse. |
 | `device` | Target only | Measure a local price curve and learn which guesses to verify. |
 | `wide` | Target only | Extend Device to 16 and 32 guesses on edits. |
+| `stripe` | Target and draft | Process dense prompts in tiles and use one-token paired verification with deferred replay. |
+| `stripe-plain` | Target only | Test the prompt kernel without a draft. |
 | `always` | Target and draft | Submit each one-token guess with paired verification and deferred replay. |
 | `ledger` | Target and draft | Learn when to verify a guess using measured costs and skipped outcomes. |
 | `pair` | Target and draft | Test two-column CPU verification with one draft token. Requires the metered static x86-64 build. |

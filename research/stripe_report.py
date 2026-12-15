@@ -3,6 +3,7 @@ import argparse
 import ast
 from copy import deepcopy
 import io
+import inspect
 import itertools
 import json
 import math
@@ -21,6 +22,7 @@ from research.ledger_audit import audit
 from research.ledger_report import equal, read_local
 from research.pair_report import counts, trial_log, validate_response
 from research.pulse import RAM
+from research import panel_trial
 from research.stripe_trial import CLEAN, MODES, TASKS, order
 
 CLOCKS = ("first_id_ms","first_visible_ms","wall_ms")
@@ -51,9 +53,15 @@ def quality(task,text):
             expr = node.test
             if not (isinstance(expr,ast.Compare) and len(expr.ops)==1 and isinstance(expr.ops[0],ast.Eq)
                     and isinstance(expr.left,ast.Call) and isinstance(expr.left.func,ast.Name)
-                    and expr.left.func.id=="low_stock" and not expr.left.keywords):
+                    and expr.left.func.id=="low_stock"):
                 raise ValueError("unsupported assertion")
-            counts_in,limit = map(ast.literal_eval,expr.left.args)
+            # Bind literal arguments to the requested interface. Never call generated code.
+            kw = {k.arg:ast.literal_eval(k.value) for k in expr.left.keywords}
+            if None in kw or len(kw)!=len(expr.left.keywords) or (kw and
+                    (fn.args.posonlyargs or [a.arg for a in fn.args.args]!=["counts","limit"])):
+                raise ValueError("unexpected keyword arguments")
+            signature = inspect.signature(lambda counts,limit: None)
+            counts_in,limit = signature.bind(*map(ast.literal_eval,expr.left.args),**kw).args
             if (type(limit) is not int or not isinstance(counts_in,dict)
                     or not all(isinstance(k,str) and type(v) is int and v>=0 for k,v in counts_in.items())):
                 raise ValueError("invalid example")
@@ -72,7 +80,7 @@ def quality(task,text):
                 examples=checks,coverage=sorted(cases))
 
 
-def check(r,tok,h,reviews):
+def check(r,tok,h,reviews,*,panel=False):
     m = r["mode"]
     validate_response(r,tok,h,TASKS,patched=m in STRIPE,dispatched=m=="stripe")
     bits = r.get("stripe_bits",[])
@@ -84,8 +92,13 @@ def check(r,tok,h,reviews):
         raise ValueError("missing or duplicate tiled evidence")
     if tiles:
         routes = {path for _,path in tiles}
-        if (len(routes)!=1 or not routes<={0,1} or not all(b in bits for b,_ in tiles)
-                or (h.get("tile_parity") and routes!={h["tile_parity"][-1][1]})):
+        if any(type(v) is not int for t in tiles for v in t) or not all(b in bits for b,_ in tiles):
+            raise ValueError("invalid tile path")
+        if panel or (2 in routes and "tile_parity" not in h):
+            if 2 not in routes or any(path!=(2 if b in (2,4) else 0) for b,path in tiles):
+                raise ValueError("missing AVX2 panel dispatch")
+        elif (len(routes)!=1 or not routes<={0,1} or
+                (h.get("tile_parity") and routes!={h["tile_parity"][-1][1]})):
             raise ValueError("inconsistent tile dispatch")
     if m=="stripe":
         r["audit"] = audit(dict(r,mode="always"))
@@ -93,13 +106,31 @@ def check(r,tok,h,reviews):
         raise ValueError("unexpected trace")
     ready = r["files_ms"]+r["load_s"]*1000
     if (not all(math.isfinite(v) and v>0 for v in (r["files_ms"],r["first_text_s"],r["wall_ms"]))
-            or r["first_text_s"]*1000>r["total_ms"] or ready+r["total_ms"]>r["wall_ms"]+.001):
+            or not r["token_ms"][0]<=r["first_text_s"]*1000<=r["total_ms"] or ready+r["total_ms"]>r["wall_ms"]+.001):
         raise ValueError("inconsistent startup clock")
     r["first_id_ms"] = ready+r["token_ms"][0]
     r["first_visible_ms"] = ready+r["first_text_s"]*1000
     r["unassigned_ms"] = max(0,r["wall_ms"]-ready-r["total_ms"])
     r["quality"] = quality(h["task"],r["output"])
     r["correct"] = r["quality"]["ok"] and reviews.get(r["digest"],{}).get("pass") is True
+
+
+def sustained_lead(a,baselines):
+    """First ID beyond the final tie/loss, allowing adversarial startup overhead.
+
+    Use only the common full trace. Do not assume an early stop would have
+    generated the same sequence or taken the observed time.
+    """
+    if not all(equal(a,b) for b in baselines):
+        return None
+    def stamp(row,i):
+        return row["files_ms"]+row["load_s"]*1000+row["token_ms"][i]
+    n = a["content_tokens"]
+    lead = [min(stamp(b,i) for b in baselines)-stamp(a,i)-a["unassigned_ms"] for i in range(n)]
+    wall = min(b["wall_ms"] for b in baselines)-a["wall_ms"]
+    last = max((j for j,d in enumerate(lead,1) if d<=0),default=0)
+    return dict(from_id=last+1 if last<n and wall>0 else None,
+                min_lead_ms=min(min(lead),wall),ahead=sum(d>0 for d in lead),content=n)
 
 
 def compare(rows,arm):
@@ -124,7 +155,9 @@ def compare(rows,arm):
                 robust=valid and all(o["slack_ms"]>=0 for o in orders))
 
 
-def process(groups,tok,reviews,*,local=False):
+def process(groups,tok,reviews,*,local=False,panel=False):
+    sequence = panel_trial.sequence if panel else order
+    arms = ("draft",) if panel else ARMS
     groups = deepcopy(groups)
     seen,jobs,keys,runs = set(),set(),set(),set()
     for g in groups:
@@ -146,26 +179,35 @@ def process(groups,tok,reviews,*,local=False):
                     or any(h[k]!=v for k,v in h["builds"].items())
                     or any(h[k]!=[2,3,4,6]*2 for k in ("parity_bits","stripe_parity"))):
                 raise ValueError("unexpected resources or parity evidence")
+            if panel and (h.get("isa")!="avx2" or not math.isfinite(h["precondition_s"]) or h["precondition_s"]<=0):
+                raise ValueError("missing AVX2 build or cache read")
+            if not panel and ("isa" in h or "precondition_s" in h):
+                raise ValueError("mixed experiments")
             parity = h["tile_parity"]
             if (not parity or parity[-1][1] not in (0,1) or
                     parity!=[[bit,flag] for flag in (0,parity[-1][1]) for bit in (2,3,4,6)]):
                 raise ValueError("missing reference tile check")
             jobs.add(h["job"])
             runs.add(h["run"])
-        if [(r["repeat"],r["mode"]) for r in rows]!=[(i,m) for i in (0,1) for m in order(size,task,i)]:
+        if [(r["repeat"],r["mode"]) for r in rows]!=[(i,m) for i in (0,1) for m in sequence(size,task,i)]:
             raise ValueError("missing or reordered trial")
         for r in rows:
-            check(r,tok,h,reviews)
+            check(r,tok,h,reviews,panel=panel)
             seen.add(r["digest"])
-        g["results"] = {arm:compare(rows,arm) for arm in ARMS}
+        g["results"] = {arm:compare(rows,arm) for arm in arms}
+        for arm in arms:
+            candidate,bases=ARMS[arm]
+            for i,o in enumerate(g["results"][arm]["orders"]):
+                by={r["mode"]:r for r in rows if r["repeat"]==i}
+                o["lead"]=sustained_lead(by[candidate],[by[b] for b in bases])
     if ((local and len(groups)!=1) or (not local and
-            (keys!=set(itertools.product(runs,RAM,TASKS)) or len(runs)!=2 or seen!=set(reviews)))):
+            (keys!=set(itertools.product(runs,RAM,TASKS)) or len(runs)!=(1 if panel else 2) or seen!=set(reviews)))):
         raise ValueError("missing tasks, mixed runs or incomplete reviews")
     used = {k:reviews[k] for k in sorted(seen & reviews.keys())}
     if any(type(r["pass"]) is not bool or not r["note"].strip() for r in used.values()):
         raise ValueError("invalid review")
     groups.sort(key=lambda g:(g["host"].get("run",0),g["host"]["size"],list(TASKS).index(g["host"]["task"])))
-    return dict(studies=groups,prompts=TASKS,reviews=used,local=local,draft_sha256=GGUF[1][-1])
+    return dict(panel=panel,studies=groups,prompts=TASKS,reviews=used,local=local,draft_sha256=GGUF[1][-1])
 
 
 def repeat_check(studies):
@@ -194,7 +236,7 @@ def summary(studies):
                     clocks={k:dict(faster=sum(o["gains"][k]>0 for o in orders),
                                    median=median(o["gains"][k] for o in orders))
                             for k in (*CLOCKS,"first_ms")})
-    return {size:{a:aggregate(group,a) for a in ARMS}
+    return {size:{a:aggregate(group,a) for a in studies[0]["results"]}
             for size in [*sorted({g["host"]["size"] for g in studies}),"overall"]
             if (group:=[g for g in studies if size=="overall" or size==g["host"]["size"]])}
 
@@ -205,6 +247,13 @@ def parse(path,run):
     g["host"]["stripe_parity"] = list(map(int,checks))
     g["host"]["tile_parity"] = [[int(b),int(v)] for b,v in re.findall(
         r"(?m)^(?:\S+Z )?TILETEST q(\d+) 128 slabs exact vnni=(\d)$",path.read_text())]
+    content = path.read_text()
+    flags = re.findall(r"(?m)^(?:\S+Z )?PANELBUILD avx2 fma f16c$",content)
+    seconds = re.findall(r"(?m)^(?:\S+Z )?PRECONDITION (\S+)$",content)
+    if flags or seconds:
+        if len(flags)!=1 or len(seconds)!=1:
+            raise ValueError("expected AVX2 build and one cache read")
+        g["host"].update(isa="avx2",precondition_s=float(seconds[0]))
     return g
 
 
@@ -216,7 +265,9 @@ def remote(source):
         job = str(int(h["job"]))
         url = "repos/rudycelekli/pagemoe/actions/jobs/"+job
         meta = json.loads(subprocess.check_output(["gh","api",url]))
-        if meta["run_id"]!=h["run"] or meta["conclusion"]!="success":
+        revision = ("be5f8df3e084ba93a91e19ca56e9711a992b55a3" if source["panel"] else
+                    "68a8b2b3eb44a72dbdc8ac4ecf2840b15465c320")
+        if meta["run_id"]!=h["run"] or meta["conclusion"]!="success" or meta["head_sha"]!=revision:
             raise ValueError("unexpected job provenance")
         log = subprocess.check_output(["gh","api",url+"/logs"]).decode().replace("\r\n","\n")
         groups.append(parse(SimpleNamespace(stem=job,name=job,read_text=lambda:log),h["run"]))
@@ -226,32 +277,36 @@ def remote(source):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--tokenizer",type=Path,default=Path(".cache/gguf/tokenizer.json"))
-    p.add_argument("--data",type=Path,default=DOCS/"stripe.json")
+    p.add_argument("--data",type=Path)
+    p.add_argument("--panel",action="store_true",help="AVX2 follow-up with two arms")
     p.add_argument("--report",type=Path)
     group = p.add_mutually_exclusive_group()
     group.add_argument("--logs",type=Path)
     group.add_argument("--local",type=Path)
     group.add_argument("--verify-jobs",action="store_true")
     args = p.parse_args()
+    if args.data is None:
+        args.data = DOCS/("panel.json" if args.panel else "stripe.json")
     verify(args.tokenizer,*MODELS["qwen3"].tokenizer)
     tok = Tokenizer.from_file(str(args.tokenizer))
     if args.logs:
         groups = [parse(f,int(f.parent.name)) for f in args.logs.glob("[0-9]*/[0-9]*.log")]
-        data = process(groups,tok,json.loads((args.logs/"reviews.json").read_text()))
+        data = process(groups,tok,json.loads((args.logs/"reviews.json").read_text()),panel=args.panel)
         args.data.write_text(json.dumps(data,allow_nan=False,separators=(",",":"))+"\n")
     elif args.local:
         rev = json.loads(args.data.read_text())["reviews"] if args.data.exists() else {}
-        data = process([read_local(args.local,modes=MODES)],tok,rev,local=True)
+        modes = panel_trial.MODES if args.panel else MODES
+        data = process([read_local(args.local,modes=modes)],tok,rev,local=True,panel=args.panel)
     else:
         source = json.loads(args.data.read_text())
-        data = process(remote(source) if args.verify_jobs else source["studies"],tok,source["reviews"])
+        data = process(remote(source) if args.verify_jobs else source["studies"],tok,source["reviews"],panel=args.panel)
         if data!=source:
             raise ValueError("stale inputs or scores")
     if args.report:
         with args.report.open("x",encoding="utf-8") as f:
             f.write(standalone(data,name="stripe"))
     result = summary(data["studies"])
-    if not data["local"]:
+    if not data["local"] and not args.panel:
         result["replication"] = repeat_check(data["studies"])
     print(json.dumps(result,indent=2))
 

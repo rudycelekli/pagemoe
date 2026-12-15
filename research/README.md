@@ -4,6 +4,12 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## Can exact CPU prompt processing reduce first-token latency?
+
+[Stripe study](stripe.md) · [Native controls](https://rudycelekli.github.io/pagemoe/stripe.html) · [Restricted AVX2 follow-up](https://rudycelekli.github.io/pagemoe/stripe.html?study=panel) · [First plan](stripe-plan.md) · [Follow-up plan](panel-plan.md)
+
+Compare the wait for a token ID, visible text and completion. Inspect the original traces and the experimental kernels, including the 16-bit accumulation bound for existing Q2_K and Q4_K weights.
+
 ## What can a decoder learn from skipped guesses?
 
 [Two-CPU study](ledger.md) · [Decision replay](https://rudycelekli.github.io/pagemoe/ledger.html) · [Cost model and path bounds](ledger-method.md) · [Original plan](ledger-plan.md) · [Secondary plan](ledger-bound-plan.md)

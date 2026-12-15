@@ -48,7 +48,8 @@ def standalone(data,name="pulse"):
     for url in ("./","metered.html","pulse.html",name+".json"):
         page = page.replace(f'href="{url}"',f'href="{base}{url}"')
     script = (DOCS/(name+".js")).read_text()
-    script = script[:script.index(f'fetch("./{name}.json")')]
+    marker = "// Load public measurements" if name=="stripe" else f'fetch("./{name}.json")'
+    script = script[:script.index(marker)]
     # Treat all generated text as untrusted, including embedded closing tags.
     payload = json.dumps(data,separators=(",",":"),allow_nan=False).replace("<","\\u003c")
     return page.replace(f'<script src="{name}.js"></script>','<script>'+script+'mount('+payload+');</script>')

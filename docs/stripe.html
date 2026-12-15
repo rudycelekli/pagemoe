@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Before the first token · PageMoE by Gradia Labs</title>
+<meta name="description" content="Compare Qwen3 first-token latency, time to visible text and full response time on CPU. Inspect every token against llama.cpp.">
+<link rel="icon" href="mark.svg">
+<style>
+:root{--ink:#102f29;--link:#11664e;--bg:#faf9f1;--stone:#e1e7dc;--line:#c8d3c6;--minor:#476159;--mint:#c1fb7b;--warn:#8c401b;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}body{margin:auto;max-width:1220px;padding:0 clamp(15px,4vw,56px);color:var(--ink);background:var(--bg);font:16px/1.5 system-ui,sans-serif}
+[hidden]{display:none!important}p,h1,h2,h3{margin:0}header,footer,nav,.flex,.brand,.line,.key{display:flex;align-items:center;flex-wrap:wrap;gap:16px}header,footer,.line{justify-content:space-between}header{padding:18px 0;border-bottom:1px solid var(--line)}
+header a{font-size:14px;text-decoration:none;font-weight:600}.brand{font-size:23px;gap:9px;letter-spacing:-1px;color:var(--ink)}
+footer{padding:28px 0 44px;border-top:1px solid var(--line);margin-top:30px}
+a{color:var(--link);text-underline-offset:4px}h1{font-size:clamp(39px,6.2vw,80px);letter-spacing:-.06em;line-height:1.04;margin:10px 0 12px}
+h2{font-size:clamp(23px,3vw,34px);letter-spacing:-.035em;line-height:1.15}
+h3{font-size:18px;letter-spacing:-.02em}small,.tag,.numbers,.ms{font:600 13px/1.5 var(--mono)}.tag{color:var(--link);text-transform:uppercase;letter-spacing:.055em}
+.intro{padding:30px 0 22px}.intro p{max-width:76ch;color:var(--minor);font-size:17px}
+label,.note,footer{font-size:14px;color:var(--minor)}.note{margin:10px 0}
+button,select{cursor:pointer;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:white;font:600 14px system-ui;padding:9px 12px;max-width:100%}
+:focus-visible{outline:3px solid #e77238;outline-offset:3px}button:hover{background:#edf4df}button[aria-pressed=true]{background:var(--ink);color:var(--mint)}
+.controls{margin-bottom:16px}.controls label{max-width:100%}
+#scores{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#38584d;overflow:hidden;border-radius:15px}
+.score{color:var(--bg);background:var(--ink);padding:20px}.score strong{display:block;font-size:clamp(29px,3.8vw,48px);line-height:1.25;letter-spacing:-.04em;color:var(--mint)}
+.score small{display:block;color:#d7e5de;font-size:12px}.score .loss{color:#ffc398}
+section{margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
+#matrix{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}
+#matrix button{text-align:left;padding:13px}#matrix small{display:block;font-size:12px;margin-top:4px}
+#outcome{font-weight:700;color:var(--warn)}#outcome.pass{color:var(--link)}
+#timing{margin:18px 0}.bar{display:grid;grid-template-columns:130px 1fr 92px;gap:8px;align-items:center;padding:6px 0}.bar b{font-size:14px}.bar .ms{text-align:right}.parts{display:flex;height:22px;gap:0;border-radius:3px;overflow:hidden;background:var(--stone)}
+.key{font-size:13px;color:var(--minor);gap:12px;margin-top:14px}.key i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px}
+.file{background:#c28351}.load{background:#edbd7b}.prompt{background:#14664f}.decode{background:#62b49a}.end{background:#536e80}
+details{margin:13px 0}summary{cursor:pointer;color:var(--link);font-weight:600}
+.scroll{overflow:auto}table{width:100%;font:14px/1.4 var(--mono);border-collapse:collapse}th,td{text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);padding:10px}th{font-size:12px;color:var(--minor)}th:first-child,td:first-child{text-align:left}tr.chosen{background:#e7f1dd}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}article{overflow-wrap:anywhere}pre{font:14px/1.55 var(--mono);max-height:390px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:white;padding:16px;border:1px solid var(--line);border-radius:8px}pre.mail{font:16px/1.5 system-ui}
+input{width:100%;accent-color:var(--link)}#cursor{background:#edf1e5;padding:12px;display:block;overflow-wrap:anywhere;font:14px/1.6 var(--mono);border-radius:8px}
+#status{padding:35px 0}#status:empty{display:none}#parity{overflow-wrap:anywhere}
+@media(max-width:800px){#scores,#matrix{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.score{padding:14px}.flex,.line{gap:10px}}
+@media(max-width:550px){nav a:first-child{display:none}nav{gap:10px}header{gap:8px}.brand{font-size:19px}header a{font-size:12px}.bar{grid-template-columns:92px 1fr 63px;gap:5px}.bar b,.ms{font-size:12px}#matrix button{padding:9px 6px;font-size:12px}#matrix small{font-size:11px}select{font-size:13px;padding:8px 6px}.score{padding:12px 10px;font-size:14px}.score small{font-size:11px}}
+</style></head>
+<body>
+<header><a class="brand" href="./"><img src="mark.svg" width="34" height="34" alt="">PageMoE</a>
+<nav><a href="https://gradiahq.com">Gradia Labs</a><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/stripe.md">Study ↗</a><a href="https://github.com/rudycelekli/pagemoe">GitHub ↗</a></nav></header>
+<p id="status" role="status">Opening the measurements…</p>
+<main hidden id="study">
+<div class="intro"><div class="tag" id="kind"></div><h1>Before the first token.</h1>
+<p>PageMoE changes how CPUs process a prompt in tiles. Does the answer start sooner, finish sooner and stay identical to llama.cpp?</p></div>
+<p class="note" id="protocol"></p>
+<a id="switch"></a>
+<div class="line controls"><label id="choice">Compare <select id="arm"><option value="draft">Stripe vs Draft 1</option><option value="plain">Stripe Plain vs Plain</option><option value="best">Stripe vs fastest per clock</option></select></label>
+<label id="filter">Model <select id="size"><option value="all">Both sizes</option><option value="14B">14B Q4</option><option value="32B-Q2">32B Q2</option></select></label></div>
+<div id="scores" aria-live="polite"></div><p id="takeaway" class="note"></p>
+<details><summary>What qualifies as a win?</summary><p class="note" id="rule"></p></details>
+<section><div class="line"><h2 id="task"></h2><label>Order <select id="order"><option value="0">First</option><option value="1">Reversed</option></select></label></div>
+<div id="matrix"></div>
+<p id="outcome"></p><p class="note"><span id="host"></span> <a id="job">View job ↗</a> <a id="link">Share view</a></p>
+</section>
+<section><div class="line"><h2>Where time went</h2><label>Show <select id="measure"><option value="first_id_ms">First token</option><option value="first_visible_ms">First visible text</option><option value="wall_ms">Through shutdown</option><option value="first_ms">First ID, request only</option></select></label></div>
+<div class="key"><span id="before"><span><i class="file"></i>Checks + tokenizer</span><span><i class="load"></i>Server setup</span></span><span><i class="prompt"></i>Request to first output</span><span id="tail"><i class="decode"></i>Rest of request &nbsp; <i class="end"></i>Other + exit</span></div>
+<div id="timing"></div><p id="detail" class="note"></p>
+<details><summary>Did the lead last?</summary>
+<p id="lead"></p><p class="note">For this order we charge the candidate all time outside its measured stages as extra startup, even shutdown. We compare each content token against the selected method or the fastest of the three at that position. The final wall clock must also win. This secondary check describes the recorded stream. Stopping early could change the result.</p></details>
+<div class="scroll"><table><thead><tr><th>Method</th><th>First ID</th><th>First text</th><th>Wall</th><th>Content IDs</th><th>Tokens/s</th><th>p95 gap</th><th>Review</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">Times are seconds. The summary reports medians of paired percentages and paired time differences separately. The first two include file checks, tokenizer preparation and server setup. Wall time also includes shutdown and trace parsing. Throughput and gaps use streamed token IDs. Each method starts a new process.</p>
+<details><summary>Which code ran?</summary><p class="note">Plain, Draft 1 and Draft 2 use unmodified llama.cpp. Stripe Plain uses a smaller scratch area for partial tiles. On supported VNNI processors it also combines scales with 2-bit and 3-bit weights once per tile and pairs minimum contributions for 2-bit and 4-bit weights. The AVX2 follow-up uses groups of eight prompt positions and 16-bit partial sums for 2-bit and 4-bit weights. Stripe combines prompt processing with a small one-token draft, two-position verification and deferred draft replay. Every response uses greedy decoding.</p></details>
+</section>
+<section><div class="line"><h2>Check every token</h2><label>Show beside candidate <select id="vs"><option value="plain">Plain</option><option value="stock1">Draft 1</option><option value="stock2">Draft 2</option></select></label></div>
+<p id="parity" class="note"></p>
+<input id="seek" type="range" min="1" aria-label="Token number"><output for="seek" id="cursor"></output>
+<details><summary>Public prompt</summary><p id="prompt"></p></details>
+<div id="answers" class="grid"></div>
+<p class="note">An assistant reviewed distinct public outputs without blinding. Literal Python examples were checked independently. Generated programs were never executed. Unreviewed outputs cannot earn a strict win.</p></section>
+</main>
+<footer><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/stripe.md#run-on-your-cpu">Run on your CPU ↗</a><a id="raw" href="stripe.json">Public trial data</a><a href="https://gradiahq.com">Gradia Labs</a></footer>
+<script src="stripe.js"></script>
+</body></html>

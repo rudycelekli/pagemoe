@@ -99,8 +99,23 @@ assert low_stock({"A":2},2)==[]
 assert low_stock({"B":1,"A":1},3)==["A","B"]
 '''+fence
         self.assertTrue(quality("inventory",text)["ok"])
+        self.assertTrue(quality("inventory",text.replace('{},2','limit=2,counts={}'))["ok"])
+        for bad in ('{},upper=2','{},limit=2,limit=2','{},2,limit=2','{},limit=int("2")','{},**{"limit":2}'):
+            self.assertFalse(quality("inventory",text.replace('{},2',bad))["ok"])
         self.assertFalse(quality("inventory",text.replace('["A","B"]','["B","A"]'))["ok"])
         self.assertFalse(quality("inventory",text.replace('"B":1','"B":2'))["ok"])
         self.assertFalse(quality("inventory",text.replace('{}','eval("1")'))["ok"])
         self.assertTrue(quality("garden","garden@example.org "*100)["ok"])
         self.assertFalse(quality("garden","garden@example.org "*151)["ok"])
+
+    def test_sustained_lead(self):
+        from research.stripe_report import sustained_lead
+        a=dict(files_ms=1,load_s=.001,token_ms=[1,2,3,4],wall_ms=10,content_tokens=4,
+               ids=[0,1,2,3],stop="eos",unassigned_ms=1)
+        b=dict(a,token_ms=[3,4,5,6],wall_ms=12)
+        c=dict(b,token_ms=[2,3.5,4,6])
+        self.assertEqual(sustained_lead(a,[b])["from_id"],1)
+        self.assertEqual(sustained_lead(a,[b,c]),dict(from_id=4,min_lead_ms=0,ahead=2,content=4))
+        self.assertIsNone(sustained_lead(a,[dict(c,stop="limit")]))
+        self.assertIsNone(sustained_lead(a,[dict(c,wall_ms=10)])["from_id"])
+        self.assertIsNone(sustained_lead(a,[dict(c,token_ms=[2,3,4,5])])["from_id"])
