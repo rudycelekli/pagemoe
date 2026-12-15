@@ -1,0 +1,65 @@
+name: Two-core CPU learning study
+on:
+  workflow_dispatch:
+    inputs:
+      sizes:
+        type: choice
+        options: [both, 14B, 32B-Q2]
+        default: both
+      tasks:
+        type: choice
+        options: [both, batches, balances, move, backup]
+        default: both
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.event.repository.visibility == 'public'
+    strategy:
+      fail-fast: false
+      matrix:
+        size: ${{ fromJSON(inputs.sizes == 'both' && '["14B","32B-Q2"]' || inputs.sizes == '14B' && '["14B"]' || '["32B-Q2"]') }}
+        task: ${{ fromJSON(inputs.tasks == 'both' && '["batches","balances","move","backup"]' || format('["{0}"]',inputs.tasks)) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 235
+    env:
+      SIZE: ${{ matrix.size }}
+      TASK: ${{ matrix.task }}
+      RAM: ${{ matrix.size == '14B' && '10g' || '14g' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require bitwise synthetic kernel parity before loading any model
+        run: python3 integrations/llama/pair_check.py
+      - name: Build clean static server before applying the controller
+        run: |
+          mkdir "$RUNNER_TEMP/lab"
+          git archive HEAD pagemoe research integrations setup.py pyproject.toml README.md LICENSE | tar -x -C "$RUNNER_TEMP/lab"
+          docker pull python:3.12-bookworm
+          docker run --rm -v "$RUNNER_TEMP/lab:/lab" -w /lab python:3.12-bookworm sh -ec '
+            python -m venv venv
+            . venv/bin/activate
+            python -m pip install cmake ninja -e ".[text]"
+            sh integrations/llama/build.sh backend --pair
+          '
+      - name: Stage digest-checked GGUF files
+        run: |
+          docker run --rm -v "$RUNNER_TEMP/lab:/lab" -w /lab -e GITHUB_ACTIONS=true -e SIZE python:3.12-bookworm sh -ec '
+            mkdir models
+            venv/bin/python -c "from pathlib import Path; from research.sustained import stage; import os; stage(Path(\"models\"),os.environ[\"SIZE\"])"
+          '
+          python3 - <<'PYTHON'
+          import os, pathlib
+          for path in (pathlib.Path(os.environ["RUNNER_TEMP"])/"lab"/"models").iterdir():
+              with path.open("rb") as f:
+                  os.fsync(f.fileno())
+                  os.posix_fadvise(f.fileno(),0,0,os.POSIX_FADV_DONTNEED)
+          PYTHON
+      - name: Compare both orders offline under the memory ceiling
+        run: |
+          lscpu
+          docker run --rm --cpus=2 --cpuset-cpus=0,1 --memory="$RAM" --memory-swap="$RAM" --network=none \
+            -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=2 -e PYTHONDONTWRITEBYTECODE=1 \
+            -e SIZE -e TASK -v "$RUNNER_TEMP/lab:/lab:ro" -w /lab python:3.12-bookworm \
+            venv/bin/python -m research.ledger_trial "$SIZE" "$TASK" --constrained

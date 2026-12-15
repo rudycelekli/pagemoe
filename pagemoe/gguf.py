@@ -52,6 +52,7 @@ def verify(path, n, sha):
         raise ValueError(f"digest mismatch for {path.name}")
 
 
+LEDGER = ("ledger", "censored", "always")
 METERED = ("paced4", "paced", "metered")
 LOOKUP = (*METERED, "device", "wide", "guarded", "repair", "align", "lookup8", "lookup24", "lookup48")
 
@@ -66,7 +67,7 @@ def flags(root, size, mode, threads):
                        "--spec-ngram-simple-size-m", cap]
     if mode != "plain":
         spec = "ngram-simple,draft-simple" if mode == "ngram" else "draft-simple"
-        depth = {"pair": 1, "screen": 1, "stock1": 1, "stock2": 2, "stock12": 12, "adaptive": 32, "splice": 32}.get(mode, 5)
+        depth = {**dict.fromkeys(LEDGER,1), "pair": 1, "screen": 1, "stock1": 1, "stock2": 2, "stock12": 12, "adaptive": 32, "splice": 32}.get(mode, 5)
         args += ["--spec-type", spec, "-md", str(root/gguf_name(GGUF[1])), "-ngld", "0",
                  "--spec-draft-n-max", str(depth)]
         if mode == "ngram":
@@ -91,7 +92,7 @@ def configure(parser):
                         help="experimental: protect one retry on weak matches with device or wide")
     parser.add_argument("--refresh-device", action="store_true",
                         help="repeat the public cost probe with --mode device or wide")
-    parser.add_argument("--mode", choices=("auto", "pair", "adaptive", "pulse", "screen", "stock1", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="auto",
+    parser.add_argument("--mode", choices=("auto", "ledger", "pair", "adaptive", "pulse", "screen", "stock1", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="auto",
                         help="default auto checks memory and storage and only uses an already cached draft")
 
 
@@ -191,7 +192,7 @@ def _trace_record(line, prefix):
     return line if line.startswith(prefix) else None
 
 
-def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reserve=False):
+def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reserve=False, public_trial=False):
     secret = secrets.token_hex(32)
     headers = {"Authorization": "Bearer "+secret, "Content-Type": "application/json"}
     body = json.dumps(dict(prompt=ids, n_predict=limit, seed=42, temperature=0,
@@ -200,6 +201,10 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
     env.update(PAGEMOE_POLICY=policy, LLAMA_API_KEY=secret)
     if policy=="pair":
         env.update(PAGEMOE_PAIR="1",PAGEMOE_POLICY="stock")
+    if policy in LEDGER:
+        env["PAGEMOE_PAIR"] = "1"
+        if public_trial and capture is not None:
+            env["PAGEMOE_PUBLIC_TRIAL"] = "1"
     if policy in ("device","wide"):
         if not prices or len(prices)!=(7 if policy=="wide" else 5) or any(type(v) is not int or not 1<=v<=600000000 for v in prices):
             raise ValueError("missing or invalid device calibration")
@@ -255,17 +260,21 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
             policy, b"PMMETER " if policy in METERED else (b"PMROUND ",b"PMEDIT "))
         records = []
         paired = set()
-        if capture is not None and policy in ("adaptive","pulse","screen","stock"):
+        if capture is not None and public_trial and policy in LEDGER:
+            capture["decisions"] = []
+        if capture is not None and policy in ("adaptive","pulse","screen","stock",*LEDGER):
             capture["rounds"] = []
         for line in log:
-            if policy=="pair" and line.startswith(b"PMPAIR "):
+            if public_trial and policy in LEDGER and capture is not None and b"PMLEDGER " in line:
+                capture["decisions"].append(list(map(int,line.rsplit(b"PMLEDGER ",1)[1].split())))
+            if policy in ("pair",*LEDGER) and line.startswith(b"PMPAIR "):
                 paired.add(int(line.split()[1]))
             record = _trace_record(line, prefix)
             if record is not None:
                 records.append(record)
             if capture is not None and "rounds" in capture and line.startswith(b"PMROUND "):
                 capture["rounds"].append(list(map(int,line.split()[1:])))
-        if policy=="pair":
+        if policy in ("pair",*LEDGER):
             if not paired.issubset({2,3,4,6}) or (result["tokens"]>2 and not paired):
                 raise ValueError("pair kernel not observed. Use an AVX2/FMA paired build")
             result["pair_bits"]=sorted(paired)
@@ -288,7 +297,7 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
                 result["work"] = None
             else:
                 result["work"] = audit(rows, result["predictions"])
-        if policy in ("wide","probe32","device","probe","adaptive", "pulse", "screen", "guarded", *METERED) and result["tokens"] > 2 and not result["controller_rounds"]:
+        if policy in (*LEDGER,"wide","probe32","device","probe","adaptive", "pulse", "screen", "guarded", *METERED) and result["tokens"] > 2 and not result["controller_rounds"]:
             raise ValueError("response unverified, missing PageMoE trace. Check the patched build")
         return result
 
@@ -337,7 +346,7 @@ def ask(args):
     if args.refresh_device and not device:
         raise ValueError("--refresh-device requires --mode device or wide")
     prices = None
-    paired = args.mode=="pair"
+    paired = args.mode in ("pair","ledger")
     if paired:
         require_pair(args.binary)
     if automatic or device or paired:
@@ -351,7 +360,7 @@ def ask(args):
         if paired:
             if not admission["fits_pair"]:
                 raise ValueError("pair requires headroom for both target and draft. Check gguf-fit")
-            admission.update(mode="pair",reason="Explicit two-column verification with a neural draft")
+            admission.update(mode=args.mode,reason="Explicit two-column verification with a neural draft")
         elif args.workload:
             from .routes import recall
             route = recall(profiles,args.binary,args.size,args.threads,args.workload) if args.tokens>=128 else None
@@ -407,7 +416,7 @@ def ask(args):
         print(json.dumps(dict(prices_us=prices)),file=sys.stderr)
     cmd = [str(args.binary.resolve()), *flags(args.directory.resolve(), args.size, args.mode, args.threads)]
     before_server_s = time.monotonic()-started
-    stats = serve(cmd, args.mode if args.mode in ("pair", "device", "wide", "adaptive", "pulse", "screen", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
+    stats = serve(cmd, args.mode if args.mode in ("pair", "ledger", "device", "wide", "adaptive", "pulse", "screen", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
                   lambda piece: print(piece, end="", flush=True),prices=prices,reserve=args.reserve_restart)
     print()
     if args.mode in ("device","wide"):

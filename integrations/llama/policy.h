@@ -9,10 +9,13 @@
 #include <cstdint>
 #include <vector>
 #include "pulse.h"
+#include "ledger.h"
 
 struct pagemoe_policy {
     using ids = std::vector<int32_t>;
-    enum mode { stock, deferred, splice, adaptive, pulse, screen };
+    enum mode { stock, deferred, splice, adaptive, pulse, screen, ledger, censored, always };
+    pagemoe_ledger learner;
+    bool trace_ids = false;
     pagemoe_pulse clock;
     // A one-candidate alternative: pay for the draft, optionally decline
     // verification, and measure both action prices including draft replay.
@@ -51,6 +54,10 @@ struct pagemoe_policy {
         if (!value) return;
         if (!std::strcmp(value, "deferred")) strategy = deferred;
         if (!std::strcmp(value, "splice")) strategy = splice;
+        if (!std::strcmp(value, "ledger")) strategy = ledger;
+        if (!std::strcmp(value, "censored")) strategy = censored;
+        if (!std::strcmp(value, "always")) strategy = always;
+        trace_ids = std::getenv("PAGEMOE_PUBLIC_TRIAL") != nullptr;
         if (!std::strcmp(value, "screen")) strategy = screen;
         if (!std::strcmp(value, "pulse")) strategy = pulse;
         if (!std::strcmp(value, "adaptive")) strategy = adaptive;
@@ -58,6 +65,7 @@ struct pagemoe_policy {
     bool active() const { return strategy != stock; }
     void begin(int pos, int debt, int64_t now) {
         if (strategy == screen) observe(pos,now);
+        if (strategy >= ledger) last_position = pos;
         if (strategy == pulse) clock.choose(pos, debt, now);
         pending = pos;
         start_us = now;
@@ -124,6 +132,7 @@ struct pagemoe_policy {
             double price = double(draft_us) / model / verify_us;
             cost_ratio = 0.65*cost_ratio + 0.35*std::min(1., price);
         }
+        if (strategy >= ledger) std::fputs("\n", stderr);
         std::fprintf(stderr, "PMROUND %d %d %d %d %lld %lld\n", model, copied, accepted,
                      catchup, (long long) draft_us, (long long) verify_us);
     }

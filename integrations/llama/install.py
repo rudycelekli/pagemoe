@@ -91,6 +91,13 @@ def install(root):
                         z += std::exp(double(cur_p->data[j].logit)-cur_p->data[0].logit);
                     }
                     pm_stop = pm.stop(1.0/z);
+                    if (pm.strategy >= pagemoe_policy::ledger) {
+                        const bool offer = pm.learner.decide(dp.pos0,pm.catchup,pm.start_us,ggml_time_us(),
+                            dp.id_last,id,int(1000000.0/z),pm.strategy == pagemoe_policy::censored,
+                            pm.strategy == pagemoe_policy::always,pm.trace_ids);
+                        if (!offer) result.clear();
+                        pm_stop = true;
+                    }
                     if (pm.strategy == pagemoe_policy::screen) {
                         if (!pm.offer(1.0/z)) result.clear();
                         pm_stop = true;
@@ -146,10 +153,12 @@ def install(root):
     repair = path.with_name("pagemoe_repair.h")
     pulse = path.with_name("pulse.h")
     device = path.with_name("pagemoe_device.h")
-    if device.exists() or header.exists() or repair.exists() or pulse.exists():
+    ledger = path.with_name("ledger.h")
+    if ledger.exists() or device.exists() or header.exists() or repair.exists() or pulse.exists():
         raise ValueError("refusing to overwrite a previous adapter")
     for f,text in extra:
         f.write_text(text)
+    shutil.copyfile(Path(__file__).with_name("ledger.h"), ledger)
     shutil.copyfile(Path(__file__).with_name("device.h"), device)
     shutil.copyfile(Path(__file__).with_name("pulse.h"), pulse)
     shutil.copyfile(Path(__file__).with_name("policy.h"), header)
