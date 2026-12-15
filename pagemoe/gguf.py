@@ -66,7 +66,7 @@ def flags(root, size, mode, threads):
                        "--spec-ngram-simple-size-m", cap]
     if mode != "plain":
         spec = "ngram-simple,draft-simple" if mode == "ngram" else "draft-simple"
-        depth = {"screen": 1, "stock1": 1, "stock2": 2, "stock12": 12, "adaptive": 32, "splice": 32}.get(mode, 5)
+        depth = {"pair": 1, "screen": 1, "stock1": 1, "stock2": 2, "stock12": 12, "adaptive": 32, "splice": 32}.get(mode, 5)
         args += ["--spec-type", spec, "-md", str(root/gguf_name(GGUF[1])), "-ngld", "0",
                  "--spec-draft-n-max", str(depth)]
         if mode == "ngram":
@@ -91,7 +91,7 @@ def configure(parser):
                         help="experimental: protect one retry on weak matches with device or wide")
     parser.add_argument("--refresh-device", action="store_true",
                         help="repeat the public cost probe with --mode device or wide")
-    parser.add_argument("--mode", choices=("auto", "adaptive", "pulse", "screen", "stock1", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="auto",
+    parser.add_argument("--mode", choices=("auto", "pair", "adaptive", "pulse", "screen", "stock1", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="auto",
                         help="default auto checks memory and storage and only uses an already cached draft")
 
 
@@ -192,6 +192,8 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
                            stream=True, return_tokens=True, cache_prompt=False))
     env = {k: os.environ[k] for k in ("HOME", "PATH", "LANG", "TMPDIR") if k in os.environ}
     env.update(PAGEMOE_POLICY=policy, LLAMA_API_KEY=secret)
+    if policy=="pair":
+        env.update(PAGEMOE_PAIR="1",PAGEMOE_POLICY="stock")
     if policy in ("device","wide"):
         if not prices or len(prices)!=(7 if policy=="wide" else 5) or any(type(v) is not int or not 1<=v<=600000000 for v in prices):
             raise ValueError("missing or invalid device calibration")
@@ -246,14 +248,23 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
         prefix = {"wide":b"PMDEVICE ", "probe32":b"PMPROBE ", "device":b"PMDEVICE ", "probe":b"PMPROBE ", "pulse":b"PMPULSE ", "screen":b"PMSCREEN ", "guarded":b"PMGUARD "}.get(
             policy, b"PMMETER " if policy in METERED else (b"PMROUND ",b"PMEDIT "))
         records = []
+        paired = set()
         if capture is not None and policy in ("adaptive","pulse","screen","stock"):
             capture["rounds"] = []
         for line in log:
+            if policy=="pair" and line.startswith(b"PMPAIR "):
+                paired.add(int(line.split()[1]))
             record = _trace_record(line, prefix)
             if record is not None:
                 records.append(record)
             if capture is not None and "rounds" in capture and line.startswith(b"PMROUND "):
                 capture["rounds"].append(list(map(int,line.split()[1:])))
+        if policy=="pair":
+            if not paired.issubset({2,3,4,6}) or (result["tokens"]>2 and not paired):
+                raise ValueError("pair kernel not observed. Use an AVX2/FMA paired build")
+            result["pair_bits"]=sorted(paired)
+            if capture is not None:
+                capture["pair_bits"]=sorted(paired)
         result["controller_rounds"] = len(records)
         if policy in ("pulse","screen","device","probe","wide","probe32"):
             from collections import Counter
@@ -352,7 +363,7 @@ def ask(args):
                 raise ValueError("Available memory fell during calibration")
         print(json.dumps(dict(prices_us=prices)),file=sys.stderr)
     cmd = [str(args.binary.resolve()), *flags(args.directory.resolve(), args.size, args.mode, args.threads)]
-    stats = serve(cmd, args.mode if args.mode in ("device", "wide", "adaptive", "pulse", "screen", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
+    stats = serve(cmd, args.mode if args.mode in ("pair", "device", "wide", "adaptive", "pulse", "screen", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
                   lambda piece: print(piece, end="", flush=True),prices=prices,reserve=args.reserve_restart)
     print()
     if args.mode in ("device","wide"):

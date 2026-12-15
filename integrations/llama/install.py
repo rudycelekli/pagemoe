@@ -5,7 +5,24 @@ import shutil
 import sys
 
 
+def pair_sources(root):
+    cpu = root/"ggml/src/ggml-cpu/ggml-cpu.c"
+    x86 = cpu.parent/"arch/x86/quants.c"
+    for f,expected in ((cpu,"3a272333c875397cd3706f16977610ca8c140b82831da99f6f21465ef451a476"),
+                       (x86,"f9ea484711512d9e04d30424593c532a9653af2168e54cdbd67bd1d568876cb6")):
+        if hashlib.sha256(f.read_bytes()).hexdigest()!=expected:
+            raise ValueError("expected unmodified b13171 CPU sources")
+    anchor="    const size_t src1_col_stride = src1_cont || src1->type != vec_dot_type ? row_size : nb11;"
+    source=cpu.read_text()
+    if source.count(anchor)!=1:
+        raise ValueError("ambiguous CPU chunk stride")
+    dispatch=Path(__file__).with_name("pair_dispatch.h").read_text()
+    return [(cpu,source.replace(anchor,anchor+"\n"+dispatch)),
+            (x86,x86.read_text()+"\n"+Path(__file__).with_name("pair.h").read_text())]
+
+
 def install(root):
+    extra = pair_sources(root)
     path = root/"common/speculative.cpp"
     if hashlib.sha256(path.read_bytes()).hexdigest() != "dfe72774215ca3a30111af718fcad60dc4665fd49c43e3ca33ffdc61c2cf98d1":
         raise ValueError("expected clean llama.cpp b13171 common/speculative.cpp")
@@ -131,6 +148,8 @@ def install(root):
     device = path.with_name("pagemoe_device.h")
     if device.exists() or header.exists() or repair.exists() or pulse.exists():
         raise ValueError("refusing to overwrite a previous adapter")
+    for f,text in extra:
+        f.write_text(text)
     shutil.copyfile(Path(__file__).with_name("device.h"), device)
     shutil.copyfile(Path(__file__).with_name("pulse.h"), pulse)
     shutil.copyfile(Path(__file__).with_name("policy.h"), header)
