@@ -9,6 +9,11 @@
 
 struct pagemoe_relay {
     bool enabled = std::getenv("PAGEMOE_RELAY") != nullptr;
+    // Only the research runner sets these. Hold the controller and build
+    // constant while changing one mechanism at a time.
+    bool bulk=std::getenv("PAGEMOE_RELAY_BULK")!=nullptr;
+    bool fixed=std::getenv("PAGEMOE_RELAY_FIXED")!=nullptr;
+    bool persist=std::getenv("PAGEMOE_RELAY_PERSIST")!=nullptr;
     int step=0, previous=-1, cursor=0, rounds=0, produced=0, losses=0;
     int64_t start=0, slice=0, samples[3]={}, single=0, spent=0;
     int width=32;
@@ -34,7 +39,7 @@ struct pagemoe_relay {
             if (++rounds==12) {
                 const int64_t reference=single*produced;
                 losses=100*spent>105*reference ? losses+1 : 0;
-                if (losses>=2 || 100*spent>120*reference) retired=true;
+                if (!persist && (losses>=2 || 100*spent>120*reference)) retired=true;
                 rounds=produced=0;
                 spent=0;
             }
@@ -43,7 +48,7 @@ struct pagemoe_relay {
         start=now;
         slice=0;
         ++step;
-        return !paired && single ? std::min(width,pos-kv) : 0;
+        return !paired && single ? std::min(bulk ? 1536 : fixed ? 32 : width,pos-kv) : 0;
     }
 
     bool commit(int kv,int take,int64_t duration) {

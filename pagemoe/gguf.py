@@ -314,9 +314,13 @@ def _server(command,env,log):
 
 
 def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reserve=False, public_trial=False,
-          origin=None):
+          origin=None, relay_ablation=None):
     relay = policy=="relay"
     env,policy,stripe = _environment(policy,prices,reserve,public_trial and capture is not None)
+    if relay_ablation is not None:
+        if not (relay and public_trial and capture is not None and relay_ablation in ("bulk","fixed","persist")):
+            raise ValueError("invalid relay intervention")
+        env["PAGEMOE_RELAY_"+relay_ablation.upper()]="1"
     with tempfile.TemporaryFile() as log:
         with _server(command,env,log) as request:
             result = request(ids,limit,emit,capture=capture,origin=origin)

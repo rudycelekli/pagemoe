@@ -47,7 +47,7 @@ def order(size,task,repeat):
     return arms[::-1] if repeat else arms
 
 
-def measure(bins,root,size,task,threads,mode,repeat,*,prompts):
+def measure(bins,root,size,task,threads,mode,repeat,*,prompts,ablation=None):
     binary="upstream" if mode in CLEAN else "metered"
     args=flags(root,size,mode,threads)
     cmd=[str(bins[binary]),*args]
@@ -60,7 +60,7 @@ def measure(bins,root,size,task,threads,mode,repeat,*,prompts):
     ids=tok.encode(MODELS["qwen3"].chat(prompts[task]),add_special_tokens=False).ids
     ready=monotonic()
     stats=serve(cmd,mode if mode not in CLEAN else "stock",ids,512,pieces.append,
-                capture=capture,public_trial=True,origin=start)
+                capture=capture,public_trial=True,origin=start,relay_ablation=ablation)
     wall=monotonic()-start
     return dict(size=size,task=task,mode=mode,repeat=repeat,binary=binary,threads=threads,
                 input_ids=ids,output="".join(pieces),stop=stats["stop"],load_s=stats["setup_s"],
