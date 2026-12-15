@@ -11,6 +11,12 @@
 | Run 14B or 32B on CPU | [Choose a quantization](integrations/llama/README.md#check-your-machine-first) or [try native windowed reads](#check-what-fits-before-downloading). |
 | Audit a result | [Inspect recorded replies](https://rudycelekli.github.io/pagemoe/device.html), [replay an edit](https://rudycelekli.github.io/pagemoe/metered.html) or [repeat the comparison](integrations/llama/README.md#compare-on-your-own-computer). |
 
+### Can two positions share one weight read?
+
+**A faster one-token draft on both models. One strict win in eight tests.** [PageMoE Pair](https://rudycelekli.github.io/pagemoe/pair.html) shares quantized weight unpacking across two positions on x86 CPUs. With matching token IDs and draft counts, median request time fell **14.1% on 14B** and **21.1% on 32B** versus unmodified llama.cpp at the same draft depth.
+
+Against the fastest of five settings, only a 14B Python task passed all speed and quality checks. [That win did not repeat](https://rudycelekli.github.io/pagemoe/pair.html?size=14B&task=unique&rep=1). The trials used four-CPU Linux VMs under 10 and 14 GiB limits. [Inspect the 108 replies](research/pair.md), including short articles and incorrect Python tests, or [measure your own laptop](integrations/llama/README.md#compare-two-column-verification).
+
 ### When should a laptop guess ahead?
 
 PageMoE can measure how much it costs your CPU to check several tokens at once. It learns from the target’s output, including positions where it chose to make no guess. [Try it without a second model](integrations/llama/README.md#learn-device-costs) or [learn a local preference from two run orders](integrations/llama/README.md#learn-a-preference-for-one-workload).

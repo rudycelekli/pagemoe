@@ -4,6 +4,12 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## Can two positions share a weight read?
+
+[Two-column verification](pair.md) · [108 replies and stopping times](https://rudycelekli.github.io/pagemoe/pair.html) · [Pilot design](pair-plan.md) · [Prefix replay](pair-transfer-plan.md)
+
+The matched one-token schedule improved on every trial. Only one task met the full comparison against the fastest of five controls. The selected repeat missed. Check identical IDs, draft counts, quality and first-token delays separately.
+
 ## Can the CPU learn which guesses to check?
 
 [Device dashboard](https://rudycelekli.github.io/pagemoe/device.html) · [Study](device.md) · [Plan](device-plan.md) · [Laptop instructions](../integrations/llama/README.md#learn-device-costs)

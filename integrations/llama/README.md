@@ -63,7 +63,7 @@ pagemoe gguf --directory .cache/gguf --binary .cache-llama-pair/metered --size 1
 
 Choose `revision`, `refactor`, `code` or `writing` for the original comparison. Select `letter` or `rename` for the longer-block follow-up. Use the same task name, number of threads, binary and target for both commands. Omit `--learn-dir` for report only. Remove `--target-only` for the two additional upstream neural controls with a verified draft. Local results without those controls are a narrower comparison. The full run needs the optional 0.6B file. Use the earlier Pulse download example to stage it. Select `--threads 2` to compare on a two-thread machine. The published study used four. Unknown free-form answers remain unreviewed. A short run or early exit is incomplete.
 
-The optional workload flag uses the [paired selection rule](../../pagemoe/routes.py). It does not infer a task from private prompts. On the chosen public example, a method must match the correct, eligible plain output token for token twice and save at least 5% in **each** order, including server startup. Among qualifying target-only methods it picks the one with the largest smaller percentage saving. Neural and generic-price arms are research controls only. Plain is the fallback with no qualifying result, no matching profile, an expired entry or a requested cap under 128. Fallback addresses timing uncertainty and does not fix a wrong answer. This comparison alone cannot establish a speedup on your next request.
+For these six tasks, the optional workload flag uses the [paired selection rule](../../pagemoe/routes.py). It does not infer a task from private prompts. On the chosen public example, a method must match the correct, eligible plain output token for token twice and save at least 5% in **each** order, including server startup. Among qualifying target-only methods it picks the one with the largest smaller percentage saving. Neural and generic-price arms are research controls only. Plain is the fallback with no qualifying result, no matching profile, an expired entry or a requested cap under 128. Fallback addresses timing uncertainty and does not fix a wrong answer. This comparison alone cannot establish a speedup on your next request.
 
 The separate workload record keeps a hashed configuration key with the task name, mode, margin, prices, creation time and version. It expires in a week. These files stay local. The final `ROUTE` log line estimates how many similar requests would repay the **whole comparison** from checkpoint verification through report creation, at the smaller absolute saving over plain including server startup. That can be many more replies than it takes to cover calibration alone. The estimate assumes equal ongoing file verification cost. It excludes building and downloading.
 
@@ -74,6 +74,26 @@ pagemoe ask qwen3-4b --directory .cache/qwen3-4b --adaptive --window-mib 8 --til
 ```
 
 [Inspect recorded replies](https://rudycelekli.github.io/pagemoe/device.html) · [Read the bound and its limitations](../../research/device.md)
+
+## Compare two-column verification
+
+Pair targets one specific case. When llama.cpp checks a one-token neural draft, several dense projections can share the weight unpack between the two positions. The [kernel](pair.h) needs x86-64 with AVX2, FMA and F16C. Use a new static paired build on the device you plan to test. The published tests ran on Linux. This path has no ARM implementation. On Apple silicon use the earlier plain or Device instructions.
+
+First check available RAM and storage with `pagemoe gguf-fit`. The estimated combined runtime budgets are about 10 GiB for 14B Q4_K_M and 13.1 GiB for 32B Q2_K, before other applications. Check the exact bytes and leave additional headroom. For 14B, download about 9.65 GB including the 0.6B Q8_0 draft and tokenizer. For 32B-Q2, allow about 13.0 GB. Also leave space for the build.
+
+```sh
+sh integrations/llama/build.sh .cache-llama-pair --pair
+SERVER="$PWD/.cache-llama-pair/metered"
+pagemoe gguf --binary "$SERVER" --directory .cache/gguf --size 14B --threads 2 --mode pair --download 'Write a short guide to tracking receipts.'
+python -m research.pair_trial 14B receipt --directory .cache/gguf --pair .cache-llama-pair --threads 2 --report .cache/receipt.html --learn-dir .cache/preferences
+pagemoe gguf --binary "$SERVER" --directory .cache/gguf --size 14B --threads 2 --profile-dir .cache/preferences --workload receipt 'Draft a help article about saving invoices.'
+```
+
+Use the checkout root. Replace `14B` with `32B-Q2` in all three commands for the larger model. Choose `unique` or `streak` for Python, `clinic` for email or `receipt` for help articles. Use a different path for each new HTML file. The comparison runs 12 complete requests on the same public prompt, with a fresh process for every request. Budget tens of minutes or more. The local report contains timings and generated text. Open it offline. No measurements or prompts are uploaded. The initial build and optional model download require internet access.
+
+The [optional preference](../../pagemoe/pair_route.py) compares Pair to plain. It requires the same reviewed, correct, complete answer across both orders, with at least 5% less time at every measured content token from 128 onward and at the end, including server startup. The initial replay excludes file verification. For a new local preference the harness also times target and draft file checks. It keeps plain if these checks would erase the 5% margin anywhere on those traces. This additional guard came after the pilot. The report separately compares against all five unmodified controls. A preference gives no guarantee on another prompt. Omit `--learn-dir` to skip saving. The local record expires after seven days and contains no prompt, reply or per-token trace. Repeat with the same model, device, threads and binary. A missing or expired profile, unknown answer, short cap, missing draft or insufficient draft headroom favors plain. If the target itself cannot fit the estimate, the CLI stops. Auto mode never requests the extra file.
+
+The GGUF command now reports `files_s` for checks and any downloads, `before_server_s` for all preparation after input validation, `elapsed_to_text_s` for first visible text from that same starting point, and `elapsed_s` through server shutdown. These overlap. Use `request_s` for the narrower comparison in the hosted study.
 
 ## Generate code or prose
 
@@ -98,6 +118,7 @@ The first run with `--download` stages verified files from Hugging Face. Omit th
 | `auto` (default) | Target, optionally cached draft | Check headroom and choose plain, a calibrated device profile or Pulse. |
 | `device` | Target only | Measure a local price curve and learn which guesses to verify. |
 | `wide` | Target only | Extend Device to 16 and 32 guesses on edits. |
+| `pair` | Target and draft | Test two-column CPU verification with one draft token. Requires the metered static x86-64 build. |
 | `pulse` | Target and draft | Measure verification, agreement and the cost of catching up on deferred inputs. May use zero to four guesses. |
 | `screen` | Target and draft | Compute one guess, then use its confidence and measured time to decide whether the target checks it. |
 | `paced` | Target only | Start with one source token and double after complete acceptance, up to 16. Stop before a chat end marker. |

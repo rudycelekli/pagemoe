@@ -8,7 +8,7 @@ from tokenizers import Tokenizer
 
 from pagemoe.adapters import MODELS
 from pagemoe.bench import timing
-from pagemoe.gguf import checkpoint, flags, serve, MODELS_GGUF
+from pagemoe.gguf import checkpoint, flags, require_pair, serve, MODELS_GGUF
 from research.pulse import RAM
 from research.replicate import digest
 
@@ -70,7 +70,11 @@ def main():
     p.add_argument("--pair",type=Path,default=Path("backend"))
     p.add_argument("--threads",type=int,choices=range(1,17),default=4)
     p.add_argument("--constrained",action="store_true")
+    p.add_argument("--report",type=Path,help="save an offline HTML report to a new file")
+    p.add_argument("--learn-dir",type=Path,help="save a device and workload preference after both orders")
     args=p.parse_args()
+    if args.report and (args.report.exists() or not args.report.parent.is_dir()):
+        p.error("choose a new report file in an existing directory")
     size,task,root=args.size,args.task,args.directory
     if platform.machine().lower() not in ("x86_64","amd64"):
         p.error("this experiment requires AVX2 and FMA on x86-64")
@@ -90,21 +94,35 @@ def main():
         if not estimate(root,size,memory_available())["fits_pair"]:
             p.error("insufficient headroom for the target and draft")
     bins={k:args.pair/k for k in ("upstream","metered")}
+    require_pair(bins["metered"])
     builds={k:digest(v) for k,v in bins.items()}
     if len(set(builds.values()))!=2:
         p.error("expected a trusted paired build")
     def record(tag,data):
         print(tag,json.dumps(data,separators=(",",":"),allow_nan=False),flush=True)
-    record("HOST",dict(host,builds=builds))
-    tok=Tokenizer.from_file(str(checkpoint(root,size,True,None,False)))
+    host.update(builds=builds)
+    rows=[]
+    file_cost = {}
+    tok=Tokenizer.from_file(str(checkpoint(root,size,True,None,False,durations=file_cost)))
+    host["file_cost"] = file_cost
+    record("HOST",host)
     for i in (0,1):
         for m in order(task,i):
             if not args.constrained and not estimate(root,size,memory_available())["fits_pair"]:
                 p.error("available memory fell during the comparison")
             print("Starting",m,i,flush=True)
-            record("REPLY",measure(bins,root,size,task,m,i,args.threads,tok))
+            rows.append(measure(bins,root,size,task,m,i,args.threads,tok))
+            record("REPLY",rows[-1])
     if args.constrained:
         print("PEAK",(group/"memory.peak").read_text(),flush=True)
+
+    if args.report or args.learn_dir:
+        from research.pair_report import local_report
+        decision=local_report(dict(host=host,rows=rows),tok,args.report)
+        if args.learn_dir:
+            from pagemoe.routes import remember
+            remember(args.learn_dir,bins["metered"],size,args.threads,task,[],decision)
+            record("PREFERENCE",decision)
 
 
 if __name__=="__main__":

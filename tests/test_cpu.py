@@ -145,11 +145,17 @@ class ResearchTests(unittest.TestCase):
         import hashlib
 
         from pagemoe import qwen
+        from pagemoe.resources import RESERVE
         from types import SimpleNamespace
 
         spec = SimpleNamespace(base="https://example.org/", files={"bin": (3, hashlib.sha256(b"abc").hexdigest())})
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory() as d, patch("pagemoe.resources.volume") as volume:
             with patch("urllib.request.urlopen") as req:
+                volume.return_value = (1, RESERVE+2)
+                with self.assertRaisesRegex(ValueError, "512 MiB reserve"):
+                    qwen.prepare(Path(d), spec)
+                req.assert_not_called()
+                volume.return_value = (1, RESERVE+3)
                 req.return_value.__enter__.return_value.read.return_value = b"abc"
                 qwen.prepare(Path(d), spec)
                 qwen.prepare(Path(d), spec)

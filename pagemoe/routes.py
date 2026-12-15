@@ -7,7 +7,8 @@ import time
 from .device import TTL, identify, save
 
 EXTENDED = ("letter", "rename")
-TASKS = ("revision", "refactor", "code", "writing", *EXTENDED)
+PAIR_TASKS = ("unique", "streak", "clinic", "receipt")
+TASKS = ("revision", "refactor", "code", "writing", *EXTENDED, *PAIR_TASKS)
 MODES = ("plain", "device", "paced", "lookup8", "lookup24", "lookup48", "wide")
 
 
@@ -44,12 +45,18 @@ def choose(rows):
     return best
 
 
+def allowed(task, mode):
+    if task in PAIR_TASKS:
+        return mode in ("plain", "pair")
+    return task in TASKS and mode in MODES and (task in EXTENDED or mode not in ("wide", "lookup48"))
+
+
 def remember(root, binary, size, threads, task, prices, decision):
-    if task not in TASKS or decision["mode"] not in MODES:
+    if not allowed(task, decision["mode"]):
         raise ValueError("unsupported workload or mode")
-    if task not in EXTENDED and decision["mode"] in ("wide","lookup48"):
-        raise ValueError("unsupported selection")
-    if decision["mode"] != "wide":
+    if task in PAIR_TASKS:
+        prices = []
+    elif decision["mode"] != "wide":
         prices = prices[:5]
     key = identify(binary, size, threads)
     record = dict(version=1, device=f"route-{task}-{key}", created=int(time.time()),
@@ -66,11 +73,10 @@ def recall(root, binary, size, threads, task):
         with (Path(root)/f".pagemoe-{key}.json").open() as f:
             record = json.loads(f.read(4097))
         mode, prices, margin = record["mode"], record["prices_us"], record["margin"]
-        if (record["version"] == 1 and record["device"] == key and mode in MODES
+        if (record["version"] == 1 and record["device"] == key and allowed(task, mode)
                 and type(record["created"]) is int and 0 <= time.time()-record["created"] < TTL
                 and type(margin) in (float, int) and (margin == 0 if mode == "plain" else .05 <= margin < 1)
-                and (task in EXTENDED or mode not in ("wide", "lookup48"))
-                and isinstance(prices, list) and len(prices) == (7 if mode=="wide" else 5)
+                and isinstance(prices, list) and len(prices) == (0 if task in PAIR_TASKS else 7 if mode=="wide" else 5)
                 and all(type(p) is int and 1 <= p <= 600000000 for p in prices)):
             return record
     except (OSError, ValueError, KeyError, TypeError, RecursionError):

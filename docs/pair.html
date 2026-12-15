@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two tokens, one weight read? · PageMoE / Gradia Labs</title>
+<meta name="description" content="Inspect 14B and 32B CPU decoding on Python and writing tasks. Compare a two-column kernel with five unmodified llama.cpp controls.">
+<link rel="icon" href="mark.svg">
+<style>
+:root{--paper:#f8f8f1;--ink:#102f29;--muted:#46605b;--line:#cad2c7;--green:#146451;--mint:#c1fb7b;--warn:#903b19;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}body{margin:auto;max-width:1250px;padding:0 clamp(16px,4vw,60px);background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+a{color:var(--green);text-underline-offset:4px}nav,header,footer,.line,.switch,.brand{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+header,footer,.line{justify-content:space-between}header{padding:18px 0;border-bottom:1px solid var(--line)}header a{text-decoration:none;font-weight:600;font-size:14px}
+.brand{font-size:22px;letter-spacing:-.045em;gap:10px;color:var(--ink)}
+h1,h2,h3,p{margin:0}p{max-width:78ch}
+h1{font-size:clamp(40px,5.4vw,70px);line-height:1.06;letter-spacing:-.05em;margin:10px 0}
+h2{font-size:clamp(22px,2.2vw,31px);line-height:1.17;letter-spacing:-.035em}h3{font-size:17px;letter-spacing:-.02em}
+.intro{padding:28px 0 18px}.intro p{color:var(--muted);font-size:17px}
+.tag{font:600 12px/1.45 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--green)}
+.note,label,footer{font-size:14px;color:var(--muted)}.note{margin:10px 0;max-width:none}
+button,select{font:600 14px system-ui;color:var(--ink);border:1px solid var(--line);padding:10px 14px;border-radius:8px;background:transparent;cursor:pointer}
+.switch{gap:3px;padding:4px;border-radius:11px;background:#e9eee4}.switch button{border:0}
+button:hover{background:#d7e5d8}button[aria-pressed=true]{background:var(--ink);color:var(--mint)}
+:focus-visible{outline:3px solid #d15c20;outline-offset:3px}
+section{border-top:1px solid var(--line);margin-top:22px;padding-top:24px}
+.summary{background:var(--ink);color:var(--paper);border-radius:14px;display:grid;grid-template-columns:1fr 1fr;gap:28px;padding:22px 26px;margin:18px 0 0;align-items:center}
+.summary .tag{color:#ffb58e}.summary .pass{color:var(--mint)}
+.summary p{margin-top:8px;color:#e2ede5;font-size:15px}.summary h2{margin-top:6px}
+#chart{margin:12px 0}
+.row{display:grid;width:100%;grid-template-columns:155px 1fr 112px 112px;align-items:center;gap:12px;text-align:left;padding:7px 12px;border:1px solid transparent}
+.row i{display:grid;gap:3px}.row em{height:10px;background:var(--green);border-radius:2px;min-width:1px}.row em+em{background:#75a590}
+.row[aria-pressed=true]{background:#e4f3d6;border-color:#85ac77;color:var(--ink)}
+.row span,#price-labels,output,small{font:13px/1.45 var(--mono)}.row span{text-align:right;white-space:nowrap}
+.head{color:var(--muted);font:12px var(--mono)}
+#status:empty,[hidden]{display:none!important}
+input[type=range]{width:100%;margin:0;accent-color:var(--green);cursor:pointer;min-height:30px}output{display:block;margin:6px 0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+article{min-width:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#fffef9;padding:16px;border:1px solid var(--line);border-radius:8px;max-height:370px;overflow:auto;font:14px/1.55 var(--mono)}
+pre.mail{font:16px/1.55 system-ui}article p{overflow-wrap:anywhere}summary{color:var(--green);cursor:pointer;font-weight:600;margin:14px 0}
+.warn{color:var(--warn)}footer{padding:30px 0}
+#matrix{display:grid;gap:8px;grid-template-columns:repeat(4,1fr)}
+#matrix button{background:#fffef9;text-align:left;line-height:1.6}
+#matrix button[aria-pressed=true]{background:var(--ink)}
+#matrix small{display:block;font-size:12px}
+.summary small{color:#ccdece}.summary .pass{color:var(--mint)}
+#bars{height:106px;display:flex;align-items:stretch;background:linear-gradient(transparent 49%,var(--line) 49% 51%,transparent 51%);margin:12px 0 0}
+#bars i{flex:1;min-width:0;position:relative}#bars i b{position:absolute;width:100%;min-height:1px}
+#bars .here{box-shadow:0 0 0 1px var(--ink);z-index:1}
+#seek{width:100%;accent-color:var(--green)}.note a{white-space:nowrap}
+#answers h3{margin:12px 0 4px}.note{line-height:1.6}#caveat{font-size:13px}
+#status{padding:32px 0}footer{border-top:1px solid var(--line);margin-top:35px}
+@media(max-width:980px){.summary{grid-template-columns:1fr}.line{gap:10px}#matrix{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+header{padding:12px 0;gap:10px}nav{gap:10px}nav a:first-child{display:none}.brand{font-size:19px}
+.intro{padding:18px 0 14px}.intro p{font-size:16px}.tag{font-size:11px}
+.grid{grid-template-columns:1fr}.summary{padding:16px;gap:18px}
+.row{grid-template-columns:1fr 70px 70px;gap:5px;padding:8px 4px}.row span,.row{font-size:12px}
+.row i{grid-area:2/1/3/4}.head i{display:none}
+#matrix{gap:5px}#matrix button{padding:8px 6px;font-size:12px}#matrix small{font-size:11px}
+select{padding:7px;font-size:13px;max-width:100%}
+}
+</style>
+</head>
+<body>
+<header><a class="brand" href="./"><img src="mark.svg" width="34" height="34" alt="">PageMoE</a>
+<nav><a href="https://gradiahq.com">Gradia Labs</a><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/pair.md">Methods ↗</a><a href="#try">Run locally ↓</a></nav></header>
+<p id="status" role="status">Loading recorded runs…</p>
+<main id="study" hidden>
+<div class="intro">
+<div class="tag" id="kind"></div>
+<h1>Can two tokens share a read?</h1>
+<p>Pair unpacks a row of model weights once to check two positions together. See when that saves time on a complete answer, then move the slider to stop early.</p>
+</div>
+<div id="matrix" aria-label="Model and task"></div>
+<p class="note" id="score"></p>
+<div class="line" id="replica"><label>14B tag cleanup <select id="sample"><option value="0">Original</option><option value="1">Fresh runner</option></select></label><small id="repstatus"></small></div>
+<div class="summary" aria-live="polite">
+<div><div id="badge" class="tag"></div><h2 id="title"></h2><p id="verdict"></p></div>
+<div><small>Compared with the same one-token draft</small><p id="matched"></p><p id="target"></p></div>
+</div>
+<p class="note"><span id="host"></span> <a id="job">View job ↗</a> <a id="link">Link to this task</a></p>
+<section>
+<div class="line"><h2>Both run orders</h2>
+<label>Measure <select id="metric">
+<option value="total_ms">Request time</option><option value="cold">Setup + request</option>
+<option value="load_s">Server setup</option><option value="first_ms">First token</option>
+<option value="decode_tps">Decode tokens/s</option><option value="p95_gap_ms">95th percentile gap</option>
+<option value="max_gap_ms">Longest gap</option><option value="content_tokens">Content tokens</option>
+</select></label></div>
+<div id="chart"></div>
+<p class="note" id="caveat">Select a row to compare it with Pair below. Each bar starts at zero. Timings include prompt processing in the request. Setup excludes file checks and downloads. Decode rate uses intervals between streamed IDs.</p>
+</section>
+<section>
+<div class="line"><h2>What if you stop early?</h2><label>Run order <select id="repeat"><option value="0">First</option><option value="1">Reversed</option></select></label></div>
+<p id="lead" class="note"></p>
+<div id="bars" aria-hidden="true"></div>
+<input type="range" min="1" id="seek" aria-label="Stop after this many content tokens">
+<output id="position" for="seek"></output>
+<p class="note" id="choice"></p>
+<p class="note" id="budget"></p>
+<details><summary>Where the 5% margin disappears</summary><p>At each stop, subtract Pair’s elapsed time from 95% of plain’s elapsed time. Keep the smallest difference across both orders. Each extra millisecond spent verifying the draft uses one millisecond of that budget. A millisecond spent by both methods uses 0.05 milliseconds. This sensitivity check came after the pilot.</p></details>
+<details><summary>Test three ways to choose</summary><p id="replay"></p><p class="note">Offline replay on the same task. Train on the first order, test on the reverse. All three rules require reviewed, eligible and identical outputs on the first order. Each fallback uses plain. No claim of transfer to another prompt.</p></details>
+</section>
+<section>
+<h2>Check the answers</h2>
+<details><summary>Read the original prompt</summary><p id="prompt"></p></details>
+<div id="answers" class="grid"></div>
+<p class="note">An assistant reviewed each distinct answer in the public study. Python examples were checked against literal results without running model code. A review can miss errors. Strict wins also require EOS, 128–512 content tokens and identical IDs for Pair, plain, the one-token draft and the fastest speculative control in both orders.</p>
+</section>
+<section id="try"><h2>Try this on your CPU</h2>
+<p class="note">Use a trusted x86-64 build and check free RAM and disk first. The comparison can save an offline report. No upload is required.</p>
+<a href="https://github.com/rudycelekli/pagemoe/blob/main/integrations/llama/README.md#compare-two-column-verification">Laptop instructions ↗</a> · <a id="raw" href="pair.json">All measurements</a>
+</section>
+</main>
+<footer><a href="https://gradiahq.com">Gradia Labs</a> <a href="https://github.com/rudycelekli/pagemoe">PageMoE on GitHub ↗</a></footer>
+<script src="pair.js"></script>
+</body></html>

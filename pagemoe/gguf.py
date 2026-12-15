@@ -95,9 +95,10 @@ def configure(parser):
                         help="default auto checks memory and storage and only uses an already cached draft")
 
 
-def checkpoint(root, size, draft, tokenizer, download):
+def checkpoint(root, size, draft, tokenizer, download, *, durations=None):
     from .qwen import prepare
 
+    started = time.monotonic()
     model = MODELS["qwen3"]
     files = {}
     if tokenizer:
@@ -117,6 +118,11 @@ def checkpoint(root, size, draft, tokenizer, download):
             prepare(root, SimpleNamespace(base=base, files={name: spec}),
                     progress=lambda text: print(text, file=sys.stderr))
         verify(root/name, *spec)
+        if durations is not None and name == gguf_name(MODELS_GGUF[size]):
+            durations["shared_ms"] = 1000*(time.monotonic()-started)
+            started = time.monotonic()
+    if durations is not None:
+        durations["extra_ms"] = 1000*(time.monotonic()-started) if draft else 0.
     return tokenizer
 
 
@@ -287,6 +293,26 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
         return result
 
 
+def require_pair(binary):
+    """Reject unsupported hardware and stale static builds before model I/O."""
+    import mmap
+    import platform
+    if platform.machine().lower() not in ("amd64", "x86_64"):
+        raise ValueError("pair requires x86-64 with AVX2 and FMA")
+    if platform.system()=="Darwin":
+        flags = [set(subprocess.check_output(
+            ["/usr/sbin/sysctl","-n","machdep.cpu.features","machdep.cpu.leaf7_features"],
+            text=True).lower().replace("avx2.0","avx2").split())]
+    else:
+        flags = [set(l.split(":",1)[1].split()) for l in Path("/proc/cpuinfo").read_text().splitlines()
+                 if l.startswith("flags") and ":" in l]
+    if not flags or not all({"avx2","fma","f16c"} <= f for f in flags):
+        raise ValueError("pair requires AVX2, FMA and F16C")
+    with binary.open("rb") as f, mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as image:
+        if image.find(b"PMPAIR %d") < 0:
+            raise ValueError("pair needs the metered executable from integrations/llama/build.sh --pair")
+
+
 def ask(args):
     from tokenizers import Tokenizer
 
@@ -297,6 +323,7 @@ def ask(args):
     prompt = args.prompt if args.prompt is not None else sys.stdin.read(65537)
     if not prompt.strip() or len(prompt) > 65536:
         raise ValueError("expected a nonempty prompt up to 65536 characters")
+    started = time.monotonic()
     automatic = args.mode=="auto"
     wide = args.mode=="wide"
     device = wide or args.mode=="device"
@@ -310,7 +337,10 @@ def ask(args):
     if args.refresh_device and not device:
         raise ValueError("--refresh-device requires --mode device or wide")
     prices = None
-    if automatic or device:
+    paired = args.mode=="pair"
+    if paired:
+        require_pair(args.binary)
+    if automatic or device or paired:
         from .device import calibrate, load, save
         from .gguf_fit import estimate, threads
         from .resources import memory_available
@@ -318,9 +348,18 @@ def ask(args):
         if not admission["mode"]:
             raise ValueError(admission["reason"])
         args.threads = args.threads or threads()
-        if args.workload:
+        if paired:
+            if not admission["fits_pair"]:
+                raise ValueError("pair requires headroom for both target and draft. Check gguf-fit")
+            admission.update(mode="pair",reason="Explicit two-column verification with a neural draft")
+        elif args.workload:
             from .routes import recall
             route = recall(profiles,args.binary,args.size,args.threads,args.workload) if args.tokens>=128 else None
+            if route and route["mode"] == "pair":
+                if admission["mode"] != "pulse" or not admission["fits_pair"]:
+                    route = None
+                else:
+                    require_pair(args.binary)
             args.mode = route["mode"] if route else "plain"
             if args.mode in ("device","wide"):
                 prices = route["prices_us"]
@@ -336,16 +375,20 @@ def ask(args):
                 admission.update(mode=args.mode,reason="Target only with a local verifier timing profile")
         print(json.dumps(dict(admission=admission,threads=args.threads)),file=sys.stderr)
     args.threads = args.threads or 2
+    files_start = time.monotonic()
     path = checkpoint(args.directory, args.size, args.mode not in ("plain", *LOOKUP), args.tokenizer, args.download)
+    files_s = time.monotonic()-files_start
     tokenizer = Tokenizer.from_file(str(path))
     ids = tokenizer.encode(MODELS["qwen3"].chat(prompt), add_special_tokens=False).ids
     if len(ids)+args.tokens > 1536:
         raise ValueError("prompt and reply must fit within 1536 tokens")
-    if automatic or device:
+    if automatic or device or paired:
         available = memory_available()
         if available < admission["target_budget_bytes"]:
             raise ValueError("Available memory fell below the target estimate during verification")
-        if args.mode=="pulse" and available<admission["with_draft_budget_bytes"]:
+        if paired and available<admission["with_draft_budget_bytes"]:
+            raise ValueError("Available memory fell below the pair estimate during verification")
+        if args.mode in ("pulse","pair") and available<admission["with_draft_budget_bytes"]:
             args.mode = "plain"
             print("Headroom fell during verification. Running target only.",file=sys.stderr)
     if args.mode in ("device","wide"):
@@ -363,9 +406,13 @@ def ask(args):
                 raise ValueError("Available memory fell during calibration")
         print(json.dumps(dict(prices_us=prices)),file=sys.stderr)
     cmd = [str(args.binary.resolve()), *flags(args.directory.resolve(), args.size, args.mode, args.threads)]
+    before_server_s = time.monotonic()-started
     stats = serve(cmd, args.mode if args.mode in ("pair", "device", "wide", "adaptive", "pulse", "screen", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
                   lambda piece: print(piece, end="", flush=True),prices=prices,reserve=args.reserve_restart)
     print()
     if args.mode in ("device","wide"):
         stats.update(profile_reused=not calibrated,calibration_s=calibration_s,reserve_restart=args.reserve_restart)
+    stats.update(files_s=files_s, before_server_s=before_server_s, elapsed_s=time.monotonic()-started)
+    if stats.get("first_text_s") is not None:
+        stats["elapsed_to_text_s"] = before_server_s + stats["setup_s"] + stats["first_text_s"]
     print(json.dumps(dict(mode=args.mode, **stats)), file=sys.stderr)
