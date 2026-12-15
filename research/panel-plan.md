@@ -1,0 +1,7 @@
+# AVX2 panel follow-up
+
+The 4 × 8 prototype cut hot-slab time for Q2_K and Q4_K on [one VM](https://github.com/rudycelekli/pagemoe/actions/runs/49469406860/job/152285708036). Test the complete response on four other VMs. The primary [native-build study](stripe-plan.md) is still running. Keep the two experiments separate. This uses the same public development prompts, which are not a new holdout.
+
+Force both builds to AVX2, FMA and F16C. The new Stripe path transposes activation panels, accumulates half-groups in signed 16-bit lanes and applies each scale once per group on Q2_K and Q4_K. Retain the compact layout on Q3_K and Q6_K. Require an observed panel dispatch and compare to the clean one-token draft only. Do one untimed pass over cached files at container start and disclose that cost. This reduces the advantage of going second. It cannot ensure page residency. Keep checksum verification, tokenizer work, a new server, no prompt reuse and shutdown in every timed trial as before.
+
+Run each task and size once in each order using the original relative order of these two arms. Apply the primary identical-answer, quality, counts and three-clock gates unchanged. Report absolute seconds, savings and losses, and request-only time to the first ID. No claim about laptops, other draft depths, or the transposition in isolation. This follow-up changes both the build and cache preconditioning relative to the native study.

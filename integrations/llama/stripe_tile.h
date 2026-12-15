@@ -127,17 +127,27 @@ static inline void pm_band(const tiled_tile_src0 &a, const tiled_tile_src1 &b,
 }
 #else
 #define PM_TILE_VNNI 0
+#if defined(__AVX2__) && defined(__FMA__)
+#include "stripe_avx2_lab.h"
+#endif
 #endif
 
 // Match upstream's fixed 16x16 microtile, compact only the active accumulator.
 // On AVX2 retain upstream's epilogue and integer grouping exactly.
 template<int Bits,int Sub,bool HasMin,int Bias,bool Act>
 static inline void pm_window(tiled_ws &ws,int nr,int nc,int stride) {
+#if !PM_TILE_VNNI && defined(__AVX2__) && defined(__FMA__)
+    constexpr bool panel=Bits==2 || Bits==4;
+    if constexpr (panel) pm_transposed<Bits>(ws,nr,stride,stride);
+#else
+    constexpr bool panel=false;
+#endif
     static thread_local bool seen=false;
     if (!seen) {
         seen=true;
-        std::fprintf(stderr,"\nPMTILE %d %d\n",Bits,PM_TILE_VNNI);
+        std::fprintf(stderr,"\nPMTILE %d %d\n",Bits,panel?2:PM_TILE_VNNI);
     }
+    if constexpr (panel) return;
 #if PM_TILE_VNNI
     if constexpr (Bits==2 || Bits==3) pm_fold<Bits>(ws.src0,nr);
 #else

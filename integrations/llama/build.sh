@@ -16,7 +16,11 @@ if [ "${2:-}" = "--pair" ]; then
 else
   link=
 fi
-cmake -S "$src" -B "$src/out" -G Ninja $link -DCMAKE_BUILD_TYPE=Release \
+isa=
+if [ "${3:-}" = "--avx2" ]; then
+  isa="-DGGML_NATIVE=OFF -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_AVX512=OFF -DGGML_AVX_VNNI=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+fi
+cmake -S "$src" -B "$src/out" -G Ninja $isa $link -DCMAKE_BUILD_TYPE=Release \
   -DGGML_METAL=OFF -DGGML_ACCELERATE=ON -DLLAMA_BUILD_TESTS=OFF \
   -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=ON -DLLAMA_BUILD_UI=OFF -DLLAMA_OPENSSL=OFF
 cmake --build "$src/out" -j 4 --target llama-server

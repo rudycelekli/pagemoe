@@ -51,6 +51,7 @@ def pair_sources(root):
     tiled=cpu.parent/"tiled"/"tiled.cpp"
     return [(tiled,tiled_source(tiled)),
             (tiled.with_name("stripe_tile.h"),Path(__file__).with_name("stripe_tile.h").read_text()),
+            (tiled.with_name("stripe_avx2_lab.h"),Path(__file__).with_name("stripe_avx2_lab.h").read_text()),
             (cpu,source.replace(anchor,anchor+"\n"+dispatch)),
             (x86,x86.read_text()+"\n"+Path(__file__).with_name("pair.h").read_text())]
 

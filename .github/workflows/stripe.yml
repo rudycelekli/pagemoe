@@ -2,6 +2,10 @@ name: Prompt and decode parity study
 on:
   workflow_dispatch:
     inputs:
+      panel:
+        type: boolean
+        description: "AVX2-only panel comparison against Draft 1 after one cache read"
+        default: false
       sizes:
         type: choice
         options: [both, 14B, 32B-Q2]
@@ -23,6 +27,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 235
     env:
+      PANEL: ${{ inputs.panel }}
       SIZE: ${{ matrix.size }}
       TASK: ${{ matrix.task }}
       RAM: ${{ matrix.size == '14B' && '10g' || '14g' }}
@@ -32,17 +37,22 @@ jobs:
           persist-credentials: false
       - name: Require bitwise synthetic kernel parity before loading any model
         run: python3 integrations/llama/pair_check.py
-      - run: python3 integrations/llama/tile_check.py
+      - run: python3 integrations/llama/tile_check.py --avx2-lab
       - name: Build clean static server before applying the controller
         run: |
           mkdir "$RUNNER_TEMP/lab"
           git archive HEAD pagemoe research integrations setup.py pyproject.toml README.md LICENSE | tar -x -C "$RUNNER_TEMP/lab"
           docker pull python:3.12-bookworm
-          docker run --rm -v "$RUNNER_TEMP/lab:/lab" -w /lab python:3.12-bookworm sh -ec '
+          docker run --rm -v "$RUNNER_TEMP/lab:/lab" -w /lab -e PANEL python:3.12-bookworm sh -ec '
             python -m venv venv
             . venv/bin/activate
             python -m pip install cmake ninja -e ".[text]"
-            sh integrations/llama/build.sh backend --pair
+            if [ "$PANEL" = true ]; then
+              sh integrations/llama/build.sh backend --pair --avx2
+              python -m research.panel_trial --check-build backend/src/out/compile_commands.json
+            else
+              sh integrations/llama/build.sh backend --pair
+            fi
           '
       - name: Stage digest-checked GGUF files
         run: |
@@ -60,7 +70,9 @@ jobs:
       - name: Compare both orders offline under the memory ceiling
         run: |
           lscpu
+          trial=stripe_trial
+          if [ "$PANEL" = true ]; then trial=panel_trial; fi
           docker run --rm --cpus=2 --cpuset-cpus=0,1 --memory="$RAM" --memory-swap="$RAM" --network=none \
             -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=2 -e PYTHONDONTWRITEBYTECODE=1 \
             -e SIZE -e TASK -v "$RUNNER_TEMP/lab:/lab:ro" -w /lab python:3.12-bookworm \
-            venv/bin/python -m research.stripe_trial "$SIZE" "$TASK" --constrained
+            venv/bin/python -m research."$trial" "$SIZE" "$TASK" --constrained

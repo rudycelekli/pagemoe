@@ -70,9 +70,6 @@ static int pick(int n) {
 template<int Bits,int Sub,bool HasMin,int Bias,bool Act>
 static void test() {
     static tiled_ws w,ref;
-#ifdef PM_AVX2_LAB
-    static tiled_ws lab;
-#endif
     constexpr int groups=256/Sub;
     for (int test=0;test<32;test++) {
         const int nr=16*(1+test%3);
@@ -80,9 +77,6 @@ static void test() {
         const int stride=(nc+15)&~15;
         std::memset(w.acc,0,sizeof(w.acc));
         std::memset(ref.acc,0,sizeof(ref.acc));
-#ifdef PM_AVX2_LAB
-        std::memset(lab.acc,0,sizeof(lab.acc));
-#endif
         for (int k=0;k<4;k++) {
             for (int i=0;i<nr;i++) {
                 w.src0.d[i]=(pick(501)-250)/17493.f;
@@ -111,25 +105,12 @@ static void test() {
             }
             ref.src0=w.src0;
             ref.src1=w.src1;
-#ifdef PM_AVX2_LAB
-            if constexpr (HasMin) {
-                lab.src0=w.src0;
-                lab.src1=w.src1;
-                pm_transposed<Bits>(lab,nr,stride,stride);
-            }
-#endif
             tiled_repack_src0<Sub>(&ref.src0,nr,1,Bias,Act);
             for (int j=0;j<nc;j+=16) {
                 tiled_repack_src1(&ref.src1,j,1,Act);
                 for (int i=0;i<nr;i+=16)
                     tiled_run_microtile<Sub,HasMin,Bias,Act>(ref.src0,ref.src1,i,j,1,0,ref.acc,256);
             }
-#ifdef PM_AVX2_LAB
-            if constexpr (HasMin) {
-                for (int r=0;r<nr;r++)
-                    if (std::memcmp(lab.acc+r*stride,ref.acc+r*256,sizeof(float)*stride)) std::abort();
-            }
-#endif
             pm_window<Bits,Sub,HasMin,Bias,Act>(w,nr,nc,stride);
             for (int r=0;r<nr;r++)
                 if (std::memcmp(w.acc+r*stride,ref.acc+r*256,sizeof(float)*stride)) {

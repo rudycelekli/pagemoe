@@ -1,4 +1,4 @@
-// Experimental 4-row by 8-prompt AVX2 kernel for the differential lab only.
+// 4-row by 8-prompt AVX2 kernel for the standard, one-slab layout.
 // Accepts the standard upstream unpacked Q2_K / Q4_K and signed Q8_K tiles.
 #pragma once
 #include <cstring>
