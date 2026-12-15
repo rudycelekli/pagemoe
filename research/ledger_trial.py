@@ -85,7 +85,7 @@ def main(*, tasks=TASKS, modes=MODES, sequence=order):
     a = p.parse_args()
     size,task,root = a.size,a.task,a.directory.resolve()
     bins = {k:(a.pair/k).resolve() for k in ("upstream","metered")}
-    require_pair(bins["metered"],ledger=True)
+    require_pair(bins["metered"],ledger=True,stripe="stripe" in modes)
     builds = {k:digest(v) for k,v in bins.items()}
     if len(set(builds.values()))!=2:
         p.error("need a fresh static paired build")

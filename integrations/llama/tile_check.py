@@ -12,6 +12,7 @@ from install import tiled_source
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--compile-only",action="store_true")
+    p.add_argument("--avx2-lab",action="store_true",help="compare hot Q2/Q4 slabs under AVX2 only")
     args=p.parse_args()
     files={"ggml-common.h":FILES["ggml-common.h"],
            "ggml-cpu/tiled/tiled-kernel.cpp":"1d311e25a1da81029ff3644505e1c63b5f65711ad44edb10ac20d1349f8ba5f1",
@@ -31,6 +32,8 @@ def main():
         (root/"ggml.h").write_text("#define GGML_UNUSED(x) (void)(x)\n")
         for flags in (["-mavx2","-mfma","-mf16c"],["-march=native"]):
             cmd=["c++","-std=c++17","-O3","-I.", "-I",str(ROOT),"tiled-kernel.cpp",str(ROOT/"stripe_check.cpp")]
+            if args.avx2_lab and flags[0]=="-mavx2":
+                cmd+=["-DPM_AVX2_LAB"]
             if args.compile_only:
                 cmd+=["-arch","x86_64","-fsyntax-only"]
                 if flags==["-march=native"]:

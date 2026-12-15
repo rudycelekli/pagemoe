@@ -79,6 +79,14 @@ def check(r,tok,h,reviews):
     if (bool(bits)!=(m in STRIPE) or sorted(set(bits))!=bits or not set(bits)<={2,3,4,6}
             or (m=="stripe-plain" and counts(r)!=(0,0))):
         raise ValueError("invalid kernel dispatch")
+    tiles = r.get("tiles",[])
+    if (m in STRIPE)!=(len(tiles)>0) or tiles!=sorted(tiles) or len({b for b,_ in tiles})!=len(tiles):
+        raise ValueError("missing or duplicate tiled evidence")
+    if tiles:
+        routes = {path for _,path in tiles}
+        if (len(routes)!=1 or not routes<={0,1} or not all(b in bits for b,_ in tiles)
+                or (h.get("tile_parity") and routes!={h["tile_parity"][-1][1]})):
+            raise ValueError("inconsistent tile dispatch")
     if m=="stripe":
         r["audit"] = audit(dict(r,mode="always"))
     elif r.get("rounds") or "decisions" in r or "audit" in r:
@@ -138,6 +146,10 @@ def process(groups,tok,reviews,*,local=False):
                     or any(h[k]!=v for k,v in h["builds"].items())
                     or any(h[k]!=[2,3,4,6]*2 for k in ("parity_bits","stripe_parity"))):
                 raise ValueError("unexpected resources or parity evidence")
+            parity = h["tile_parity"]
+            if (not parity or parity[-1][1] not in (0,1) or
+                    parity!=[[bit,flag] for flag in (0,parity[-1][1]) for bit in (2,3,4,6)]):
+                raise ValueError("missing reference tile check")
             jobs.add(h["job"])
             runs.add(h["run"])
         if [(r["repeat"],r["mode"]) for r in rows]!=[(i,m) for i in (0,1) for m in order(size,task,i)]:
@@ -191,6 +203,8 @@ def parse(path,run):
     g = trial_log(path,run)
     checks = re.findall(r"(?m)^(?:\S+Z )?STRIPETEST q(\d+) 2048 exact outputs$",path.read_text())
     g["host"]["stripe_parity"] = list(map(int,checks))
+    g["host"]["tile_parity"] = [[int(b),int(v)] for b,v in re.findall(
+        r"(?m)^(?:\S+Z )?TILETEST q(\d+) 128 slabs exact vnni=(\d)$",path.read_text())]
     return g
 
 
