@@ -32,3 +32,11 @@ jobs:
       - run: node --check docs/duel.js && node tests/check_duel.cjs
       - run: python -m unittest discover -s tests -v
       - run: python -m pagemoe plan
+  pair-parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 integrations/llama/pair_check.py
