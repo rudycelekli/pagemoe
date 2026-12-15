@@ -137,9 +137,9 @@ def process(groups,tok,reviews,*,local=False,replica=None):
     return dict(studies=groups,replica=replica,prompts=TASKS,reviews=used,local=local,draft_sha256=GGUF[1][-1])
 
 
-def read_local(path):
+def read_local(path, *, modes=MODES):
     records = [json.loads(line) for line in path.read_text().splitlines()]
-    n = 2*len(MODES)
+    n = 2*len(modes)
     if [r[0] for r in records]!=["HOST"]+["REPLY"]*n+["COMPLETE"] or records[-1][1]!=n:
         raise ValueError("incomplete local trial")
     return dict(host=records[0][1],rows=[r[1] for r in records[1:-1]])
