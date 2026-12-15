@@ -73,7 +73,7 @@ def measure(bins, root, size, task, threads, mode, repeat, *, prompts=TASKS):
                 **timing(capture["token_ms"],stats["request_s"]*1000))
 
 
-def main(*, tasks=TASKS, modes=MODES, sequence=order):
+def main(*, tasks=TASKS, modes=MODES, sequence=order, runner=measure):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("size",choices=RAM)
     p.add_argument("task",choices=tasks)
@@ -126,7 +126,7 @@ def main(*, tasks=TASKS, modes=MODES, sequence=order):
                 print("Starting",mode,repeat,flush=True)
                 if not a.constrained:
                     before = sample()
-                row = measure(bins,root,size,task,a.threads,mode,repeat,prompts=tasks)
+                row = runner(bins,root,size,task,a.threads,mode,repeat,prompts=tasks)
                 if not a.constrained:
                     row.update(before=before,after=sample())
                 record("REPLY",row)

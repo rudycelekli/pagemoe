@@ -41,13 +41,34 @@ def gguf_name(item):
     return f"Qwen3-{item[0]}-{item[1]}.gguf"
 
 
-def verify(path, n, sha):
+def _pipeline(stream, h, block_bytes=2 << 20):
+    """One reader, one ordered SHA-256 state, two alternating buffers."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    if block_bytes <= 0:
+        raise ValueError("invalid buffer size")
+    current, spare = bytearray(block_bytes), bytearray(block_bytes)
+    length = stream.readinto(current)
+    with ThreadPoolExecutor(max_workers=1) as reader:
+        while length:
+            future = reader.submit(stream.readinto, spare)
+            h.update(memoryview(current)[:length])
+            # Finish the hash before the reader may reuse this buffer.
+            length = future.result()
+            current, spare = spare, current
+
+
+def verify(path, n, sha, *, pipeline=False):
     if path.stat().st_size != n:
         raise ValueError(f"wrong size for {path.name}")
     h = hashlib.sha256()
-    with path.open("rb") as f:
-        for block in iter(lambda: f.read(4 << 20), b""):
-            h.update(block)
+    if pipeline and n >= 16 << 20:
+        with path.open("rb", buffering=0) as f:
+            _pipeline(f, h)
+    else:
+        with path.open("rb") as f:
+            for block in iter(lambda: f.read(4 << 20), b""):
+                h.update(block)
     if h.hexdigest() != sha:
         raise ValueError(f"digest mismatch for {path.name}")
 
@@ -89,6 +110,8 @@ def configure(parser):
     parser.add_argument("--threads", type=int, choices=range(1, 17), default=None)
     parser.add_argument("--tokens", type=int, default=512)
     parser.add_argument("--download", action="store_true", help="fetch missing pinned files from Hugging Face")
+    parser.add_argument("--pipeline-verify", action="store_true",
+                        help="overlap file reads with full SHA-256 verification before startup")
     parser.add_argument("--tokenizer", type=Path, help="use an existing tokenizer.json")
     parser.add_argument("--profile-dir",type=Path,help="local timing profiles, defaults to the GGUF cache")
     parser.add_argument("--reserve-restart",action="store_true",
@@ -101,7 +124,7 @@ def configure(parser):
                              "stripe-plain for target only, always for paired drafting or ledger for learned skips")
 
 
-def checkpoint(root, size, draft, tokenizer, download, *, durations=None):
+def checkpoint(root, size, draft, tokenizer, download, *, durations=None, pipeline=False):
     from .qwen import prepare
 
     started = time.monotonic()
@@ -123,7 +146,7 @@ def checkpoint(root, size, draft, tokenizer, download, *, durations=None):
                 raise ValueError(f"missing {name}, use --download to fetch the model files")
             prepare(root, SimpleNamespace(base=base, files={name: spec}),
                     progress=lambda text: print(text, file=sys.stderr))
-        verify(root/name, *spec)
+        verify(root/name, *spec, pipeline=pipeline)
         if durations is not None and name == gguf_name(MODELS_GGUF[size]):
             durations["shared_ms"] = 1000*(time.monotonic()-started)
             started = time.monotonic()
@@ -200,7 +223,8 @@ def _trace_record(line, prefix):
     return line if line.startswith(prefix) else None
 
 
-def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reserve=False, public_trial=False):
+def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reserve=False, public_trial=False,
+          origin=None):
     secret = secrets.token_hex(32)
     headers = {"Authorization": "Bearer "+secret, "Content-Type": "application/json"}
     body = json.dumps(dict(prompt=ids, n_predict=limit, seed=42, temperature=0,
@@ -251,6 +275,8 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
                         raise ValueError(f"local server returned HTTP {response.status}")
                     result = stream_reply(response, len(ids), limit, emit, begin, capture=capture)
                     result.update(setup_s=begin-start, request_s=time.monotonic()-begin)
+                    if origin is not None:
+                        result["request_offset_s"] = begin-origin
                     if capture is not None:
                         capture["peak_rss_bytes"] = None
                         if sys.platform=="linux":
@@ -422,7 +448,9 @@ def ask(args):
         print(json.dumps(dict(admission=admission,threads=args.threads)),file=sys.stderr)
     args.threads = args.threads or 2
     files_start = time.monotonic()
-    path = checkpoint(args.directory, args.size, args.mode not in ("plain","stripe-plain",*LOOKUP), args.tokenizer, args.download)
+    pipeline = getattr(args,"pipeline_verify",False)
+    path = checkpoint(args.directory, args.size, args.mode not in ("plain","stripe-plain",*LOOKUP),
+                      args.tokenizer, args.download, pipeline=pipeline)
     files_s = time.monotonic()-files_start
     tokenizer = Tokenizer.from_file(str(path))
     ids = tokenizer.encode(MODELS["qwen3"].chat(prompt), add_special_tokens=False).ids
@@ -454,13 +482,16 @@ def ask(args):
     cmd = [str(args.binary.resolve()), *flags(args.directory.resolve(), args.size, args.mode, args.threads)]
     before_server_s = time.monotonic()-started
     stats = serve(cmd, args.mode if args.mode in ("pair", *STRIPE, *LEDGER, "device", "wide", "adaptive", "pulse", "screen", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
-                  lambda piece: print(piece, end="", flush=True),prices=prices,reserve=args.reserve_restart)
+                  lambda piece: print(piece, end="", flush=True),prices=prices,reserve=args.reserve_restart,
+                  origin=started)
     print()
     if args.mode in ("device","wide"):
         stats.update(profile_reused=not calibrated,calibration_s=calibration_s,reserve_restart=args.reserve_restart)
-    stats.update(files_s=files_s, before_server_s=before_server_s, elapsed_s=time.monotonic()-started)
+    stats.update(files_s=files_s, before_server_s=before_server_s, elapsed_s=time.monotonic()-started,
+                 pipeline_verify=pipeline)
+    offset = stats.get("request_offset_s", before_server_s + stats["setup_s"])
     if stats.get("first_id_s") is not None:
-        stats["elapsed_to_id_s"] = before_server_s + stats["setup_s"] + stats["first_id_s"]
+        stats["elapsed_to_id_s"] = offset + stats["first_id_s"]
     if stats.get("first_text_s") is not None:
-        stats["elapsed_to_text_s"] = before_server_s + stats["setup_s"] + stats["first_text_s"]
+        stats["elapsed_to_text_s"] = offset + stats["first_text_s"]
     print(json.dumps(dict(mode=args.mode, **stats)), file=sys.stderr)
