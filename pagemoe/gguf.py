@@ -84,6 +84,8 @@ def flags(root, size, mode, threads):
     args = ["-m", str(root/gguf_name(MODELS_GGUF[size])), "-ngl", "0", "-t", str(threads),
             "-tb", str(threads), "-c", "1536", "-np", "1", "--no-warmup", "--no-cache-prompt",
             "--no-repack", "--no-context-shift", "--cache-ram", "0"]
+    if mode=="relay":
+        mode="stripe"
     if mode in STRIPE:
         mode = "stock1" if mode=="stripe" else "plain"
     if mode in LOOKUP or mode in ("probe","probe32"):
@@ -123,10 +125,10 @@ def configure(parser):
                         help="experimental: protect one retry on weak matches with device or wide")
     parser.add_argument("--refresh-device", action="store_true",
                         help="repeat the public cost probe with --mode device or wide")
-    parser.add_argument("--mode", choices=("auto", *STRIPE, "ledger", "always", "pair", "adaptive", "pulse", "screen", "stock1", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="auto",
+    parser.add_argument("--mode", choices=("auto", "relay", *STRIPE, "ledger", "always", "pair", "adaptive", "pulse", "screen", "stock1", "stock2", "ngram", "stock5", "plain", *LOOKUP), default="auto",
                         help="default auto checks memory and storage and only uses an already cached draft. "
                              "On a paired build use stripe for tiled prefill with one draft token, "
-                             "stripe-plain for target only, always for paired drafting or ledger for learned skips")
+                             "relay for paced draft prefill, stripe-plain for target only, always for paired drafting or ledger for learned skips")
 
 
 def checkpoint(root, size, draft, tokenizer, download, *, durations=None, pipeline=False):
@@ -230,6 +232,9 @@ def _trace_record(line, prefix):
 
 def _environment(policy,prices,reserve,public_trial):
     env = {k: os.environ[k] for k in ("HOME", "PATH", "LANG", "TMPDIR") if k in os.environ}
+    if policy=="relay":
+        env["PAGEMOE_RELAY"]="1"
+        policy="stripe"
     stripe = policy in STRIPE
     if stripe:
         env["PAGEMOE_STRIPE"] = "1"
@@ -310,6 +315,7 @@ def _server(command,env,log):
 
 def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reserve=False, public_trial=False,
           origin=None):
+    relay = policy=="relay"
     env,policy,stripe = _environment(policy,prices,reserve,public_trial and capture is not None)
     with tempfile.TemporaryFile() as log:
         with _server(command,env,log) as request:
@@ -317,6 +323,7 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
         log.seek(0)
         prefix = {"wide":b"PMDEVICE ", "probe32":b"PMPROBE ", "device":b"PMDEVICE ", "probe":b"PMPROBE ", "pulse":b"PMPULSE ", "screen":b"PMSCREEN ", "guarded":b"PMGUARD "}.get(
             policy, b"PMMETER " if policy in METERED else (b"PMROUND ",b"PMEDIT "))
+        relay_steps = []
         records = []
         paired, striped, tiles = set(), set(), set()
         if capture is not None and public_trial and policy in LEDGER:
@@ -324,6 +331,8 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
         if capture is not None and policy in ("adaptive","pulse","screen","stock",*LEDGER):
             capture["rounds"] = []
         for line in log:
+            if line.startswith(b"PMRELAY "):
+                relay_steps.append(list(map(int,line.split()[1:])))
             if public_trial and policy in LEDGER and capture is not None and b"PMLEDGER " in line:
                 capture["decisions"].append(list(map(int,line.rsplit(b"PMLEDGER ",1)[1].split())))
             if line.startswith(b"PMTILE "):
@@ -339,6 +348,16 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
                 records.append(record)
             if capture is not None and "rounds" in capture and line.startswith(b"PMROUND "):
                 capture["rounds"].append(list(map(int,line.split()[1:])))
+        if relay:
+            if result["tokens"]>2 and not relay_steps:
+                raise ValueError("missing relay controller, rebuild with --pair")
+            if capture is not None:
+                capture["relay"]=relay_steps
+            result.update(relay_steps=len(relay_steps),relay_offers=sum(x[-1] for x in relay_steps),
+                          relay_slices=sum(x[4]>0 for x in relay_steps),
+                          relay_single_us=relay_steps[-1][3] if relay_steps else None)
+        elif relay_steps:
+            raise ValueError("unexpected relay trace")
         if stripe:
             if not striped.issubset({2,3,4,6}) or (len(ids)>=4 and not striped):
                 raise ValueError("prompt kernel not observed. Rebuild with --pair")
@@ -349,8 +368,9 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
                 capture["tiles"] = result["tiles"]
         elif striped:
             raise ValueError("unexpected prompt kernel")
+        needs_pair=any(x[-1] for x in relay_steps) if relay else result["tokens"]>2
         if policy in ("pair",*LEDGER):
-            if not paired.issubset({2,3,4,6}) or (result["tokens"]>2 and not paired):
+            if not paired.issubset({2,3,4,6}) or (needs_pair and not paired):
                 raise ValueError("pair kernel not observed. Use an AVX2/FMA paired build")
             result["pair_bits"]=sorted(paired)
             if capture is not None:
@@ -372,12 +392,12 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
                 result["work"] = None
             else:
                 result["work"] = audit(rows, result["predictions"])
-        if policy in (*LEDGER,"wide","probe32","device","probe","adaptive", "pulse", "screen", "guarded", *METERED) and result["tokens"] > 2 and not result["controller_rounds"]:
+        if policy in (*LEDGER,"wide","probe32","device","probe","adaptive", "pulse", "screen", "guarded", *METERED) and needs_pair and not result["controller_rounds"]:
             raise ValueError("response unverified, missing PageMoE trace. Check the patched build")
         return result
 
 
-def require_pair(binary, *, ledger=False, stripe=False):
+def require_pair(binary, *, ledger=False, stripe=False, relay=False):
     """Reject unsupported hardware and stale static builds before model I/O."""
     import mmap
     import platform
@@ -397,6 +417,8 @@ def require_pair(binary, *, ledger=False, stripe=False):
             raise ValueError("pair needs the metered executable from integrations/llama/build.sh --pair")
         if stripe and (image.find(b"PMSTRIPE ") < 0 or image.find(b"PMTILE ") < 0):
             raise ValueError("rebuild for four-column prefill with integrations/llama/build.sh --pair")
+        if relay and image.find(b"PMRELAY ") < 0:
+            raise ValueError("rebuild for Relay with integrations/llama/build.sh --pair")
         if ledger and image.find(b"PMLEDGER ") < 0:
             raise ValueError("rebuild for deferred replay with integrations/llama/build.sh --pair")
 
@@ -430,10 +452,10 @@ def ask(args):
     if args.refresh_device and not device:
         raise ValueError("--refresh-device requires --mode device or wide")
     prices = None
-    paired = args.mode in ("pair","stripe",*LEDGER)
-    striped = args.mode in STRIPE
+    paired = args.mode in ("pair","stripe","relay",*LEDGER)
+    striped = args.mode in (*STRIPE,"relay")
     if striped:
-        require_pair(args.binary,ledger=args.mode=="stripe",stripe=True)
+        require_pair(args.binary,ledger=paired,stripe=True,relay=args.mode=="relay")
     elif paired:
         require_pair(args.binary,ledger=args.mode in LEDGER)
     if automatic or device or paired or striped:
@@ -507,7 +529,7 @@ def ask(args):
         print(json.dumps(dict(prices_us=prices)),file=sys.stderr)
     cmd = [str(args.binary.resolve()), *flags(args.directory.resolve(), args.size, args.mode, args.threads)]
     before_server_s = time.monotonic()-started
-    stats = serve(cmd, args.mode if args.mode in ("pair", *STRIPE, *LEDGER, "device", "wide", "adaptive", "pulse", "screen", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
+    stats = serve(cmd, args.mode if args.mode in ("pair", "relay", *STRIPE, *LEDGER, "device", "wide", "adaptive", "pulse", "screen", "guarded", "repair", "align", *METERED) else "stock", ids, args.tokens,
                   lambda piece: print(piece, end="", flush=True),prices=prices,reserve=args.reserve_restart,
                   origin=started)
     print()

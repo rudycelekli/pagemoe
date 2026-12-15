@@ -58,6 +58,7 @@ def pair_sources(root):
 
 def install(root):
     extra = pair_sources(root)
+    extra.append((root/"common/relay.h",Path(__file__).with_name("relay.h").read_text()))
     path = root/"common/speculative.cpp"
     if hashlib.sha256(path.read_bytes()).hexdigest() != "dfe72774215ca3a30111af718fcad60dc4665fd49c43e3ca33ffdc61c2cf98d1":
         raise ValueError("expected clean llama.cpp b13171 common/speculative.cpp")
@@ -76,7 +77,10 @@ def install(root):
             throw std::runtime_error("PageMoE requires one draft-simple slot and minimum draft <= 1");
         }
         // reset here""")
-    insert("        // copy the entries", """        // b13171 rewinds the draft KV before verification. Defer its replay
+    insert("        // copy the entries", """        // Relay owns all draft prefill and replay in draft(). The first
+        // prompt process() precedes begin(), so the flag is read at construction.
+        if (pm.relay.enabled) return true;
+        // b13171 rewinds the draft KV before verification. Defer its replay
         // until we know the committed prefix, then merge with the next call.
         if (pm.active() && pm.pending >= 0) {
             if (batch_in.size() == 0 || batch_in.tokens[0].pos[0] != pm.pending) {
@@ -96,6 +100,26 @@ def install(root):
     insert("            batch.add(dp.id_last, dp.pos0, seq_id, true);", """            if (pm.active()) {
                 if (dp.result_q || !dp.prompt || int(dp.prompt->size()) != dp.pos0) {
                     throw std::runtime_error("PageMoE requires greedy contiguous text without shifts");
+                }
+                if (pm.relay.enabled) {
+                    auto & r = pm.relay;
+                    const int kv = llama_memory_seq_pos_max(llama_get_memory(ctx_dft),seq_id)+1;
+                    const auto now = ggml_time_us();
+                    const auto elapsed = r.step ? now-r.start : 0;
+                    const int take = r.plan(dp.pos0,kv,now);
+                    if (take) {
+                        if (take>int(llama_n_batch(ctx_dft)))
+                            throw std::runtime_error("relay slice exceeds batch capacity");
+                        for (int j=kv;j<kv+take;++j)
+                            batch.add((*dp.prompt)[j], j, seq_id, j==kv+take-1);
+                        if (llama_process(ctx_dft,LLAMA_PROCESS_TYPE_DECODE,batch.get())!=0)
+                            throw std::runtime_error("failed relay slice");
+                        batch.clear();
+                    }
+                    const bool offer = r.commit(kv,take,ggml_time_us()-now);
+                    std::fprintf(stderr,"\\nPMRELAY %d %d %lld %lld %d %lld %d\\n",
+                        dp.pos0,kv,(long long)elapsed,(long long)r.single,take,(long long)r.slice,int(offer));
+                    if (!offer) return;
                 }
                 const int cursor = llama_memory_seq_pos_max(llama_get_memory(ctx_dft), seq_id)+1;
                 const int debt = dp.pos0-cursor;

@@ -10,11 +10,13 @@
 #include <vector>
 #include "pulse.h"
 #include "ledger.h"
+#include "relay.h"
 
 struct pagemoe_policy {
     using ids = std::vector<int32_t>;
     enum mode { stock, deferred, splice, adaptive, pulse, screen, ledger, censored, always };
     pagemoe_ledger learner;
+    pagemoe_relay relay;
     bool trace_ids = false;
     pagemoe_pulse clock;
     // A one-candidate alternative: pay for the draft, optionally decline
