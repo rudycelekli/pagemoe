@@ -1,4 +1,5 @@
 """Opt-in Qwen3 CPU adapter for a local PageMoE build of llama-server."""
+from contextlib import contextmanager
 import hashlib
 import http.client
 import json
@@ -110,6 +111,8 @@ def configure(parser):
     parser.add_argument("--threads", type=int, choices=range(1, 17), default=None)
     parser.add_argument("--tokens", type=int, default=512)
     parser.add_argument("--download", action="store_true", help="fetch missing pinned files from Hugging Face")
+    parser.add_argument("--session",action="store_true",
+                        help="keep a verified server open for independent lines of stdin until EOF")
     parser.add_argument("--pipeline-verify", action="store_true",
                         help="overlap file reads with full SHA-256 verification before startup")
     parser.add_argument("--tokenizer", type=Path, help="use an existing tokenizer.json")
@@ -223,23 +226,18 @@ def _trace_record(line, prefix):
     return line if line.startswith(prefix) else None
 
 
-def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reserve=False, public_trial=False,
-          origin=None):
-    secret = secrets.token_hex(32)
-    headers = {"Authorization": "Bearer "+secret, "Content-Type": "application/json"}
-    body = json.dumps(dict(prompt=ids, n_predict=limit, seed=42, temperature=0,
-                           stream=True, return_tokens=True, cache_prompt=False))
+def _environment(policy,prices,reserve,public_trial):
     env = {k: os.environ[k] for k in ("HOME", "PATH", "LANG", "TMPDIR") if k in os.environ}
     stripe = policy in STRIPE
     if stripe:
         env["PAGEMOE_STRIPE"] = "1"
         policy = "always" if policy=="stripe" else "stock"
-    env.update(PAGEMOE_POLICY=policy, LLAMA_API_KEY=secret)
+    env["PAGEMOE_POLICY"] = policy
     if policy=="pair":
         env.update(PAGEMOE_PAIR="1",PAGEMOE_POLICY="stock")
     if policy in LEDGER:
         env["PAGEMOE_PAIR"] = "1"
-        if public_trial and capture is not None:
+        if public_trial:
             env["PAGEMOE_PUBLIC_TRIAL"] = "1"
     if policy in ("device","wide"):
         if not prices or len(prices)!=(7 if policy=="wide" else 5) or any(type(v) is not int or not 1<=v<=600000000 for v in prices):
@@ -247,7 +245,15 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
         if reserve:
             env["PAGEMOE_RESERVE"]="1"
         env["PAGEMOE_PRICES"] = ",".join(map(str,prices))
-    with tempfile.TemporaryDirectory(dir="/tmp") as folder, tempfile.TemporaryFile() as log:
+    return env,policy,stripe
+
+
+@contextmanager
+def _server(command,env,log):
+    secret = secrets.token_hex(32)
+    headers = {"Authorization": "Bearer "+secret, "Content-Type": "application/json"}
+    env["LLAMA_API_KEY"] = secret
+    with tempfile.TemporaryDirectory(dir="/tmp") as folder:
         path = folder+"/local.sock"
         start = time.monotonic()
         proc = subprocess.Popen([*command, "--host", path, "--no-ui"], env=env, stdin=subprocess.DEVNULL,
@@ -266,25 +272,30 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
                 finally:
                     conn.close()
                 time.sleep(.1)
-            conn = LocalConnection(path, 1500)
-            begin = time.monotonic()
-            try:
-                conn.request("POST", "/completion", body, headers)
-                with conn.getresponse() as response:
-                    if response.status != 200:
-                        raise ValueError(f"local server returned HTTP {response.status}")
-                    result = stream_reply(response, len(ids), limit, emit, begin, capture=capture)
-                    result.update(setup_s=begin-start, request_s=time.monotonic()-begin)
-                    if origin is not None:
-                        result["request_offset_s"] = begin-origin
-                    if capture is not None:
-                        capture["peak_rss_bytes"] = None
-                        if sys.platform=="linux":
-                            for line in Path(f"/proc/{proc.pid}/status").read_text().splitlines():
-                                if line.startswith("VmHWM:"):
-                                    capture["peak_rss_bytes"] = int(line.split()[1])*1024
-            finally:
-                conn.close()
+            def request(ids,limit,emit,*,capture=None,origin=None):
+                body = json.dumps(dict(prompt=ids, n_predict=limit, seed=42, temperature=0,
+                                       stream=True, return_tokens=True, cache_prompt=False))
+                conn = LocalConnection(path, 1500)
+                begin = time.monotonic()
+                try:
+                    conn.request("POST", "/completion", body, headers)
+                    with conn.getresponse() as response:
+                        if response.status != 200:
+                            raise ValueError(f"local server returned HTTP {response.status}")
+                        result = stream_reply(response, len(ids), limit, emit, begin, capture=capture)
+                        result.update(setup_s=begin-start, request_s=time.monotonic()-begin)
+                        if origin is not None:
+                            result["request_offset_s"] = begin-origin
+                        if capture is not None:
+                            capture["peak_rss_bytes"] = None
+                            if sys.platform=="linux":
+                                for line in Path(f"/proc/{proc.pid}/status").read_text().splitlines():
+                                    if line.startswith("VmHWM:"):
+                                        capture["peak_rss_bytes"] = int(line.split()[1])*1024
+                finally:
+                    conn.close()
+                return result
+            yield request
         finally:
             if proc.poll() is None:
                 proc.terminate()
@@ -293,6 +304,14 @@ def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reser
                 except subprocess.TimeoutExpired:
                     proc.kill()
                     proc.wait()
+
+
+def serve(command, policy, ids, limit, emit, *, capture=None, prices=None, reserve=False, public_trial=False,
+          origin=None):
+    env,policy,stripe = _environment(policy,prices,reserve,public_trial and capture is not None)
+    with tempfile.TemporaryFile() as log:
+        with _server(command,env,log) as request:
+            result = request(ids,limit,emit,capture=capture,origin=origin)
         log.seek(0)
         prefix = {"wide":b"PMDEVICE ", "probe32":b"PMPROBE ", "device":b"PMDEVICE ", "probe":b"PMPROBE ", "pulse":b"PMPULSE ", "screen":b"PMSCREEN ", "guarded":b"PMGUARD "}.get(
             policy, b"PMMETER " if policy in METERED else (b"PMROUND ",b"PMEDIT "))
@@ -387,6 +406,9 @@ def ask(args):
         raise ValueError("use 1–512 tokens")
     if not args.binary.is_file() or not os.access(args.binary, os.X_OK):
         raise ValueError("build the executable with integrations/llama/build.sh first")
+    if getattr(args,"session",False):
+        from .resident import interactive
+        return interactive(args)
     prompt = args.prompt if args.prompt is not None else sys.stdin.read(65537)
     if not prompt.strip() or len(prompt) > 65536:
         raise ValueError("expected a nonempty prompt up to 65536 characters")
@@ -489,7 +511,9 @@ def ask(args):
         stats.update(profile_reused=not calibrated,calibration_s=calibration_s,reserve_restart=args.reserve_restart)
     stats.update(files_s=files_s, before_server_s=before_server_s, elapsed_s=time.monotonic()-started,
                  pipeline_verify=pipeline)
-    offset = stats.get("request_offset_s", before_server_s + stats["setup_s"])
+    offset = stats.get("request_offset_s")
+    if offset is None and (stats.get("first_id_s") is not None or stats.get("first_text_s") is not None):
+        offset = before_server_s + stats["setup_s"]
     if stats.get("first_id_s") is not None:
         stats["elapsed_to_id_s"] = offset + stats["first_id_s"]
     if stats.get("first_text_s") is not None:

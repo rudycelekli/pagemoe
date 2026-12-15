@@ -1,6 +1,11 @@
 name: Fresh-process CPU study
 on:
   workflow_dispatch:
+    inputs:
+      session:
+        type: boolean
+        default: false
+        description: Compare independent requests in a resident process
 permissions:
   contents: read
 jobs:
@@ -10,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         size: [14B, 32B-Q2]
-        task: [runs, repair]
+        task: ${{ fromJSON(inputs.session && '["session"]' || '["runs","repair"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     env:
@@ -45,7 +50,9 @@ jobs:
       - name: Compare both orders offline under the memory ceiling
         run: |
           lscpu
+          trial=(research.start_trial "$SIZE" "$TASK" --constrained)
+          if [ "$TASK" = session ]; then trial=(research.session_trial "$SIZE"); fi
           docker run --rm --cpus=2 --cpuset-cpus=0,1 --memory="$RAM" --memory-swap="$RAM" --network=none \
             -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=2 -e PYTHONDONTWRITEBYTECODE=1 \
             -e SIZE -e TASK -v "$RUNNER_TEMP/lab:/lab:ro" -w /lab python:3.12-bookworm \
-            venv/bin/python -m research.start_trial "$SIZE" "$TASK" --constrained
+            venv/bin/python -m "${trial[@]}"
