@@ -6,6 +6,16 @@ thread_local! {
     static SLOTS: RefCell<Vec<Vec<u8>>> = const {RefCell::new(Vec::new())};
 }
 
+// Grow the allocator once for the complete plan. Growing for individual
+// slots can waste nearly one Wasm page per allocation on some layouts.
+#[no_mangle]
+pub extern "C" fn prepare_windows(size: usize) {
+    assert!(size > 0 && size <= 128 * (RAW + 128) + 8 * RAW);
+    SLOTS.with_borrow_mut(|slots| slots.reserve_exact(32));
+    let pool = Vec::<u8>::with_capacity(size + 8192);
+    std::hint::black_box(&pool);
+}
+
 #[no_mangle]
 pub extern "C" fn reserve_window(size: usize) -> usize {
     assert!(size > 0 && size <= 128 * (RAW + 128));

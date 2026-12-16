@@ -36,3 +36,11 @@ of end-to-end generation or physical cold disk performance.
   paired control, wins, paired ratios, nearest-rank p95, four-call totals,
   preparation costs and losses. Compare progressive vs paired and windowed
   vs serial separately. Do not select a different primary after observing data.
+
+### Implementation correction
+
+[Run 49825028438](https://github.com/rudycelekli/pagemoe/actions/runs/49825028438)
+aborted both jobs on the allocation check. No timing artifacts were returned.
+Reproduced locally with fourteen 1,114,112-byte slots taking 16.125 MiB
+under a 16 MiB cap. Reserve the allocator space in one growth before assigning
+slots. Keep this protocol, including all cases and caps, unchanged for rerun.

@@ -40,6 +40,7 @@ export function allocate(module,manifest,limit,mode,serial=false,progressive=fal
   const {reads,slots,kept,pinned}=plan(manifest,limit,serial,progressive);
   const w=new WebAssembly.Instance(module).exports;
   w.begin_expert();
+  w.prepare_windows(slots.reduce((sum,n)=>sum+n,0));
   const offsets=slots.map(n=>w.reserve_window(n));
   const memory=w.memory.buffer.byteLength;
   verify(memory<=limit,'Window exceeds the Wasm budget');
