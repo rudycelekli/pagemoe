@@ -1,0 +1,51 @@
+name: Paired Harbor science trials
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  trial:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        problem: [spin, tables]
+        arm: [relay, qwen3, qwen25, fixed]
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+      PROBLEM: ${{ matrix.problem }}
+      ARM: ${{ matrix.arm }}
+      TASK: ${{ matrix.problem == 'spin' && 'tasks/physical-sciences/physics/spin-glass-groundstate' || 'tasks/mathematical-sciences/operations-research/linked-cell-suppression' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: harbor-framework/terminal-bench-science
+          ref: f81afac4f11048e77a15dfc8fb1dbfb897fea0ce
+          persist-credentials: false
+          path: benchmark
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /${{ env.TASK }}/instruction.md
+            /${{ env.TASK }}/task.toml
+            /${{ env.TASK }}/environment/
+            /${{ env.TASK }}/tests/
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[text]' 'harbor==0.25.0'
+      - name: Score one immutable arm in a new Harbor environment
+        run: |
+          test ! -e "benchmark/$TASK/solution"
+          export PYTHONPATH="$PWD"
+          harbor run -p "benchmark/$TASK" -a research.science_portfolio:PortfolioAgent --jobs-dir "$RUNNER_TEMP/jobs" --force-build
+          python -m research.science_grade "$RUNNER_TEMP/jobs" "$RUNNER_TEMP/$PROBLEM-$ARM.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: science-${{ matrix.problem }}-${{ matrix.arm }}
+          path: ${{ runner.temp }}/${{ matrix.problem }}-${{ matrix.arm }}.json
+          if-no-files-found: error
