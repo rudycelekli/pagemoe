@@ -169,7 +169,8 @@ export async function execute(module,bank,method='packed',progress=()=>{},inspec
           }
           for(const [lane,job] of batch.entries()){
             w.swap_lane(lane);
-            mix(y[job.lane],out,scale,job.p);
+            // Swapping a lane also swaps the allocation behind w.output().
+            mix(y[job.lane],new Float64Array(mem,w.output(),N),scale,job.p);
             w.swap_lane(lane);
           }
         }
