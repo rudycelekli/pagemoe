@@ -1,0 +1,540 @@
+{
+  "revision": "6c3135eb42c8ef2ae46eb693e1a503f57432ff26",
+  "browser": "158.0.8127.88",
+  "numpy": "2.5.5",
+  "training": [
+    3,
+    77,
+    95,
+    117
+  ],
+  "positions": [
+    16,
+    25,
+    36
+  ],
+  "routes": [
+    [
+      51,
+      148,
+      233,
+      102,
+      63,
+      205,
+      97,
+      40
+    ],
+    [
+      246,
+      64,
+      93,
+      134,
+      181,
+      155,
+      192,
+      82
+    ],
+    [
+      203,
+      188,
+      118,
+      86,
+      143,
+      109,
+      126,
+      135
+    ]
+  ],
+  "prefixBytes": 1686473752,
+  "shardBytes": 999292936,
+  "digest": "cf383c4a721ad5088f5b99bab8d29d2c2248a3f01d84b2886487e2d102f3ef46",
+  "experts": {
+    "40": {
+      "hash": "38f8166a1932d501e447ceb727f052048dbdd4c6877475d36757d21c18d49687",
+      "rawBytes": 35651584,
+      "stored": 25689697,
+      "results": [
+        {
+          "scenario": "math",
+          "read": 16903845,
+          "rawRead": 19750912,
+          "pairs": 146,
+          "active": 151,
+          "ms": 297.1000000000349,
+          "rawMs": 117,
+          "nmse": 1.5148087583845466e-13,
+          "zstdRead": 16646412
+        }
+      ],
+      "zstdBytes": 25795509,
+      "indexedZstd": 23252805
+    },
+    "51": {
+      "hash": "29e40f2bd64d57ffc2c9c9803e059f0bbf69dd87222d2bae52d706f1b4f6bcfd",
+      "rawBytes": 35651584,
+      "stored": 24059555,
+      "results": [
+        {
+          "scenario": "math",
+          "read": 17085475,
+          "rawRead": 19947520,
+          "pairs": 164,
+          "active": 167,
+          "ms": 306.5999999999767,
+          "rawMs": 118.60000000003492,
+          "nmse": 1.230195086876325e-14,
+          "zstdRead": 16671730
+        }
+      ],
+      "zstdBytes": 23715621,
+      "indexedZstd": 21312869
+    },
+    "63": {
+      "hash": "560131a21048eb164bccef37de83d0a38d8334cb8340f1d3451731d51aa2b7bf",
+      "rawBytes": 35651584,
+      "stored": 23938636,
+      "results": [
+        {
+          "scenario": "math",
+          "read": 16870748,
+          "rawRead": 19554304,
+          "pairs": 127,
+          "active": 128,
+          "ms": 296.30000000004657,
+          "rawMs": 114.79999999998836,
+          "nmse": 6.322086308136283e-15,
+          "zstdRead": 16474784
+        }
+      ],
+      "zstdBytes": 23541415,
+      "indexedZstd": 21093960
+    },
+    "64": {
+      "hash": "d032169feec82c608bd9b8a9d64ea0831e26a42434de066f80dbfeff687c7601",
+      "rawBytes": 35651584,
+      "stored": 24289586,
+      "results": [
+        {
+          "scenario": "spanish",
+          "read": 16730267,
+          "rawRead": 19406848,
+          "pairs": 117,
+          "active": 120,
+          "ms": 293.9000000000233,
+          "rawMs": 116.79999999998836,
+          "nmse": 3.358209280393977e-14,
+          "zstdRead": 16395344
+        }
+      ],
+      "zstdBytes": 24063628,
+      "indexedZstd": 21611792
+    },
+    "82": {
+      "hash": "7d9ba4d19b15f667cbc8e67f8e3d47b1a8dd4aec2db11eb4696c0a76d52d2cd2",
+      "rawBytes": 35651584,
+      "stored": 23590176,
+      "results": [
+        {
+          "scenario": "spanish",
+          "read": 16612741,
+          "rawRead": 19095552,
+          "pairs": 90,
+          "active": 92,
+          "ms": 290.79999999998836,
+          "rawMs": 115.70000000001164,
+          "nmse": 4.4820064632512045e-15,
+          "zstdRead": 16215301
+        }
+      ],
+      "zstdBytes": 23044030,
+      "indexedZstd": 20785251
+    },
+    "86": {
+      "hash": "72732651c23522aa5eef2e7fcd7976b1c979c16c4eed0dfe21c43c700c979099",
+      "rawBytes": 35651584,
+      "stored": 25036711,
+      "results": [
+        {
+          "scenario": "story",
+          "read": 16468156,
+          "rawRead": 18997248,
+          "pairs": 80,
+          "active": 81,
+          "ms": 289.5,
+          "rawMs": 114.30000000004657,
+          "nmse": 6.1383493963537715e-15,
+          "zstdRead": 16212904
+        }
+      ],
+      "zstdBytes": 24985002,
+      "indexedZstd": 22450993
+    },
+    "93": {
+      "hash": "15eec4047dc571d962855db6cc9941dc04757dfbc718ddcdfec3a4bba23b6218",
+      "rawBytes": 35651584,
+      "stored": 23803319,
+      "results": [
+        {
+          "scenario": "spanish",
+          "read": 16843758,
+          "rawRead": 19488768,
+          "pairs": 126,
+          "active": 130,
+          "ms": 294.4000000000233,
+          "rawMs": 116.20000000001164,
+          "nmse": 7.14476784464581e-15,
+          "zstdRead": 16408950
+        }
+      ],
+      "zstdBytes": 23385389,
+      "indexedZstd": 21063696
+    },
+    "97": {
+      "hash": "7f00002582ab7ae42f9682905042ee3f0435de6a432e5e241ccfc8cc21aa2e97",
+      "rawBytes": 35651584,
+      "stored": 24820542,
+      "results": [
+        {
+          "scenario": "math",
+          "read": 16683664,
+          "rawRead": 19357696,
+          "pairs": 112,
+          "active": 114,
+          "ms": 298.70000000001164,
+          "rawMs": 119.5,
+          "nmse": 1.13222588491027e-14,
+          "zstdRead": 16414491
+        }
+      ],
+      "zstdBytes": 24796440,
+      "indexedZstd": 22159959
+    },
+    "102": {
+      "hash": "643746b022094d4427928b777929d2c8127a45aaf70862d8ef873d7997eb13f9",
+      "rawBytes": 35651584,
+      "stored": 25578980,
+      "results": [
+        {
+          "scenario": "math",
+          "read": 16989620,
+          "rawRead": 19832832,
+          "pairs": 160,
+          "active": 164,
+          "ms": 293.19999999995343,
+          "rawMs": 115.20000000001164,
+          "nmse": 7.726316037389837e-15,
+          "zstdRead": 16722346
+        }
+      ],
+      "zstdBytes": 25705573,
+      "indexedZstd": 23232222
+    },
+    "109": {
+      "hash": "96dfbafa616cbabdc7e2eb7e10f08a1e043cd24d97114714e80f0857b1487d79",
+      "rawBytes": 35651584,
+      "stored": 26541314,
+      "results": [
+        {
+          "scenario": "story",
+          "read": 16778278,
+          "rawRead": 19513344,
+          "pairs": 125,
+          "active": 127,
+          "ms": 291.1000000000349,
+          "rawMs": 116,
+          "nmse": 4.649612164349134e-15,
+          "zstdRead": 16550376
+        }
+      ],
+      "zstdBytes": 26662705,
+      "indexedZstd": 24108029
+    },
+    "118": {
+      "hash": "6df4290ce12e97ca2e84bb7a6d6c932d799200ea2637ed0a09cf925aaa82128e",
+      "rawBytes": 35651584,
+      "stored": 25260577,
+      "results": [
+        {
+          "scenario": "story",
+          "read": 16580405,
+          "rawRead": 19005440,
+          "pairs": 85,
+          "active": 86,
+          "ms": 292.29999999998836,
+          "rawMs": 114.5,
+          "nmse": 2.9503724268273373e-14,
+          "zstdRead": 16307940
+        }
+      ],
+      "zstdBytes": 25171166,
+      "indexedZstd": 22570252
+    },
+    "126": {
+      "hash": "2f11f16fbe26ac12e7c78f44d0b0050d490d90f57e44db56c44c5312f5ca1cf8",
+      "rawBytes": 35651584,
+      "stored": 29171310,
+      "results": [
+        {
+          "scenario": "story",
+          "read": 17392309,
+          "rawRead": 20496384,
+          "pairs": 219,
+          "active": 228,
+          "ms": 304.20000000001164,
+          "rawMs": 119,
+          "nmse": 4.843739879455506e-15,
+          "zstdRead": 17119777
+        }
+      ],
+      "zstdBytes": 29139212,
+      "indexedZstd": 27210131
+    },
+    "134": {
+      "hash": "9d00b92d5a8586a9cf3e8c7ec79000a95c602b132f231d48b019ead25c340fd0",
+      "rawBytes": 35651584,
+      "stored": 25691759,
+      "results": [
+        {
+          "scenario": "spanish",
+          "read": 16639571,
+          "rawRead": 19234816,
+          "pairs": 100,
+          "active": 100,
+          "ms": 293,
+          "rawMs": 115.90000000002328,
+          "nmse": 1.2520963388532474e-14,
+          "zstdRead": 16413428
+        }
+      ],
+      "zstdBytes": 25758271,
+      "indexedZstd": 23181922
+    },
+    "135": {
+      "hash": "34107148f462671f4cd597846851bf6c75e2b5cbcdeac23817ba1b6cc34a473f",
+      "rawBytes": 35651584,
+      "stored": 24321828,
+      "results": [
+        {
+          "scenario": "story",
+          "read": 16499477,
+          "rawRead": 19070976,
+          "pairs": 89,
+          "active": 90,
+          "ms": 287.4000000000233,
+          "rawMs": 115.39999999996508,
+          "nmse": 6.522407604554861e-14,
+          "zstdRead": 16176500
+        }
+      ],
+      "zstdBytes": 24178248,
+      "indexedZstd": 21797293
+    },
+    "143": {
+      "hash": "65622bce97e8f9490c8b34aa5fa4e24b5ac9a4cef4fb9ac32e8b9892d67fd77e",
+      "rawBytes": 35651584,
+      "stored": 25032516,
+      "results": [
+        {
+          "scenario": "story",
+          "read": 16598834,
+          "rawRead": 19202048,
+          "pairs": 97,
+          "active": 97,
+          "ms": 292.79999999998836,
+          "rawMs": 114.70000000001164,
+          "nmse": 4.516828746317593e-15,
+          "zstdRead": 16333914
+        }
+      ],
+      "zstdBytes": 24949625,
+      "indexedZstd": 22425259
+    },
+    "148": {
+      "hash": "f3ac9afbe714c4f579a0c00e1aa2c4b832405ae23e0d82b6de1ccef32d62534d",
+      "rawBytes": 35651584,
+      "stored": 23227616,
+      "results": [
+        {
+          "scenario": "math",
+          "read": 17265710,
+          "rawRead": 20070400,
+          "pairs": 176,
+          "active": 178,
+          "ms": 306.79999999998836,
+          "rawMs": 113.59999999997672,
+          "nmse": 1.5792737274484238e-14,
+          "zstdRead": 16655815
+        }
+      ],
+      "zstdBytes": 22491040,
+      "indexedZstd": 20467488
+    },
+    "155": {
+      "hash": "1b6ef26c3485c0c17aa7daa188d2bbbb1f2b130f280f919e07a11daf6def163b",
+      "rawBytes": 35651584,
+      "stored": 27642710,
+      "results": [
+        {
+          "scenario": "spanish",
+          "read": 17339622,
+          "rawRead": 20357120,
+          "pairs": 207,
+          "active": 211,
+          "ms": 295.5,
+          "rawMs": 113.90000000002328,
+          "nmse": 6.677653121116445e-15,
+          "zstdRead": 17060876
+        }
+      ],
+      "zstdBytes": 27759258,
+      "indexedZstd": 25433499
+    },
+    "181": {
+      "hash": "dc39486e69d2fda930aedf9a0ad21439902de34d247d33f7c66fa29e51ccc1da",
+      "rawBytes": 35651584,
+      "stored": 28280735,
+      "results": [
+        {
+          "scenario": "spanish",
+          "read": 17817121,
+          "rawRead": 21028864,
+          "pairs": 270,
+          "active": 282,
+          "ms": 301.6000000000349,
+          "rawMs": 117.70000000001164,
+          "nmse": 1.1549811499474814e-14,
+          "zstdRead": 17497880
+        }
+      ],
+      "zstdBytes": 28351477,
+      "indexedZstd": 26142971
+    },
+    "188": {
+      "hash": "b080df4d0fb0ad26f20dd2103604b8958b364991d8e02a345a3a7b9b894959a6",
+      "rawBytes": 35651584,
+      "stored": 25629328,
+      "results": [
+        {
+          "scenario": "story",
+          "read": 16386948,
+          "rawRead": 18964480,
+          "pairs": 79,
+          "active": 79,
+          "ms": 282.0999999999767,
+          "rawMs": 114.20000000001164,
+          "nmse": 1.067790366497655e-14,
+          "zstdRead": 16182761
+        }
+      ],
+      "zstdBytes": 25687843,
+      "indexedZstd": 23127382
+    },
+    "192": {
+      "hash": "809d1688e0244e48deb07d7953e368e7513fad0cfcfdeccc5981151df0b4bc4a",
+      "rawBytes": 35651584,
+      "stored": 24434957,
+      "results": [
+        {
+          "scenario": "spanish",
+          "read": 16644751,
+          "rawRead": 19234816,
+          "pairs": 102,
+          "active": 102,
+          "ms": 292,
+          "rawMs": 116.09999999997672,
+          "nmse": 3.2888114788664097e-15,
+          "zstdRead": 16348588
+        }
+      ],
+      "zstdBytes": 24267745,
+      "indexedZstd": 21786775
+    },
+    "203": {
+      "hash": "0a3adb00cbd4c2ee81851d89d0250edd73be08226d4bd4ce0e24331cd97ad0ef",
+      "rawBytes": 35651584,
+      "stored": 25088229,
+      "results": [
+        {
+          "scenario": "story",
+          "read": 16594763,
+          "rawRead": 19202048,
+          "pairs": 97,
+          "active": 99,
+          "ms": 290.3999999999651,
+          "rawMs": 113.40000000002328,
+          "nmse": 8.501343745390214e-15,
+          "zstdRead": 16348570
+        }
+      ],
+      "zstdBytes": 25056473,
+      "indexedZstd": 22455576
+    },
+    "205": {
+      "hash": "60e5a7796a1fa23bd9dad76f24dadcd35022277a37901ccd47671f1775df71be",
+      "rawBytes": 35651584,
+      "stored": 24053642,
+      "results": [
+        {
+          "scenario": "math",
+          "read": 17874237,
+          "rawRead": 21069824,
+          "pairs": 280,
+          "active": 292,
+          "ms": 314.5999999999767,
+          "rawMs": 117.70000000001164,
+          "nmse": 1.1103343528980944e-14,
+          "zstdRead": 17285212
+        }
+      ],
+      "zstdBytes": 23690754,
+      "indexedZstd": 21316696
+    },
+    "233": {
+      "hash": "39e2a1cac1cc3f72e8b2e5a15c8ea26cfffc332c72be5d79975595982cdc3592",
+      "rawBytes": 35651584,
+      "stored": 23696419,
+      "results": [
+        {
+          "scenario": "math",
+          "read": 16868341,
+          "rawRead": 19464192,
+          "pairs": 122,
+          "active": 122,
+          "ms": 295.20000000001164,
+          "rawMs": 118.59999999997672,
+          "nmse": 4.021216299592701e-15,
+          "zstdRead": 16393478
+        }
+      ],
+      "zstdBytes": 23078682,
+      "indexedZstd": 20814484
+    },
+    "246": {
+      "hash": "7c2a8376be9ed6152ff30b68303a27de14ff137e0cf7000c5ba85d532db01938",
+      "rawBytes": 35651584,
+      "stored": 29312755,
+      "results": [
+        {
+          "scenario": "spanish",
+          "read": 17532805,
+          "rawRead": 20602880,
+          "pairs": 230,
+          "active": 236,
+          "ms": 300,
+          "rawMs": 118.09999999997672,
+          "nmse": 2.083802013330869e-14,
+          "zstdRead": 17261477
+        }
+      ],
+      "zstdBytes": 29217822,
+      "indexedZstd": 27351450
+    }
+  },
+  "code": {
+    "docs/expert.mjs": "c8364fd9b17ade218c6dddbf3521111f65d770bcf04623fffa237ed96bd6b003",
+    "docs/expert-select.mjs": "85a3ec8b0198b58c6c8ce8c844be8ecb403e2588bd30bcf5efa2b01930f01625",
+    "research/select_browser.mjs": "ae6b4fa42ffadc19075a1c7545c3bea678ac5e331bc8e03e545e39b4fd6266b4",
+    "research/select_trial.py": "1de28876ab597a8467a54debeb72d87aeeca838fa1abad239879ff22058f569b",
+    "research/expert_trial.py": "3749e067cbaf67c8ece6a18e04c29a0d8b75d4582c6f7187b3d39cafb8980afe"
+  }
+}

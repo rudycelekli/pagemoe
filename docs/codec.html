@@ -96,6 +96,7 @@ summary{cursor:pointer;color:var(--green);font-size:14px;margin:12px 0}
 <p>Picture 64 weights in eight groups. Pair spends two bytes on separate scales for the first and second half. Switch spends one byte on a shared scale and splits the other into eight switches. Each group can dial down the scale to capture finer differences near zero. Switch multiplies the scale by about 0.595. The separate Half control uses 0.5 and has only been tested here on SmolLM2.</p>
 <div class="scroll"><table><thead><tr><th>Bits / weight</th><th>Bytes / 64</th><th>Lower error</th><th>Median error reduction</th><th>Cold estimate</th></tr></thead><tbody id="tiles"></tbody></table></div>
 <p>Lower error counts tiles where Switch beat Pair at equal size. The last column estimates uncached weight bytes per token if we converted every attention, shared and routed projection. The original estimate is 59.87 GB. This is a size calculation. Full Ergo generation and answer quality remain untested.</p>
+<p><a href="expert.html">Run a complete routed expert in your browser →</a></p>
 <p><a href="common.html">Inspect the original byte budget →</a> · <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/codec.md">Read the protocol and limitations →</a></p>
 </section>
 </main>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One real Ergo expert · PageMoE · Gradia Labs</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css">
+<style>
+header,nav,footer,.line{flex-wrap:wrap}nav{gap:16px}
+.intro p,.detail p{max-width:76ch}.intro h1{font-size:clamp(38px,5vw,70px)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:18px}.stats strong{font-size:clamp(26px,3.6vw,48px)}
+.display p{color:#d4e5dc;font-size:15px}.display h2{font-size:25px;margin:12px 0}
+#status{min-height:38px;margin:12px 0}#stop{font-size:14px}#live{margin-top:12px}
+#live div{border-top:1px solid var(--line);padding:6px 0;font:13px var(--mono)}
+#live div:first-child{font-weight:650;color:var(--green)}
+.detail{max-width:100%;padding-top:25px;border-top:1px solid var(--line)}
+.detail h2{font-size:clamp(24px,3vw,35px);margin:8px 0}
+.meter{height:12px;border-radius:3px;overflow:hidden;background:#345049;margin:6px 0 14px}
+.meter i{height:100%;display:block;background:#91a89e}.meter .focus{background:var(--mint)}
+.scroll{overflow:auto;margin:16px 0}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+td,th{text-align:right;border-bottom:1px solid var(--line);padding:10px 12px}th:first-child,td:first-child{text-align:left}
+tr.highlight{background:#e1f7cd}
+#prompt{margin:14px 0}#highlight{color:var(--green);font-weight:600}
+#live small{margin-top:10px}#elapsed{color:var(--green)}
+</style></head>
+<body>
+<header><a class="brand" href="./"><img src="mark.svg" width="34" height="34" alt="">PageMoE</a>
+<nav><a href="#exact">Exact reads</a><a href="#precision">Precision</a><a href="codec.html">SmolLM2</a></nav>
+<a class="repo" href="https://gradiahq.com">Gradia Labs</a></header>
+<main>
+<div class="intro"><div class="eyebrow">Gradia Labs / Amazon Ergo · First routed layer</div>
+<h1>Run one real Ergo expert.</h1>
+<p>Can a browser use fewer bytes and keep the exact same output? Test both projection matrices of one expert on a synthetic input, then explore recorded measurements from eight experts working together. This experiment stops before text generation.</p></div>
+<div class="grid">
+<section class="paper">
+<div class="line"><h2>Expert 40 · This device</h2><button id="stop" hidden>Stop</button></div>
+<p>Fetch 20 verified ranges from Hugging Face, fit shared tables from four other experts and compress 67 million weights locally.</p>
+<button id="run">Download 36.8 MB &amp; test <span>→</span></button>
+<small id="status" role="status">Runs in a worker on your CPU. Uses two synthetic calibration inputs and a third test input. No account or prompt required.</small>
+<div id="live"></div>
+<small id="elapsed"></small>
+<p>All source weights for this expert download before the test. Bytes read count the compressed data used inside the browser. Working memory is higher. The live test uses smaller training samples than the recorded trials.</p>
+<a href="https://huggingface.co/Amazon-FMR/Ergo">Model and license ↗</a>
+</section>
+<section class="display">
+<div class="line"><span class="badge">Recorded · Chrome</span><small>23 experts · 24 calls</small></div>
+<h2>Lossless beat 3-bit on size.</h2>
+<div class="stats"><div><strong id="original"></strong><small>Original MXFP4 · MB</small></div><div><strong id="lossless"></strong><small>Shared tables · MB</small></div></div>
+<div id="meters"></div>
+<p id="cost"></p>
+<small>Storage totals include decoder tables and indexes. Zstandard achieved the smallest archive here.</small>
+</section>
+</div>
+<section id="exact" class="detail">
+<div class="eyebrow">01 / Exact follow-ups</div>
+<h2>Read only the pairs that can change the result.</h2>
+<p>The up projection produces 4,096 numbers. Squared ReLU turns every negative into zero. When both numbers in a pair are zero, the browser skips their down-projection stream. The original codes stay intact. Each stream has its own entry in a small index.</p>
+<label style="margin:16px 0">Study<select id="study"><option value="bank">Table bank · two tokens earlier</option><option value="selective">Scale index · one token earlier</option></select></label>
+<p id="method"></p>
+<div class="scroll"><table><thead><tr><th>Prompt</th><th>All MXFP4</th><th>Raw selected</th><th>Zstd selected</th><th>Shared selected</th><th>Output</th></tr></thead><tbody id="reads"></tbody></table></div>
+<p id="follow"></p>
+<small>Decimal MB per eight-expert request. Logical payload only. Cold requests pay for all shared decoder tables. Output checks cover each expert before normalization. The studies use different positions of the same prompts, so compare methods within each study.</small>
+</section>
+<section id="precision" class="detail">
+<div class="eyebrow">02 / Adaptive precision · Final prompt positions</div>
+<h2>Where do the six bits go?</h2>
+<p>A page links 32 up-projection rows to the down-projection columns they feed. The allocator can spend two, three or four bits in either direction. Every method has the same overall budget, including scales and page tags.</p>
+<label>Recorded prompt<select id="prompt"><option value="math">Math</option><option value="spanish">Spanish</option><option value="story">Story</option></select></label>
+<div class="scroll"><table><thead><tr><th>Up / down</th><th>Relative squared error ↓</th><th>Cosine similarity ↑</th></tr></thead><tbody id="trade"></tbody></table></div>
+<p id="highlight"></p>
+<p id="summary"></p>
+<p>These comparisons use the sum of eight normalized, gate-weighted expert outputs. The shared expert, residual and later layers are excluded. No answer-quality inference follows from these scores.</p>
+<p><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/expert.md">Read methods and results →</a> · <a href="common.html">Full-model byte budget →</a></p>
+</section></main>
+<footer><a href="./">PageMoE experiments</a><a href="https://github.com/rudycelekli/pagemoe">GitHub ↗</a></footer>
+<script type="module" src="expert-page.mjs"></script>
+</body></html>

@@ -4,6 +4,10 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## How much can routed experts share?
+
+[Cross-expert compression and precision](expert.md) · [Run an Ergo expert](https://rudycelekli.github.io/pagemoe/expert.html) · [Initial protocol](expert-plan.md) · [Exact reads](select-plan.md) · [Table bank](bank-plan.md)
+
 ## Can smaller weights preserve the answer?
 
 [Scale switches](codec.md) · [Frozen tile test](codec-plan.md) · [Run the browser experiment](https://rudycelekli.github.io/pagemoe/codec.html)

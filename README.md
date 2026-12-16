@@ -12,6 +12,12 @@
 | Keep a model open for several requests | [Run a local session](integrations/llama/README.md#keep-a-model-open-for-multiple-requests) or [use an existing Ollama Qwen3 4B Instruct file](integrations/llama/README.md#reuse-an-existing-ollama-qwen3-model). |
 | Audit a result | [Inspect recorded replies](https://rudycelekli.github.io/pagemoe/device.html), [replay an edit](https://rudycelekli.github.io/pagemoe/metered.html) or [repeat the comparison](integrations/llama/README.md#compare-on-your-own-computer). |
 
+### Run a real Amazon Ergo expert in your browser
+
+[**Test 67 million weights locally →**](https://rudycelekli.github.io/pagemoe/expert.html) · [Protocols and measured failures](research/expert.md)
+
+A 36.8 MB download tests one complete pair of expert projections with synthetic inputs. Separately, on three public prompt positions in the first routed layer, the shared table bank used 2.3–2.4% fewer logical bytes than indexed Zstandard with the same zero skipping. All 24 expert outputs matched the raw browser computation. One expert overlapped training. Processing was about three times slower than resident raw weights. Full Ergo generation remains untested.
+
 ### Can we cut a model in half and still use it?
 
 [**Try the compression lab →**](https://rudycelekli.github.io/pagemoe/codec.html) · [Method, results and failures](research/codec.md)
