@@ -1,0 +1,27 @@
+name: Ergo attention cache
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  restore:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e . zstandard==0.23.0
+      - name: Compare exact restoration of 11 tiles
+        run: |
+          lscpu
+          python -m research.attention_cache --fetch --record "$RUNNER_TEMP/attention.json"
+          sha256sum "$RUNNER_TEMP/attention.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: attention-measurements
+          path: ${{ runner.temp }}/attention.json
+          if-no-files-found: error

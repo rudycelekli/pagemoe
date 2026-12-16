@@ -1,0 +1,5 @@
+# Exact BF16 cache transfer test
+
+Freeze the packed codec at 8549573. Do not change it on these results. The common projection with the greatest aggregate weight volume is attention. Test the first 2,048 rows of each BF16 attention matrix at layers 1, 16, 32, 48 and 63, plus the first 2,048 output head rows as a separate check. This samples one 32 MiB tile per matrix. Keep each tile's original bytes. No hidden states or model outputs are required.
+
+Compare separate 2 MiB blocks with raw copy, raw BF16 expansion, Zstandard level 1, byte-shuffled Zstandard level 1 and PageMoE's four-bit exponent window. Include an eight-byte length per block for each encoded method. Compare speed to restore **all FP32 words**. Test every reconstructed bit against a separate shift, including on the initial pass. Rotate method order over four repetitions after one warm-up. Record initial encoding time separately. Report results for attention and head separately. This is a RAM restoration benchmark. It excludes storage, multiplication and routing. Compression of these rows establishes no full-model throughput or exact compression ratio for unseen rows.
