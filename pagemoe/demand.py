@@ -80,7 +80,7 @@ class DemandPool:
         self.history = OrderedDict()
         self.used = self.peak = self.builds = self.hits = self.bypasses = 0
 
-    def down(self, key, x, pair):
+    def down(self, key, x, pair, *, immediate=False):
         stage = DemandPages(*pair, min(self.budget, 4 << 20))
         if not self.budget:
             return stage.ordered(x)
@@ -89,7 +89,7 @@ class DemandPool:
             stage.ids, stage.cached, size = old
             self.used -= size
         stage._previous = self.history.pop(key, None)
-        y, stats = stage.apply(x, adaptive=True)
+        y, stats = stage.apply(x, adaptive=not immediate)
         if stage._previous is not None:
             self.history[key] = stage._previous
             if len(self.history) > 4096:
