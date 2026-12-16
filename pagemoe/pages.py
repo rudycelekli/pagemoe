@@ -80,7 +80,7 @@ def spans(rows, gap=0):
 
 
 class Pages:
-    def __init__(self, file, packed, scale):
+    def __init__(self, file, packed, scale, *, tiled=False):
         self.file = file
         self.base = file.tell()
         self.width, half = packed.shape
@@ -88,6 +88,16 @@ class Pages:
         self.stride = self.width // 2
         if self.width % 2 or scale.shape != (self.width, self.channels // 32) or self.channels % 32:
             raise ValueError("expected even output width and 32-channel groups")
+        if tiled:
+            from . import _cpu
+            if packed.dtype != np.uint8 or scale.dtype != np.uint8:
+                raise ValueError("expected byte tensors")
+            raw = _cpu.transpose_pages(np.ascontiguousarray(packed), np.ascontiguousarray(scale), self.width)
+            if file.write(raw) != len(raw):
+                raise OSError("short page write")
+            file.flush()
+            self.size = len(raw)
+            return
         if np.any(scale == 255):
             raise ValueError("invalid E8M0 scale")
         # Transpose pairs of output rows as nibbles. For Ergo one row is 4096 bytes.

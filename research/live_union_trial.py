@@ -27,7 +27,7 @@ TOKENIZER = 'c93b11a3d64e1cd925d2264178fce1741f31bf44d20ee1f2259ea2bdd01f8282'
 METHODS = ['staged', 'mapped', 'lookup', 'direct']
 
 
-def run():
+def run(tiled=False):
     from tokenizers import Tokenizer
     url = f'https://huggingface.co/Amazon-FMR/Ergo/resolve/{REV}/tokenizer.json'
     with urlopen(url, timeout=90) as f:
@@ -45,9 +45,25 @@ def run():
         u, su, d, sd = load(shard, expert)
         callers = np.where(np.any(selected == expert, axis=1))[0]
         with tempfile.TemporaryFile(buffering=0) as f:
-            start = perf_counter()
-            layout = Pages(f, d, sd)
-            build = (perf_counter()-start)*1e3
+            builds = {}
+            for kind in (['base'] if not tiled else (['base', 'tile'] if len(results)%2 else ['tile', 'base'])):
+                file = f if kind=='tile' or not tiled else tempfile.TemporaryFile(buffering=0)
+                start = perf_counter()
+                page = Pages(file, d, sd, tiled=kind=='tile')
+                builds[kind] = (perf_counter()-start)*1e3
+                if file is f:
+                    layout = page
+                else:
+                    other = file
+            if tiled:
+                f.seek(0)
+                other.seek(0)
+                try:
+                    if f.read() != other.read():
+                        raise ValueError('Layout bytes changed')
+                finally:
+                    other.close()
+            build = builds['base']
             # The page writer only sees weights. All gating is done at execution.
             x = relu2(direct(test[callers], u, su, skip=False, parallel=False))
             ref = dense(x, d, sd).astype('d')
@@ -77,7 +93,7 @@ def run():
                     rows.append(dict(method=name, ms=ms, hash=digest, worst=float(max(err))))
             print(expert, callers, cost, {m:median(r['ms'] for r in rows[4:] if r['method']==m)
                                          for m in METHODS}, flush=True)
-            results.append(dict(expert=expert, callers=callers.tolist(), buildMs=build,
+            results.append(dict(expert=expert, callers=callers.tolist(), buildMs=build, tileMs=builds.get("tile"),
                                 bytes=cost, fileBytes=layout.size, rows=rows))
     return dict(revision=REV, commit=os.environ.get('GITHUB_SHA'), ids=ids, routes=selected.tolist(),
                 experts=results, prefixBytes=source, weightBytes=shard.bytes, tokenizer=TOKENIZER)
@@ -87,8 +103,9 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--fetch', action='store_true', required=True)
     p.add_argument('--record', type=Path, required=True)
+    p.add_argument('--tiled', action='store_true')
     args = p.parse_args()
-    data = json.dumps(run(), allow_nan=False, separators=(',', ':')).encode()
+    data = json.dumps(run(args.tiled), allow_nan=False, separators=(',', ':')).encode()
     with args.record.open('xb') as f:
         f.write(data)
     print(sha256(data).hexdigest())

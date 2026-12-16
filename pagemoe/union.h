@@ -72,3 +72,46 @@ done:
     PyBuffer_Release(&data);
     return result;
 }
+
+// Transpose in 32-channel by 128-output tiles. Each destination segment
+// is one cache line at full size. Never expand the matrix to one byte/code.
+static PyObject *transpose_pages(PyObject *self, PyObject *args) {
+    Py_buffer p, s;
+    Py_ssize_t width;
+    if (!PyArg_ParseTuple(args,"y*y*n",&p,&s,&width)) return NULL;
+    PyObject *out=NULL;
+    if (width<=0 || width%2 || !p.len || p.len%width || (p.len/width)%16 ||
+        s.len!=p.len/16 || p.len>PY_SSIZE_T_MAX-s.len || memchr(s.buf,255,s.len)) {
+        PyErr_SetString(PyExc_ValueError,"invalid MXFP4 transpose");
+        goto done;
+    }
+    out=PyBytes_FromStringAndSize(NULL,p.len+s.len);
+    if (!out) goto done;
+    const Py_ssize_t half=p.len/width, stride=width/2;
+    const uint8_t *src=p.buf, *scale=s.buf;
+    uint8_t *dst=(uint8_t*)PyBytes_AS_STRING(out);
+    Py_BEGIN_ALLOW_THREADS
+    for (Py_ssize_t j=0; j<half; j+=16) {
+        for (Py_ssize_t base=0; base<stride; base+=64) {
+            uint8_t tile[32][64];
+            const int n=stride-base<64?(int)(stride-base):64;
+            for (int k=0; k<n; ++k) {
+                const uint8_t *a=src+2*(base+k)*half+j;
+                const uint8_t *b=a+half;
+                for (int i=0; i<16; ++i) {
+                    tile[2*i][k]=(a[i]&15)|(b[i]<<4);
+                    tile[2*i+1][k]=(a[i]>>4)|(b[i]&240);
+                }
+            }
+            for (int i=0; i<32; ++i)
+                memcpy(dst+(2*j+i)*stride+base,tile[i],n);
+        }
+        for (Py_ssize_t r=0; r<width; ++r)
+            dst[p.len+(j/16)*width+r]=scale[r*(half/16)+j/16];
+    }
+    Py_END_ALLOW_THREADS
+done:
+    PyBuffer_Release(&p);
+    PyBuffer_Release(&s);
+    return out;
+}

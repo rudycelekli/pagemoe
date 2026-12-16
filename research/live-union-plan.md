@@ -15,3 +15,14 @@ per-expert medians beats both staged and direct. Evaluate the table
 separately against mapped. Also compare including file construction.
 The up projection, file preparation and router are outside the timed loop.
 Cache state uncontrolled. No cold storage or full model claim.
+
+## Conversion follow-up
+
+The first build overwhelmed five executions. Before rerunning the same
+regression panel, add tiled native transposition that never unpacks the full
+matrix. Alternate construction order by expert, require equal file bytes
+and use the tiled file for all three transposed arms. Exclude output file
+creation from both build times. Include allocation, temporary
+file write and flush in both. Flush does not force physical persistence.
+Compare tiled setup plus all five mapped passes to original direct and
+previous setup plus all five staged passes on the same machine.

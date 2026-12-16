@@ -32,6 +32,22 @@ class LiveUnion(unittest.TestCase):
                         self.assertEqual(cost['bytes'], stats['bytes'])
                         self.assertEqual(cost['channels'], stats['channels'])
 
+    def test_tile_boundaries(self):
+        import io
+        rng = np.random.default_rng(775)
+        for width in [2, 64, 126, 128, 130, 512]:
+            for channels in [32, 64, 192]:
+                p = rng.integers(0, 256, (width, channels//2), dtype='u1')
+                s = rng.integers(0, 255, (width, channels//32), dtype='u1')
+                a, b = io.BytesIO(), io.BytesIO()
+                Pages(a, p, s)
+                Pages(b, p, s, tiled=True)
+                self.assertEqual(a.getvalue(), b.getvalue())
+        for buf, scale, rows in [(b'', b'', 2), (bytes(32), bytes([255, 1]), 2),
+                                 (bytes(32), bytes(2), 3), (bytes(32), bytes(1), 2)]:
+            with self.assertRaises(ValueError):
+                _cpu.transpose_pages(buf, scale, rows)
+
     def test_invalid_storage(self):
         x = np.ones((2, 32), 'f')
         data = bytes(34)

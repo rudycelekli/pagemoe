@@ -21,7 +21,7 @@ jobs:
       - run: |
           lscpu
           python -m unittest discover -s tests -p test_live_union.py
-          python -u -m research.live_union_trial --fetch --record "$RUNNER_TEMP/live.json"
+          python -u -m research.live_union_trial --tiled --fetch --record "$RUNNER_TEMP/live.json"
           sha256sum "$RUNNER_TEMP/live.json"
       - uses: actions/upload-artifact@v4
         with:
