@@ -1,0 +1,38 @@
+import io
+import unittest
+
+import numpy as np
+from pagemoe.demand import DemandPages
+from pagemoe.pages import Pages
+
+try:
+    from pagemoe import _cpu
+except ImportError:
+    _cpu = None
+
+
+@unittest.skipUnless(hasattr(_cpu, 'transpose_live'), 'requires native extension')
+class TestDemand(unittest.TestCase):
+    def test_online_capacity_and_exact_output(self):
+        rng = np.random.default_rng(101)
+        for width in (2, 126, 128, 130, 514):
+            packed = rng.integers(0, 256, (width, 128), dtype='u1')
+            scale = rng.integers(114, 130, (width, 8), dtype='u1')
+            pages = Pages(io.BytesIO(), packed, scale)
+            for cap in (0, 5*width, 512*width):
+                live = DemandPages(packed, scale, cap)
+                for active in ([], [0, 31, 32, 255], [32, 255], [30], range(256), [2, 3]):
+                    x = np.zeros((2, 256), 'f')
+                    x[0, active] = rng.normal(size=len(active))
+                    x[1, active[::2]] = .01
+                    y, stats = live.apply(x)
+                    self.assertEqual(y.tobytes(), pages.apply(x, native=True)[0].tobytes())
+                    self.assertLessEqual(stats['retained'], cap)
+                    if len(active)==2 and cap==512*width:
+                        self.assertEqual(stats['formed'], 0)
+
+    def test_invalid_select(self):
+        ids = lambda v: np.array(v, 'u4')
+        for i,g in [([32],[0]), ([4],[1]), ([1,1],[0]), ([6,4],[0]), ([],[0])]:
+            with self.assertRaises(ValueError):
+                _cpu.transpose_live(bytes(32), bytes(2), ids(i), ids(g), 2)

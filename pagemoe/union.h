@@ -115,3 +115,60 @@ done:
     PyBuffer_Release(&s);
     return out;
 }
+
+// Build only requested code and scale rows from the unmodified checkpoint.
+// The sorted lists are copied before releasing the GIL.
+static PyObject *transpose_live(PyObject *self, PyObject *args) {
+    Py_buffer p,s,ids,groups;
+    Py_ssize_t width;
+    if (!PyArg_ParseTuple(args,"y*y*y*y*n",&p,&s,&ids,&groups,&width)) return NULL;
+    PyObject *out=NULL;
+    uint32_t *index=NULL;
+    const Py_ssize_t n=ids.len/4, m=groups.len/4;
+    if (width<=0 || width%2 || !p.len || p.len%width || (p.len/width)%16 ||
+        s.len!=p.len/16 || p.len>PY_SSIZE_T_MAX-s.len || !n || !m ||
+        ids.len%4 || groups.len%4 || ids.len>PY_SSIZE_T_MAX-groups.len ||
+        n>p.len/width*2 || m>s.len/width) {
+        PyErr_SetString(PyExc_ValueError,"invalid selective transpose");
+        goto done;
+    }
+    index=PyMem_Malloc(ids.len+groups.len);
+    if (!index) { PyErr_NoMemory(); goto done; }
+    memcpy(index,ids.buf,ids.len);
+    memcpy(index+n,groups.buf,groups.len);
+    const Py_ssize_t half=p.len/width, stride=width/2;
+    for (Py_ssize_t i=0;i<n+m;i++) {
+        if (index[i]>=(size_t)(i<n?half*2:half/16) ||
+            (i && i!=n && index[i]<=index[i-1])) {
+            PyErr_SetString(PyExc_ValueError,"invalid row index");
+            goto done;
+        }
+    }
+    out=PyBytes_FromStringAndSize(NULL,n*stride+m*width);
+    if (!out) goto done;
+    const uint8_t *src=p.buf, *scale=s.buf;
+    uint8_t *dst=(uint8_t*)PyBytes_AS_STRING(out);
+    Py_BEGIN_ALLOW_THREADS
+    for (Py_ssize_t base=0;base<stride;base+=64) {
+        const int count=stride-base<64?(int)(stride-base):64;
+        for (Py_ssize_t j=0;j<n;j++) {
+            const uint32_t col=index[j];
+            const uint8_t *a=src+2*base*half+(col>>1);
+            const int shift=(col&1)*4;
+            uint8_t *row=dst+j*stride+base;
+            for (int k=0;k<count;k++) {
+                const Py_ssize_t pos=2*k*half;
+                row[k]=((a[pos]>>shift)&15)|((a[pos+half]>>shift)<<4);
+            }
+        }
+    }
+    for (Py_ssize_t j=0;j<m;j++)
+        for (Py_ssize_t r=0;r<width;r++)
+            dst[n*stride+j*width+r]=scale[r*(half/16)+index[n+j]];
+    Py_END_ALLOW_THREADS
+done:
+    PyMem_Free(index);
+    PyBuffer_Release(&p); PyBuffer_Release(&s);
+    PyBuffer_Release(&ids); PyBuffer_Release(&groups);
+    return out;
+}

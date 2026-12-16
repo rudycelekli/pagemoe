@@ -150,6 +150,8 @@ def main():
     group.add_argument("--prompt")
     run.add_argument("--also-ids", type=int, nargs="+", action="append",
                      help="repeat for independent sequences sharing each layer read with --ids")
+    run.add_argument("--mapped-pages", action="store_true",
+                     help="tiled conversion and live mapped reads with --native and --page-mib")
     run.add_argument("--page-mib", type=int, default=0, help="temporary MXFP4 page cache on disk")
     stream = commands.add_parser("stream", help="explicit on-demand weight reads over HTTPS")
     stream.add_argument("checkpoint", choices=["tiny", "ergo"])
@@ -348,6 +350,7 @@ def main():
                 p.error("--also-ids requires --ids")
             root = tiny(args.dir) if smoke else args.root
             m = Ergo(root, 0 if smoke else args.page_mib, native=not smoke and args.native,
+                     mapped_pages=not smoke and args.mapped_pages,
                      direct_mx=not smoke and args.direct, map_mib=0 if smoke else args.map_mib,
                      common_mib=0 if smoke else args.common_mib,
                      common_raw=not smoke and args.common_raw,

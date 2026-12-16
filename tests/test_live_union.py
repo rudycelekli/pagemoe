@@ -48,6 +48,25 @@ class LiveUnion(unittest.TestCase):
             with self.assertRaises(ValueError):
                 _cpu.transpose_pages(buf, scale, rows)
 
+    def test_autoregressive_reuse(self):
+        from pathlib import Path
+        from test_integration import checkpoint
+        from pagemoe.engine import Ergo
+        with tempfile.TemporaryDirectory() as folder:
+            checkpoint(Path(folder))
+            base = Ergo(folder, 1, native=True)
+            fused = Ergo(folder, 1, native=True, mapped_pages=True)
+            try:
+                for ids in ([2, 3, 15], [1], [9], [4, 2], [13], [17]):
+                    self.assertEqual(base.forward(ids).tobytes(), fused.forward(ids).tobytes())
+                self.assertGreater(fused.pages.hits, 0)
+                self.assertEqual(base.pages.read, fused.pages.read)
+                with self.assertRaises(ValueError):
+                    Ergo(folder, 1, mapped_pages=True)
+            finally:
+                base.close()
+                fused.close()
+
     def test_invalid_storage(self):
         x = np.ones((2, 32), 'f')
         data = bytes(34)

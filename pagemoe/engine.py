@@ -10,7 +10,7 @@ from .storage import Weights
 
 class Ergo:
     def __init__(self, root, page_mib=0, native=False, *, direct_mx=False, map_mib=0,
-                 common_mib=0, common_raw=False, shared_reads=None):
+                 common_mib=0, common_raw=False, shared_reads=None, mapped_pages=False):
         self.weights = root if isinstance(root, Weights) else Weights(root)
         c = self.weights.config
         if (
@@ -35,7 +35,7 @@ class Ergo:
         self.maps = ExpertMaps(map_mib * (1 << 20))
         if self.direct_mx and (not self.mx or page_mib or not hasattr(self.weights, "root")):
             raise ValueError("direct mode needs local MXFP4 shards and no page cache")
-        self.pages = PageCache(page_mib * (1 << 20), native=native)
+        self.pages = PageCache(page_mib * (1 << 20), native=native, mapped=mapped_pages)
         self.eps = c["rms_norm_eps"]
         self.reset()
 

@@ -108,7 +108,7 @@ class Pages:
         file.flush()
         self.size = file.tell() - self.base
 
-    def apply_mapped(self, x, table=True):
+    def apply_mapped(self, x, table=False):
         """Recompute live channels for each new input on a trusted, stable file."""
         from . import _cpu
 
@@ -181,7 +181,10 @@ class Pages:
 class PageCache:
     """Session-private, bounded, temporary. The source checkpoint remains read-only."""
 
-    def __init__(self, budget, native=False):
+    def __init__(self, budget, native=False, mapped=False):
+        if mapped and (not native or not budget):
+            raise ValueError("mapped pages require native execution and a positive page cache")
+        self.mapped = mapped
         self.native = native
         self.budget = budget
         self.entries = OrderedDict()
@@ -194,7 +197,7 @@ class PageCache:
             entry = self.entries[key]
             self.entries.move_to_end(key)
             self.hits += 1
-            y, stats = entry.apply(x, native=self.native)
+            y, stats = entry.apply_mapped(x) if self.mapped else entry.apply(x, native=self.native)
             self.read += stats["bytes"]
             return y
         packed, scale = loader()
@@ -213,7 +216,7 @@ class PageCache:
                 self.file.seek(old.base)
             else:
                 self.file.seek(self.used)
-            self.entries[key] = Pages(self.file, packed, scale)
+            self.entries[key] = Pages(self.file, packed, scale, tiled=self.mapped)
             self.used += size
             self.written += size
         return dense(x, packed, scale, native=self.native)
