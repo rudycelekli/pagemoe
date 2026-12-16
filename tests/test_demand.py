@@ -49,6 +49,40 @@ class TestDemand(unittest.TestCase):
         with self.assertRaises(ValueError):
             _cpu.ordered_down(x,p,s,0)
 
+    def test_model_pool_and_cache_pressure(self):
+        import tempfile
+        from pathlib import Path
+        from pagemoe.demand import DemandPool
+        from pagemoe.engine import Ergo
+        from test_integration import checkpoint
+        p = np.full((64, 16), 19, 'u1')
+        s = np.full((64, 1), 127, 'u1')
+        pool = DemandPool(p.nbytes+s.nbytes)
+        for key in [1,1,1,2,2,2,1]:
+            pool.down(key, np.ones((1,32),'f'), (p,s))
+            self.assertLessEqual(pool.used, pool.budget)
+        self.assertEqual(pool.hits,2)
+        self.assertEqual(len(pool.entries),1)
+        with tempfile.TemporaryDirectory() as d:
+            checkpoint(Path(d))
+            ordered = Ergo(d, ordered_down=True)
+            admitted = Ergo(d, demand_mib=1)
+            try:
+                for _ in range(4):
+                    ordered.reset()
+                    admitted.reset()
+                    for ids in [[2,4,8],[5],[3],[1]]:
+                        a = ordered.forward(ids)
+                        b = admitted.forward(ids)
+                        self.assertEqual(a.tobytes(),b.tobytes())
+                self.assertGreater(admitted.demand.bypasses,0)
+                self.assertLessEqual(admitted.demand.peak,1<<20)
+            finally:
+                ordered.close()
+                admitted.close()
+            self.assertFalse(admitted.demand.entries)
+            self.assertFalse(admitted.demand.history)
+
     def test_invalid_select(self):
         ids = lambda v: np.array(v, 'u4')
         for i,g in [([32],[0]), ([4],[1]), ([1,1],[0]), ([6,4],[0]), ([],[0])]:

@@ -67,3 +67,50 @@ class DemandPages:
             y = np.frombuffer(raw, 'f').reshape(len(x), self.width)
         return y, dict(active=len(active), formed=formed,
                        retained=sum(map(len, self.cached[:2])) if self.cached else 0)
+
+
+class DemandPool:
+    """Per-model LRU. Keep transformed bytes and channel IDs, never source mappings."""
+    def __init__(self, budget):
+        from collections import OrderedDict
+        if type(budget) is not int or budget < 0:
+            raise ValueError("invalid demand budget")
+        self.budget = budget
+        self.entries = OrderedDict()
+        self.history = OrderedDict()
+        self.used = self.peak = self.builds = self.hits = self.bypasses = 0
+
+    def down(self, key, x, pair):
+        stage = DemandPages(*pair, min(self.budget, 4 << 20))
+        if not self.budget:
+            return stage.ordered(x)
+        old = self.entries.pop(key, None)
+        if old:
+            stage.ids, stage.cached, size = old
+            self.used -= size
+        stage._previous = self.history.pop(key, None)
+        y, stats = stage.apply(x, adaptive=True)
+        if stage._previous is not None:
+            self.history[key] = stage._previous
+            if len(self.history) > 4096:
+                self.history.popitem(last=False)
+        if stats.get('bypass'):
+            self.bypasses += 1
+        elif stats['formed']:
+            self.builds += 1
+        elif stats['active']:
+            self.hits += 1
+        size = stats['retained']
+        if size:
+            while self.used + size > self.budget:
+                _, victim = self.entries.popitem(last=False)
+                self.used -= victim[2]
+            self.entries[key] = stage.ids, stage.cached, size
+            self.used += size
+            self.peak = max(self.peak, self.used)
+        return y
+
+    def close(self):
+        self.entries.clear()
+        self.history.clear()
+        self.used = 0

@@ -3,6 +3,7 @@
 import numpy as np
 
 from .common import CommonWeights
+from .demand import DemandPool
 from .core import attend, norm, relu2, residual, route
 from .pages import ExpertMaps, PageCache, dense, direct
 from .storage import Weights
@@ -10,7 +11,8 @@ from .storage import Weights
 
 class Ergo:
     def __init__(self, root, page_mib=0, native=False, *, direct_mx=False, map_mib=0,
-                 common_mib=0, common_raw=False, shared_reads=None, mapped_pages=False):
+                 common_mib=0, common_raw=False, shared_reads=None, mapped_pages=False,
+                 ordered_down=False, demand_mib=0):
         self.weights = root if isinstance(root, Weights) else Weights(root)
         c = self.weights.config
         if (
@@ -31,7 +33,8 @@ class Ergo:
             self.common = CommonWeights(common_mib << 20, packed=not common_raw, reads=shared_reads)
         self.c = c
         self.mx = c.get("quantization_config", {}).get("quant_method") == "mxfp4"
-        self.direct_mx = direct_mx or bool(map_mib)
+        self.demand = DemandPool(demand_mib * (1 << 20)) if ordered_down or demand_mib else None
+        self.direct_mx = direct_mx or bool(map_mib) or self.demand is not None
         self.maps = ExpertMaps(map_mib * (1 << 20))
         if self.direct_mx and (not self.mx or page_mib or not hasattr(self.weights, "root")):
             raise ValueError("direct mode needs local MXFP4 shards and no page cache")
@@ -42,6 +45,8 @@ class Ergo:
     def close(self):
         if self.common:
             self.common.close()
+        if self.demand is not None:
+            self.demand.close()
         self.maps.close()
         self.pages.close()
 
@@ -94,6 +99,8 @@ class Ergo:
             if self.direct_mx:
                 def project(v, suffix, skip):
                     pair = self.maps.pair(prefix + suffix, expert, self.weights.shard)
+                    if self.demand is not None and suffix == "down_proj":
+                        return self.demand.down((layer, int(expert)), v, pair)
                     return direct(v, *pair, skip=skip)
 
                 h = relu2(project(x[rows], "up_proj", False))

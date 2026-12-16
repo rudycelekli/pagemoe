@@ -32,6 +32,7 @@ jobs:
       - run: node tests/check_codec.cjs && node --check docs/codec.mjs && node --check docs/codec-worker.mjs && node --check docs/codec-model.mjs
       - run: node tests/check_expert.mjs
       - run: node tests/check_fleet.mjs && node --check docs/fleet.mjs && node --check docs/fleet-worker.mjs && node --check docs/fleet-prepare.mjs
+      - run: node tests/check_union.mjs && node --check docs/union-ui.mjs && node --check docs/union-worker.mjs
       - run: node tests/check_chain.mjs && node tests/check_unpack.mjs
       - run: node tests/check_adaptive.mjs && node --check docs/adaptive-ui.mjs && node --check docs/adaptive-worker.mjs
       - if: matrix.python == '3.12'

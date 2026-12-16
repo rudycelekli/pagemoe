@@ -150,6 +150,10 @@ def main():
     group.add_argument("--prompt")
     run.add_argument("--also-ids", type=int, nargs="+", action="append",
                      help="repeat for independent sequences sharing each layer read with --ids")
+    run.add_argument("--ordered-down", action="store_true",
+                     help="read MXFP4 rows directly in transposed reduction order")
+    run.add_argument("--demand-mib", type=int, default=0,
+                     help="retain transformed rows after repeated demand (implies --ordered-down)")
     run.add_argument("--mapped-pages", action="store_true",
                      help="tiled conversion and live mapped reads with --native and --page-mib")
     run.add_argument("--page-mib", type=int, default=0, help="temporary MXFP4 page cache on disk")
@@ -351,6 +355,8 @@ def main():
             root = tiny(args.dir) if smoke else args.root
             m = Ergo(root, 0 if smoke else args.page_mib, native=not smoke and args.native,
                      mapped_pages=not smoke and args.mapped_pages,
+                     ordered_down=not smoke and args.ordered_down,
+                     demand_mib=0 if smoke else args.demand_mib,
                      direct_mx=not smoke and args.direct, map_mib=0 if smoke else args.map_mib,
                      common_mib=0 if smoke else args.common_mib,
                      common_raw=not smoke and args.common_raw,
@@ -388,6 +394,10 @@ def main():
                 page_bytes=m.pages.read,
                 page_writes=m.pages.written,
             )
+            if m.demand is not None:
+                result["backend"] = "native-demand" if m.demand.budget else "native-ordered"
+                result["demand"] = dict(builds=m.demand.builds, hits=m.demand.hits,
+                                        bypasses=m.demand.bypasses, peak_bytes=m.demand.peak)
             if common:
                 result["common_bf16"] = common
             if tokenizer:

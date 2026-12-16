@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css">
+<title>Inside Ergo · PageMoE by Gradia Labs</title>
+<style>
+#layers{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:18px 0}
+#layers button{background:#23483f;color:white;border-radius:6px;font:14px var(--mono);padding:12px 0}
+#layers button[aria-pressed=true]{background:var(--mint);color:var(--ink)}
+#layers .global{box-shadow:inset 0 -3px #edb065}
+#layers button:hover{text-decoration:underline}
+#matrix{display:grid;grid-template-columns:repeat(32,1fr);gap:2px;margin:15px 0}
+#matrix i{aspect-ratio:1;background:#305448;border-radius:1px}
+#matrix .hit{background:var(--mint)}#matrix .pred{outline:2px solid #ffae63;z-index:1}
+#trace{min-height:3em}.stats{justify-content:space-between;gap:10px;flex-wrap:wrap}
+.stats strong{font-size:clamp(29px,3.5vw,45px)}
+.track{margin-bottom:10px;height:10px}.track .primary{background:var(--green)}
+.line,nav,header,footer{flex-wrap:wrap}
+#bars{margin:18px 0}#bars b{font:13px var(--mono)}
+#runtime{margin-top:18px}.detail{max-width:900px}
+#file{max-width:100%;font-size:14px;margin:12px 0}
+code{display:block;font:13px/1.6 var(--mono);margin:10px 0;overflow-wrap:anywhere}
+#run{max-width:380px}#note{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+</style></head>
+<body><header><a href="./" class="brand"><img src="mark.svg" width="34" height="34" alt="">PageMoE</a>
+<nav><a href="#replay">Run locally</a><a href="adaptive.html">Calibration</a><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/union.md">Study ↗</a></nav>
+<a class="repo" href="https://gradiahq.com">Gradia Labs</a></header>
+<main><div class="intro"><div class="eyebrow">Gradia Labs / Amazon Ergo · Inference research</div>
+<h1>Which weights can we leave out?</h1>
+<p>Follow four input tokens through consecutive Ergo blocks. When an expert’s neuron stays off for every token that calls it, we can test removing both its input and output weights for this prefix.</p></div>
+<div class="grid">
+<section class="paper">
+<div class="line"><h2>Recorded execution</h2><select id="case" aria-label="Input"><option value="compiler">Compiler · 16 blocks</option><option value="spanish">Spanish · 8 blocks</option></select></div>
+<div class="line" id="runtime"><small>Two passes per strategy</small><select id="host" aria-label="Runtime"><option value="chrome">Chrome</option><option value="node">Node</option></select></div>
+<div id="bars"></div><p id="finding" role="status">Loading verified measurements…</p>
+<small id="setup"></small>
+</section>
+<section class="display">
+<div class="line"><h2>Inside the router</h2><span class="badge" id="badge">Real weights</span></div>
+<div id="layers" aria-label="Choose a block"></div><small>Underlined blocks use global attention.</small>
+<div id="matrix" aria-hidden="true"></div>
+<small>Green shows selected experts. Orange outlines the early guess.</small>
+<div class="stats"><div><strong id="active">—</strong><small>experts used</small></div><div><strong id="guesses">—</strong><small>correct guesses overall</small></div></div>
+<small id="trace" aria-live="polite"></small>
+</section></div>
+<section class="detail"><h2>What the comparison measures</h2>
+<p>Reference uses a compressed file with all connected neurons of the selected experts. Union keeps one set of neurons for all callers. Pipeline adds reads for the next confirmed expert. Forecast starts a read after seeing only 32 of 256 router scores. The full router always decides who runs.</p>
+<p>Each file serves one fixed prefix. Times cover reads, verification and computation on a hosted CPU after setup. The 3 MiB limit covers WebAssembly memory only. JavaScript buffers, the operating system and file preparation need more. This test stops before text generation.</p>
+<p><a href="union.json">Data and per-block hashes</a> · <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/union.md">Results and limitations</a></p>
+</section>
+<section class="detail" id="replay"><h2>Try the scheduler on your device</h2>
+<p>Run a synthetic 16-block test without a download, or choose a trusted local union file. Both schedules run in a browser worker. Your file stays on this device.</p>
+<input id="file" type="file" accept=".pmx" aria-label="Local union file"><button id="clear" hidden>Clear file</button>
+<button id="run">Run synthetic comparison</button><button id="stop" hidden>Stop</button>
+<small id="note" role="status">Synthetic weights use repeated tiles at full matrix dimensions.</small>
+<details><summary>Prepare a real file from a checkout</summary>
+<p>Install Node 22+ and Python. Allow 51 GiB of temporary space for 16 blocks. This downloads public checkpoint slices. The builder verifies the smaller file before saving it.</p>
+<code>python -m pip install -e .<br>python -m research.union_trial --study compiler --fetch --save compiler.pmx<br>node tools/chain.mjs compiler.pmx joined pipeline forecast</code></details>
+</section></main><footer><a href="./">PageMoE · Gradia Labs</a><a href="https://github.com/rudycelekli/pagemoe">GitHub ↗</a></footer>
+<script type="module" src="union-ui.mjs"></script></body></html>

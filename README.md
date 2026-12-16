@@ -12,6 +12,14 @@
 | Keep a model open for several requests | [Run a local session](integrations/llama/README.md#keep-a-model-open-for-multiple-requests) or [use an existing Ollama Qwen3 4B Instruct file](integrations/llama/README.md#reuse-an-existing-ollama-qwen3-model). |
 | Audit a result | [Inspect recorded replies](https://rudycelekli.github.io/pagemoe/device.html), [replay an edit](https://rudycelekli.github.io/pagemoe/metered.html) or [repeat the comparison](integrations/llama/README.md#compare-on-your-own-computer). |
 
+### How much of an expert can we leave on disk?
+
+[**Explore 16 Ergo blocks →**](https://rudycelekli.github.io/pagemoe/union.html) · [Study, raw trials and reproduction](research/union.md)
+
+On a fixed four-token compiler prefix, PageMoE kept the neurons needed by any token using each expert. A prepared file shrank from **20.14 GB to 8.98 GB**. Chrome replay fell from **93.33 to 29.58 seconds** and Node from **51.01 to 19.97 seconds**. Every block matched the original packed run bit for bit across 16 measured passes. Building and checking both files took **521 seconds** on a hosted CPU. The study covers prefill through 16 of 64 blocks. It stops before generation.
+
+Run the synthetic comparison in the browser without model downloads. For a local MXFP4 checkpoint, the [native modes](research/union.md#reproduce) can read original rows in the same order as transformed pages or wait for repeated demand before transforming. On changing first-layer inputs, the simpler ordered kernel won. Predictive reads also failed to beat confirmed reads consistently.
+
 ### Can a laptop learn when to compress and queue?
 
 [**Try the calibration lab →**](https://rudycelekli.github.io/pagemoe/adaptive.html) · [Study, failed hypotheses and raw trials](research/adaptive-ergo.md)
