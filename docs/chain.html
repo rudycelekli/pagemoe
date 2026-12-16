@@ -67,14 +67,14 @@ details{margin:16px 0}summary{cursor:pointer;color:var(--green);font-weight:600}
 <div class="line"><span class="badge" id="phase">Ready</span><small>3 MiB Wasm limit</small></div>
 <div id="steps"></div>
 <div id="result">Two runs, one comparison at every block.</div>
-<small id="foot">The limit covers the WebAssembly allocation. JavaScript, file buffers, preparation and browser overhead are additional. This test ends before text generation.</small>
+<small id="foot">Both schedules use SIMD unpacking. The limit covers the WebAssembly allocation. JavaScript, file buffers, preparation and browser overhead are additional. This test ends before text generation.</small>
 </section>
 </div>
 <section id="evidence">
 <div class="eyebrow">Hosted measurements / Real Amazon Ergo weights</div>
 <h2>Which change saved the most?</h2>
-<p>Choose a five-token prefix and runtime to compare all six methods. The bars show requested file bytes. Time includes reading, verification and computation from a prepared bank.</p>
-<div class="tools"><label>Prefix <select id="prompt"><option value="repeat">Python</option><option value="seed">Story</option></select></label>
+<p>Choose a five-token prefix and runtime to compare the methods tested together. The bars show requested file bytes. Time includes reading, verification and computation from a prepared bank.</p>
+<div class="tools"><label>Prefix <select id="prompt"><option value="python">Python · SIMD study</option><option value="train">Train · SIMD study</option><option value="repeat">Python · pilot</option><option value="seed">Story · pilot</option></select></label>
 <label>Runtime <select id="host"><option value="chrome">Chrome</option><option value="node">Node</option></select></label></div>
 <div id="bars"></div><p id="finding"></p><small id="setup"></small>
 <h3>Which experts were reused?</h3>

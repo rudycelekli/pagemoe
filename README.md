@@ -12,6 +12,14 @@
 | Keep a model open for several requests | [Run a local session](integrations/llama/README.md#keep-a-model-open-for-multiple-requests) or [use an existing Ollama Qwen3 4B Instruct file](integrations/llama/README.md#reuse-an-existing-ollama-qwen3-model). |
 | Audit a result | [Inspect recorded replies](https://rudycelekli.github.io/pagemoe/device.html), [replay an edit](https://rudycelekli.github.io/pagemoe/metered.html) or [repeat the comparison](integrations/llama/README.md#compare-on-your-own-computer). |
 
+### Can a browser and a local CPU run three consecutive Ergo blocks?
+
+[**Try the three-block test →**](https://rudycelekli.github.io/pagemoe/chain.html) · [Methods, controls and raw data](research/chain.md)
+
+Run the dense first block and two routed blocks with the same 2.69 MiB Wasm allocation. Both Chrome and Node computed the routes and matched all output bits across layouts on four five-token prefixes. In the follow-up, SIMD unpacking and queued reads cut elapsed time **1.4–4.2%** against the fastest other method per case. One real prepared bank took **3.65 GB** on disk and a standalone Node comparison peaked at **166.5 MiB**. These are prefix computations. Text generation and weak-laptop validation remain open.
+
+From a checkout, run `node tools/chain.mjs --self-test` with Node 22+ for a synthetic check without downloading weights. After installing PageMoE, use `python -m research.chain_pack --fetch --run repeat.pmx` for the real fixed prefix. Allow 6 GiB free and about 5 GB of downloads. Open that same file in the browser test.
+
 ### Can eight routed experts share a 3 MiB Wasm limit?
 
 [**Run multiple experts in Chrome →**](https://rudycelekli.github.io/pagemoe/fleet.html) · [Code, raw results and limits](research/fleet.md)

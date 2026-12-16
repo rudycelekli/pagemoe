@@ -4,6 +4,10 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## Can one workspace run three consecutive Ergo blocks?
+
+[Browser and local comparison](chain.md) · [Run the experiment](https://rudycelekli.github.io/pagemoe/chain.html) · [Pilot](chain-plan.md) · [SIMD follow-up](chain-followup.md)
+
 ## How can routed experts share one memory limit?
 
 [Shared bank and queue results](fleet.md) · [Run several experts in Chrome](https://rudycelekli.github.io/pagemoe/fleet.html) · [Initial comparison](fleet-plan.md) · [Queue follow-up](queue-plan.md)

@@ -3,7 +3,7 @@ import {fixture} from './chain-fixture.mjs';
 
 self.onmessage=async ({data:file})=>{
   try{
-    const module=await WebAssembly.compileStreaming(fetch('./chain.wasm'));
+    const module=await WebAssembly.compileStreaming(fetch('./chain-fast.wasm'));
     const bank=file?await openBank(file):await fixture();
     const results=[];
     for(const method of ['packedSerial','packed']){

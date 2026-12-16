@@ -16,6 +16,7 @@ import numpy as np
 from pagemoe.core import attend, norm, relu2, residual, route
 from pagemoe.pages import dense
 from pagemoe.storage import REV, Shard, amazon
+from pagemoe.suite import CASES
 from research.expert_trial import PARTS, split
 from research.fleet_trial import PROMPTS
 
@@ -202,7 +203,8 @@ def prepare(path, ids, controls=False):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('path', type=Path)
-    p.add_argument('--study', choices=['repeat', 'seed'], default='repeat')
+    prompts = {**PROMPTS, 'python': CASES['python']}
+    p.add_argument('--study', choices=['repeat', 'seed', 'python', 'train'], default='repeat')
     p.add_argument('--fetch', action='store_true', required=True)
     p.add_argument('--run', action='store_true', help='run both schedules in Node and check every route')
     args = p.parse_args()
@@ -216,15 +218,15 @@ def main():
     # destination even if it appeared while downloading the checkpoint.
     with tempfile.TemporaryDirectory(dir=args.path.parent) as tmp:
         stage = Path(tmp)/'bundle.pmx'
-        _, routes, stats = prepare(stage, PROMPTS[args.study][:5])
+        _, routes, stats = prepare(stage, prompts[args.study][:5])
         os.link(stage, args.path)
     print(json.dumps(stats, indent=2))
     if args.run:
         runner = Path(__file__).resolve().parents[1]/'tools'/'chain.mjs'
         output = subprocess.check_output(['node', str(runner), str(args.path.resolve()),
-                                          'packedSerial', 'packed'], text=True)
+                                          'simdSerial', 'simd'], text=True)
         trials = [json.loads(line) for line in output.splitlines()]
-        if [r['method'] for r in trials] != ['packedSerial', 'packed']:
+        if [r['method'] for r in trials] != ['simdSerial', 'simd']:
             raise ValueError('Missing comparison')
         for row in trials:
             if [c['routes'] for c in row['checkpoints']] != [[], *routes]:

@@ -85,18 +85,20 @@ $('run').onclick=()=>{
   worker.postMessage(real?$('local').files[0]:null);
 };
 
-const labels=['Original · serial','Original · queue','Compact · queue','Shared scales · queue','Fully packed · serial','Fully packed · queue'];
+const labels={rawSerial:'Original · serial',rawQueue:'Original · queue',compact:'Compact · queue',
+  palette:'Shared scales · queue',packedSerial:'Fully packed · serial',packed:'Fully packed · queue',simd:'Packed · SIMD queue'};
 function draw(){
   const d=records[$('prompt').value],rows=d[$('host').value];
   $('bars').replaceChildren();
   for(const [i,[bytes,time]] of rows.entries()){
     const row=element('div','',$('bars'));row.className='row';
-    element('strong',labels[i],row);
+    element('strong',labels[d.methods[i]],row);
     element('i','',element('div','',row)).style.width=(100*bytes/rows[0][0])+'%';
     element('span',gb(bytes),row);element('span',seconds(time),row);
   }
-  const ratio=100*(1-rows[5][1]/rows[2][1]);
-  $('finding').textContent='Packing both experts and dense matrices cut reads by '+(100*(1-rows[5][0]/rows[2][0])).toFixed(1)+
+  const base=rows[d.methods.indexOf('compact')],last=rows.at(-1);
+  const ratio=100*(1-last[1]/base[1]);
+  $('finding').textContent=(d.methods.includes('simd')?'With SIMD, the packed queue':'In the pilot, the packed queue')+' cut reads by '+(100*(1-last[0]/base[0])).toFixed(1)+
     '% versus the compact queue. Elapsed time '+(ratio>0?'fell':'rose')+' by '+Math.abs(ratio).toFixed(1)+'%.';
   $('setup').textContent='Two passes per method in reverse order. Preparing all controls took '+d.setup.toFixed(1)+' s and used '+gb(d.size)+
     ' of disk. These are short prefixes on hosted CPUs.';

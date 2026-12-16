@@ -35,11 +35,11 @@ def check(page, url, screenshot, bank):
     if screenshot:
         page.screenshot(path=screenshot, full_page=True)
     if page.locator('.row').count():
-        for case in ['repeat', 'seed']:
+        for case in ['repeat', 'seed', 'train', 'python']:
             for host in ['node', 'chrome']:
                 page.select_option('#prompt', case)
                 page.select_option('#host', host)
-                assert page.locator('.row').count() == 6 and page.locator('#routes span').count() == 80
+                assert page.locator('.row').count() == (6 if case in ['repeat', 'seed'] else 4) and page.locator('#routes span').count() == 80
                 print(case, host, page.locator('#finding').inner_text())
     elif 'github.io' in url:
         raise ValueError('Missing results')
