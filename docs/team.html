@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>One layer at a time · PageMoE research</title>
+  <link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css">
+  <style>
+    main{padding-bottom:60px}.intro{margin:36px 0}.intro p{max-width:745px}
+    .grid{margin:22px 0;grid-template-columns:1.15fr 1fr}.display p,.display small{color:#c1dbd1}
+    .big{color:var(--mint);font-size:clamp(40px,4.4vw,62px);line-height:1.1;letter-spacing:-.05em;font-weight:650;margin:18px 0 12px}
+    .row{margin:15px 0;font-size:14px;display:grid;grid-template-columns:minmax(126px,1.3fr) 1fr 65px;gap:8px;align-items:center}
+    .row small{text-align:right}.rail{height:12px;border-radius:3px;background:#efefe6;overflow:hidden}
+    .rail i{height:100%;background:#809e91;display:block}.focus i{background:var(--green)}.focus{font-weight:650}
+    .paper small{color:#455e56}.options{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+    hr{border:0;border-bottom:1px solid var(--line);margin:32px 0}h2{font-size:clamp(23px,2.5vw,30px);line-height:1.2;margin:8px 0}
+    .line{flex-wrap:wrap}table{width:100%;border-collapse:collapse;font-size:14px;margin:16px 0}
+    th,td{padding:11px 5px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+    th:first-child,td:first-child{text-align:left}.active{background:#eefadf}label{flex-wrap:wrap}
+    a{font-weight:550}select{max-width:100%}.explain{max-width:900px}.display hr{border-color:#3e6256;margin:18px 0}
+    @media(max-width:830px){.grid{grid-template-columns:1fr}nav{display:none}.row{font-size:13px;grid-template-columns:1.5fr .9fr 60px;gap:4px}th,td{font-size:12px;padding:10px 3px}.intro{margin:24px 0}.intro p{font-size:16px}}
+  </style>
+</head>
+<body>
+<header><a class="brand" href="./"><img src="mark.svg" width="36" height="36" alt="">PageMoE</a>
+<nav><a href="#memory">Memory</a><a href="#science">Science</a><a href="#transfer">Transfer</a></nav>
+<a class="repo" href="https://github.com/rudycelekli/pagemoe/blob/main/research/science-team.md">Methods ↗</a></header>
+<main>
+<div class="intro" id="memory">
+  <div class="eyebrow">Gradia Labs &nbsp; / &nbsp; CPU inference &nbsp; / &nbsp; Research notes</div>
+  <h1>One layer at a time</h1>
+  <p>Two small language models ranked ways to solve two scientific problems. We reduced the memory needed to rank the options. Both problems remain unsolved by our system.</p>
+</div>
+<p id="error" role="alert"></p>
+<div class="grid">
+  <section class="paper">
+    <div class="options"><h2>Same inputs, one CPU host</h2>
+    <label>Compare <select id="measure"><option value="peak">Peak RAM</option><option value="seconds">Elapsed time</option><option value="bytes">Weight reads</option></select></label></div>
+    <div id="bars"></div>
+    <small id="measureNote"></small>
+  </section>
+  <section class="display">
+    <div class="line"><b>Two-model replay</b><span class="badge">Ranking only</span></div>
+    <div class="big" id="reduction"></div>
+    <p id="finding"></p>
+    <hr><p id="matches"></p>
+    <small>Excludes the solver, grader, parent process and operating system file cache. Separate workers run one after the other.</small>
+  </section>
+</div>
+<p class="explain">Both models read the same instructions twice, with the options in opposite order. The new path computes the shared opening once per model, reuses the current layer’s weights and keeps only that layer’s attention history. It scores just the six possible answer letters.</p>
+<p id="mac"></p>
+<hr>
+<div class="eyebrow" id="science">Terminal-Bench-Science &nbsp; / &nbsp; Official grading</div>
+<div class="options"><h2>Did the team solve anything?</h2>
+<label>Task <select id="task"><option value="spin">Spin glass · physics</option><option value="tables">Linked tables · statistics</option></select></label></div>
+<div class="grid">
+  <section class="paper"><h3 id="challenge"></h3>
+    <table><thead><tr><th>Strategy</th><th>Choices</th><th>Agent time</th><th>Reward</th></tr></thead><tbody id="trials"></tbody></table>
+    <small>Numbers identify two of six search strategies. Time excludes environment setup, model download and grading. Each row ran in its own environment.</small>
+  </section>
+  <section class="display"><b>Team result</b><div class="big" id="result"></div><p id="taskNote"></p><hr><small id="officialPeak"></small></section>
+</div>
+<p>We designed tools for these public instructions before running the official verifier. Models selected strategies from a fixed menu. This is a task-specific pilot, with no leaderboard claim. <a href="https://github.com/rudycelekli/pagemoe/actions/runs/49914960517">Eight Harbor runs ↗</a></p>
+<hr>
+<div class="eyebrow" id="transfer">MMLU-Pro &nbsp; / &nbsp; 84 fresh questions across 14 subjects</div>
+<div class="options"><h2>What does a second model add?</h2><label>Experiment <select id="mode"><option value="relay">Live advice</option><option value="distilled">Remove the donor</option></select></label></div>
+<div class="grid">
+<section class="paper"><h3>Correct answers</h3><div id="scores"></div><small>Each subject uses calibration from the other 13 subjects of our earlier pilot. These questions were excluded from that pilot. Public pretraining exposure is unknown.</small></section>
+<section class="display"><b>Compared with calibrated Qwen3</b><div class="big" id="delta"></div><p id="paired"></p><hr><small id="explanation"></small></section>
+</div>
+<hr>
+<div class="eyebrow">Post-hoc replay &nbsp; / &nbsp; Adaptive precision</div>
+<h2>Ask for more detail only on close calls</h2>
+<p id="precision"></p>
+<hr>
+<div class="eyebrow">Follow-up &nbsp; / &nbsp; Generated physics problems</div>
+<h2>Can a weaker search help fix a stronger one?</h2>
+<p id="merge"></p><p id="repair"></p>
+<p>These experiments reused model-selected strategies on synthetic data. The language models never saw these grids. <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/spin-repair-plan.md">Repair protocol ↗</a></p>
+<hr>
+<p><a href="pilots.html">Earlier pilots</a> · <a href="science-team.json">Chart data</a> · <a href="https://github.com/rudycelekli/pagemoe/tree/main/results/science-team">Raw measurements ↗</a></p>
+</main>
+<script src="team.js"></script>
+</body></html>

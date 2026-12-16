@@ -14,7 +14,11 @@
 
 ### Do small models help each other on scientific work?
 
-[Explore the two pilots](https://rudycelekli.github.io/pagemoe/pilots.html) · [Public benchmark pilots and limitations](research/public-pilots.md) · [Official Harbor run](https://github.com/rudycelekli/pagemoe/actions/runs/49911579515)
+[Explore the new two-model experiment](https://rudycelekli.github.io/pagemoe/team.html) · [Run the local ranker](research/science-team.md#try-it-locally) · [Protocol](research/science-team-plan.md)
+
+The team, each model alone and fixed tools all scored **0/2** in eight new Terminal-Bench-Science trials. In a separate CPU replay, the new scoring path cut peak worker RAM from **1,012 to 170 MiB** and scoring time from **412 to 239 seconds** versus loading both models together. All eight score vectors matched. On a 24 GiB Mac, peak worker RSS was **209 MiB**. This covers ranking six choices with two small Qwen models. The solver and grader require additional memory.
+
+[Explore the earlier pilots](https://rudycelekli.github.io/pagemoe/pilots.html) · [Public benchmark pilots and limitations](research/public-pilots.md) · [Official Harbor run](https://github.com/rudycelekli/pagemoe/actions/runs/49911579515)
 
 On one Terminal-Bench-Science task a constrained agent tried six statistical methods and submitted a program. The official grader returned **0**. On 70 MMLU-Pro questions, voting tied the strongest single model at **12 correct**. Neither is a full benchmark score. These trials used complete small models, separately from the news classifier.
 
