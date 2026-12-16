@@ -2,13 +2,15 @@
 
 import numpy as np
 
+from .common import CommonWeights
 from .core import attend, norm, relu2, residual, route
 from .pages import ExpertMaps, PageCache, dense, direct
 from .storage import Weights
 
 
 class Ergo:
-    def __init__(self, root, page_mib=0, native=False, *, direct_mx=False, map_mib=0):
+    def __init__(self, root, page_mib=0, native=False, *, direct_mx=False, map_mib=0,
+                 common_mib=0, common_raw=False, shared_reads=None):
         self.weights = root if isinstance(root, Weights) else Weights(root)
         c = self.weights.config
         if (
@@ -22,6 +24,11 @@ class Ergo:
             or c.get("quantization_config", {}).get("quant_method") not in (None, "mxfp4")
         ):
             raise ValueError("unsupported Ergo configuration")
+        self.common = None
+        if common_mib or shared_reads is not None or common_raw:
+            if not hasattr(self.weights, "root") or (common_raw and not common_mib):
+                raise ValueError("common cache requires local weights and a budget for raw mode")
+            self.common = CommonWeights(common_mib << 20, packed=not common_raw, reads=shared_reads)
         self.c = c
         self.mx = c.get("quantization_config", {}).get("quant_method") == "mxfp4"
         self.direct_mx = direct_mx or bool(map_mib)
@@ -33,6 +40,8 @@ class Ergo:
         self.reset()
 
     def close(self):
+        if self.common:
+            self.common.close()
         self.maps.close()
         self.pages.close()
 
@@ -46,13 +55,18 @@ class Ergo:
         tensor = shard.info[name]
         rows, cols = tensor["shape"]
         block = max(1, (32 << 20) // (cols * (4 if tensor["dtype"] == "F32" else 2)))
-        if rows <= block:
+        common = self.common if tensor["dtype"] == "BF16" else None
+        sparse = not transpose and name.endswith(".feed_forward.shared_down_proj")
+        if rows <= block and not common:
             w = shard.get(name)
             return x @ (w.T if transpose else w)
         out = np.zeros((len(x), rows if transpose else cols), "f")
         for a in range(0, rows, block):
             b = min(a + block, rows)
-            w = shard.get(name, a, b - a).reshape(-1, cols)
+            if common:
+                w = common.tile(shard, name, a, b, cols, x[:, a:b] if sparse else None)
+            else:
+                w = shard.get(name, a, b - a).reshape(-1, cols)
             if transpose:
                 out[:, a:b] = x @ w.T
             else:
@@ -109,6 +123,8 @@ class Ergo:
         c = self.c
         if not chunks or len(chunks) != len(states):
             raise ValueError("one state per sequence required")
+        if self.common:
+            self.common.refresh()
         spans = []
         end = 0
         for ids, (pos, _) in zip(chunks, states):

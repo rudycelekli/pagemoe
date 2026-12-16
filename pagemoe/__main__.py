@@ -38,6 +38,23 @@ def tiny(root):
     return root
 
 
+def ergo_traffic():
+    parts = dict(
+        attention=64*(10240+8192)*8192*2,
+        dense_ffn=2*32768*8192*2,
+        shared_up=63*8192*8192*2,
+        shared_down=63*8192*8192*2,
+        routed_up=63*8*4096*8192*17//32,
+        routed_down=63*8*4096*8192*17//32,
+        head=262144*8192*2,
+        gates=63*8192*256*2,
+        # F32 embedding, final norm, 6 norms/gates per block, Q/K scales,
+        # 8 routed norms, shared norm and 256 router biases per sparse layer.
+        other=2*8192*4 + 64*(6*8192+2*128)*4 + 63*(9*8192+256)*4,
+    )
+    return dict(one_position_bytes=sum(parts.values()), components=parts)
+
+
 def plan(context, root):
     if not 1 <= context <= 1048576:
         raise ValueError("context must be in [1, 1048576]")
@@ -47,6 +64,8 @@ def plan(context, root):
     return dict(
         checkpoint="Amazon-FMR/Ergo",
         tensor_bytes=size,
+        # Single input ID, cold logical tensor payload, excluding shard headers.
+        traffic=ergo_traffic(),
         free_bytes=free,
         free_space_covers_tensor_payload=free >= size,
         context=context,
@@ -121,6 +140,11 @@ def main():
     )
     run.add_argument("--map-mib", type=int, default=0,
                      help="retain original expert mappings up to this many MiB (implies --direct)")
+    run.add_argument("--common-mib", type=int, default=0,
+                     help="RAM ceiling for losslessly cached BF16 projection blocks (needs CPU extension)")
+    run.add_argument("--common-raw", action="store_true", help="cache uncompressed BF16 blocks instead")
+    run.add_argument("--shared-reads", type=int,
+                     help="cap reads per 32 MiB shared down tile, 0 means all exact nonzero runs")
     group = run.add_mutually_exclusive_group(required=True)
     group.add_argument("--ids", type=int, nargs="+")
     group.add_argument("--prompt")
@@ -324,7 +348,10 @@ def main():
                 p.error("--also-ids requires --ids")
             root = tiny(args.dir) if smoke else args.root
             m = Ergo(root, 0 if smoke else args.page_mib, native=not smoke and args.native,
-                     direct_mx=not smoke and args.direct, map_mib=0 if smoke else args.map_mib)
+                     direct_mx=not smoke and args.direct, map_mib=0 if smoke else args.map_mib,
+                     common_mib=0 if smoke else args.common_mib,
+                     common_raw=not smoke and args.common_raw,
+                     shared_reads=None if smoke else args.shared_reads)
             tokenizer = None
             if not smoke and args.prompt is not None:
                 from tokenizers import Tokenizer
@@ -340,6 +367,7 @@ def main():
                     output = m.generate_many([ids, *args.also_ids], args.tokens)
                 else:
                     output = list(m.generate(ids, 6 if smoke else args.tokens))
+                common = m.common.stats() if m.common else None
             finally:
                 m.close()
             result = dict(
@@ -357,6 +385,8 @@ def main():
                 page_bytes=m.pages.read,
                 page_writes=m.pages.written,
             )
+            if common:
+                result["common_bf16"] = common
             if tokenizer:
                 result["text"] = tokenizer.decode(output)
             if smoke and output != [192220, 159733, 157013, 39768, 4986, 160121]:

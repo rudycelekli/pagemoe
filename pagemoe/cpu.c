@@ -248,7 +248,10 @@ done:
 }
 #include "reader.h"
 #include "ans.h"
+#include "bf16.h"
 static PyMethodDef methods[]={
+    {"pack_bf16",pack_bf16,METH_VARARGS,"Pack an exact BF16 cache block."},
+    {"expand_bf16",expand_bf16,METH_VARARGS,"Expand a BF16 cache block into FP32."},
     {"direct",direct,METH_VARARGS,"MXFP4 projection from original rows."},
     {"grouped",grouped,METH_VARARGS,"Gather from compact scale rows."},
     {"codec",codec,METH_VARARGS,"Encode or decode a scale row."},

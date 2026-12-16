@@ -1,0 +1,49 @@
+name: Ergo shared CPU replay
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[text]'
+      - run: |
+          python -c 'from pagemoe import _cpu; assert _cpu.pack_bf16'
+          python -m unittest discover -s tests -p test_common.py -v
+          lscpu
+      - name: Collect original weights using public token IDs
+        run: python -m research.shared_collect --fetch "$RUNNER_TEMP/ergo"
+      - name: Check each output and account for every projection byte
+        run: |
+          python -m research.shared --directory "$RUNNER_TEMP/ergo" --record "$RUNNER_TEMP/measurements.json"
+          sha256sum "$RUNNER_TEMP/measurements.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shared-measurements
+          path: ${{ runner.temp }}/measurements.json
+          if-no-files-found: error
+  tiny:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m pip install -e '.[text]'
+          python3 -m pagemoe tiny --dir "$RUNNER_TEMP/tiny" > "$RUNNER_TEMP/reference.json"
+          python3 -m pagemoe run "$RUNNER_TEMP/tiny" --ids 2 42 123 --tokens 6 --common-mib 4 --shared-reads 16 > "$RUNNER_TEMP/test.json"
+          cat "$RUNNER_TEMP/test.json"
+          python3 -c 'import json,sys; a,b=[json.load(open(f)) for f in sys.argv[1:]]; assert a["generated"]==b["generated"]' "$RUNNER_TEMP/reference.json" "$RUNNER_TEMP/test.json"
