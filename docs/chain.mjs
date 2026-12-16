@@ -1,3 +1,4 @@
+import {forecast,lookahead} from './early-route.mjs';
 import {controller} from './controller.mjs';
 import {sha,verify} from './window-core.mjs';
 import {mix,width as N,slotBytes as SLOT} from './fleet-pack.mjs';
@@ -15,14 +16,17 @@ export async function openBank(file) {
   verify(Number.isSafeInteger(end)&&end>0,'Truncated bank');
   const tail=await read(file,end,44);
   const length=new DataView(tail.buffer).getUint32(32,true);
-  verify(decoder.decode(tail.slice(36))==='PMCHAIN1'&&length<=16*1024*1024&&length<end,'Invalid bank');
+  const magic=decoder.decode(tail.slice(36));
+  verify(['PMCHAIN1','PMUNION1'].includes(magic)&&length<=16*1024*1024&&length<end,'Invalid bank');
   const data=await read(file,end-length,length);
   const digest=await sha(data);
   verify(digest===hex(tail.slice(0,32)),'Index digest mismatch');
-  const {ids,revision:rev,files,palettes,controls=false,depth=3,dual=controls,groups={}}=JSON.parse(decoder.decode(data));
+  const {ids,revision:rev,files,palettes,controls=false,depth=3,dual=controls,groups={},seal=null}=JSON.parse(decoder.decode(data));
   verify(rev===revision&&Array.isArray(ids)&&ids.length>=1&&ids.length<=8&&
     ids.every(v=>Number.isInteger(v)&&v>=0&&v<262144),'Unsupported prompt');
-  verify(Number.isInteger(depth)&&depth>=3&&depth<=8&&typeof dual==='boolean','Unsupported depth');
+  verify(Number.isInteger(depth)&&depth>=3&&depth<=16&&typeof dual==='boolean','Unsupported depth');
+  verify(magic==='PMUNION1'?Array.isArray(seal)&&seal.length===depth&&!dual&&ids.length===4:
+    seal===null,'Invalid reference checkpoints');
   for(let layer=1;layer<depth;layer++){
     const p=palettes[layer];
     verify(Array.isArray(p)&&p.length===15&&new Set(p).size===15&&
@@ -55,7 +59,7 @@ export async function openBank(file) {
     }
   }
   verify(runs.size===Object.keys(groups).length,'Overlapping or missing read groups');
-  return {ids,files,palettes,controls,depth,dual,runs,digest,indexBytes:length+44,file};
+  return {ids,files,palettes,controls,depth,dual,seal,runs,digest,indexBytes:length+44,file};
 }
 
 // Restore the compact page in the weight slot, preserving every scale byte.
@@ -113,20 +117,22 @@ export async function execute(module,bank,method='packed',progress=()=>{},inspec
     stats.bytes+=n;stats.reads++;
     return {buf,kind};
   }
-  // Hold only the next verified block in flight. A failed prefetch cannot enter Wasm.
-  async function* stream(list) {
-    const schedule=i=>{
-      const run=options.grouped&&bank.runs?.get(list[i]);
-      const join=run&&i+run.count<=list.length;
-      const pending=load(join?run.range:list[i]);
-      pending.catch(()=>{});
-      return {pending,count:join?run.count:1};
-    };
-    let next=schedule(0);
+  function schedule(list,i=0){
+    const run=options.grouped&&bank.runs?.get(list[i]);
+    const join=run&&i+run.count<=list.length;
+    const range=join?run.range:list[i];
+    const pending=load(range);
+    pending.catch(()=>{});
+    return {pending,count:join?run.count:1,bytes:range[1]};
+  }
+  const ahead=lookahead(schedule);
+  if(options.pipeline)Object.assign(stats,{predictions:[],prefetches:0});
+  async function* stream(list,first=null) {
+    let next=first||schedule(list);
     for(let i=0;i<list.length;){
       const {pending,count}=next;
       const packet=await pending;
-      if(i+count<list.length)next=schedule(i+count);
+      if(i+count<list.length)next=schedule(list,i+count);
       if(count===1){yield packet;i++;continue;}
       let pos=0;
       for(let j=0;j<count;j++){
@@ -150,7 +156,7 @@ export async function execute(module,bank,method='packed',progress=()=>{},inspec
     const base=layer+'.',ff='feed_forward.',begin=performance.now();
     const get=(s,n)=>vector(base+s,n);
     const normalize=async (x,s)=>{const scale=await get(s);return x.map(v=>norm(v,scale));};
-    async function matrix(x,name,rows) {
+    async function matrix(x,name,rows,early=null) {
       const cols=x[0].length, per=SLOT/2/cols;
       const layout=usePacked=>blocks(base+name+(usePacked?'':'.raw'),rows/per);
       const ys=x.map(()=>new Float32Array(rows));
@@ -175,6 +181,7 @@ export async function execute(module,bank,method='packed',progress=()=>{},inspec
             for(let i=0;i<per;i++)for(let j=0;j<lanes;j++)dest[p+j][offset+i]=out[i*lanes+j];
           }
           offset+=per;
+          if(early&&offset===32)early(dest.map(row=>row.subarray(0,32)));
         }
       }
       if(policy&&bank.dual&&!policy.choices.dense){
@@ -200,19 +207,42 @@ export async function execute(module,bank,method='packed',progress=()=>{},inspec
     const routes=[];
     if(layer){
       y=(await normalize(y,ff+'shared_expert_output_norm.scale')).map(v=>new Float64Array(v));
-      const logits=await matrix(hidden,ff+'gate_kernel',256);
+      let guess=null;
       const bias=await get(ff+'router_bias',256);
+      const logits=await matrix(hidden,ff+'gate_kernel',256,options.predict?partial=>{
+        const id=forecast(partial,bias.subarray(0,32));
+        const issued=ahead.start(id,bank.files[base+'e'+id]);
+        guess={layer,id,issued};
+      }:null);
       const tile=logits.map((v,i)=>({x:hidden[i],...route(v,bias)}));
       routes.push(...tile.map(r=>r.ids));
-      for(const [id,jobs] of tasks(tile)){
-        const scale=await get(ff+'expert_output_norm.scale'+id);
+      const queue=tasks(tile);
+      if(guess){
+        const rank=queue.findIndex(([id])=>id===guess.id);
+        stats.predictions.push({...guess,rank});
+        if(rank<0)await ahead.drain();
+      }
+      for(const [q,[id,jobs]] of queue.entries()){
         const list=blocks(base+'e'+id+suffix,128);
+        let first=null;
+        if(options.pipeline){
+          ahead.start(id,list);
+          first=ahead.take(id,list);
+          if(first)stats.prefetches++;
+          if(q+1<queue.length){
+            const next=queue[q+1][0];
+            ahead.start(next,blocks(base+'e'+next+suffix,128));
+          }
+        }
+        const scale=await get(ff+'expert_output_norm.scale'+id);
         // Queue only actual demand. Replay each block across the active
         // lanes before eviction, without changing the per-position sum.
         async function project(batch,pages,probe){
           if(!probe)stats.scans++;
           w.clear_lanes();
-          for await(const {buf,kind} of stream(pages)){
+          const packet=probe?null:first;
+          if(!probe)first=null;
+          for await(const {buf,kind} of stream(pages,packet)){
             verify(kind===0||(kind===2&&!suffix));
             stats.expertBytes+=buf.length;
             const size=kind?expandPage(buf,slot[0],bank.palettes[layer]):buf.length;
@@ -250,6 +280,8 @@ export async function execute(module,bank,method='packed',progress=()=>{},inspec
     xs=await combine(xs,y,'ffn');
     verify(w.memory.buffer===mem&&xs.every(v=>v.every(Number.isFinite)),'Invalid layer output');
     const hashes=await Promise.all(xs.map(sha));
+    if(bank.seal)verify(JSON.stringify([hashes,routes])===JSON.stringify(bank.seal[layer]),
+      'Specialized bank differs from reference at block '+layer);
     const step={layer,hashes,routes,ms:performance.now()-begin,bytes:stats.bytes};
     checkpoints.push(step);
     progress(step);

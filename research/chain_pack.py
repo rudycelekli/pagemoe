@@ -42,13 +42,15 @@ def bf16(words):
     return table.tobytes() + sign.tobytes() + encode(exp, table)
 
 
-def compact(parts):
+def compact(parts, active=None):
     """Same page layout as docs/expert-compact.mjs, split out the scale plane."""
     u, s, d, t = parts
     codes = np.empty((32, 8192), 'u1')
     codes[::2], codes[1::2] = d.T & 15, d.T >> 4
     live = (codes & 7) != 0
     keep = live.any(axis=1)
+    if active is not None:
+        keep &= active
     cols, sizes = [], []
     for j in np.flatnonzero(keep):
         mask = live[j]
@@ -66,10 +68,16 @@ def compact(parts):
     return head + u[keep].tobytes(), scales, b''.join(cols)
 
 
+def is_expert(key):
+    return '.e' in key and key.count('.') == 1
+
+
 class Writer:
     def __init__(self, f, controls, dual=False, grouped=False):
         self.grouped = grouped
         self.groups = {}
+        self.mirror = None
+        self.neurons = 0
         self.run = None
         self.dual = dual
         self.f, self.controls = f, controls
@@ -96,6 +104,8 @@ class Writer:
             self.run[4].update(buf)
         self.files.setdefault(key, []).append([self.f.tell(), len(buf), sha256(buf).hexdigest(), kind])
         self.f.write(buf)
+        if self.mirror is not None and not is_expert(key):
+            self.mirror.put(key, buf, kind)
 
     def matrix(self, key, a):
         data = np.ascontiguousarray(a).ravel()
@@ -111,9 +121,11 @@ class Writer:
             else:
                 self.put(key, raw)
 
-    def expert(self, key, arrays, table):
+    def expert(self, key, arrays, table, active=None):
         groups = split(arrays)
-        pages = [compact(p) for p in groups]
+        pages = [compact(p, None if active is None else active[32*i:32*i+32])
+                 for i, p in enumerate(groups)]
+        self.neurons += sum((len(head)-4)//4098 for head, _, _ in pages)
         hist = np.bincount(np.concatenate([s for _, s, _ in pages]), minlength=256)
         own = palette(hist)
         self.individual += 15
@@ -129,17 +141,22 @@ class Writer:
             else:
                 self.put(key, raw)
 
-    def finish(self, ids, palettes):
+    def finish(self, ids, palettes, seal=None):
         self.flush()
-        index = json.dumps(dict(ids=ids, revision=REV, files=self.files, palettes=palettes, groups=self.groups,
-                                controls=self.controls, depth=len(palettes)+1, dual=self.dual or self.controls), separators=(',', ':')).encode()
-        self.f.write(index + sha256(index).digest() + struct.pack('<I', len(index)) + MAGIC)
+        info = dict(ids=ids, revision=REV, files=self.files, palettes=palettes, groups=self.groups,
+                                controls=self.controls, depth=len(palettes)+1, dual=self.dual or self.controls)
+        if seal is not None:
+            info['seal'] = seal
+        index = json.dumps(info, separators=(',', ':')).encode()
+        if len(index) > 16 << 20:
+            raise ValueError('Index exceeds browser limit')
+        self.f.write(index + sha256(index).digest() + struct.pack('<I', len(index)) + (b'PMUNION1' if seal is not None else MAGIC))
         return len(index) + 44
 
 
-def prepare(path, ids, controls=False, *, depth=3, dual=False, grouped=False):
-    if type(depth) is not int or not 3 <= depth <= 8 or not 1 <= len(ids) <= 8:
-        raise ValueError('expected 3–8 blocks and 1–8 positions')
+def prepare(path, ids, controls=False, *, depth=3, dual=False, grouped=False, union=None):
+    if type(depth) is not int or not 3 <= depth <= 16 or not 1 <= len(ids) <= 8:
+        raise ValueError('expected 3–16 blocks and 1–8 positions')
     t0 = time.monotonic()
     source = amazon(1)
     x = np.stack([source.get('tok_embeddings.weight', i) for i in ids])
@@ -147,6 +164,10 @@ def prepare(path, ids, controls=False, *, depth=3, dual=False, grouped=False):
     refs, routes, palettes = [], [], {}
     with path.open('xb') as f, ThreadPoolExecutor(max_workers=3) as pool:
         writer = Writer(f, controls, dual, grouped)
+        if union is not None:
+            if dual or controls or not grouped:
+                raise ValueError('Use a single grouped layout for specialization')
+            writer.mirror = union
         writer.put('emb', x.astype('<f4').tobytes())
         for layer in range(depth):
             print('Preparing block', layer, flush=True)
@@ -207,7 +228,12 @@ def prepare(path, ids, controls=False, *, depth=3, dual=False, grouped=False):
                     writer.expert(f'{layer}.e{e}', weights, table)
                     pos, slots = np.nonzero(idx == e)
                     u, su, d, sd = weights
-                    proj = dense(relu2(dense(h[pos], u, su)), d, sd)
+                    pre = dense(h[pos], u, su)
+                    if union is not None:
+                        # Keep uncertain signs. Independent replay must still match every bit.
+                        keep = np.any(pre >= -1e-4, axis=0)
+                        union.expert(f'{layer}.e{e}', weights, table, keep)
+                    proj = dense(relu2(pre), d, sd)
                     y[pos] += norm(proj, get(ff+'expert_output_norm.scale', e))*prob[pos, slots, None]
                 print(len(experts), 'experts', flush=True)
             x = residual(x, norm(y, get('post_ffn_norm.weight')), get('post_ffn_residual.scale'))
@@ -215,6 +241,9 @@ def prepare(path, ids, controls=False, *, depth=3, dual=False, grouped=False):
             traffic += shard.bytes
             print('Elapsed seconds', round(time.monotonic()-t0, 2), flush=True)
         meta = writer.finish(ids, palettes)
+        if union is not None:
+            union.palettes = palettes
+            union.original_neurons = writer.neurons
         sizes = {k: sum(b[1] for b in blocks) for k, blocks in writer.files.items()}
         shared = sum(
             n for k, n in sizes.items() if '.e' in k and k.count('.') == 1)
@@ -228,7 +257,7 @@ def main():
     p.add_argument('path', type=Path)
     prompts = {**PROMPTS, **CASES}
     p.add_argument('--study', choices=sorted(prompts), default='repeat')
-    p.add_argument('--depth', type=int, choices=range(3, 9), default=3)
+    p.add_argument('--depth', type=int, choices=range(3, 17), default=3)
     p.add_argument('--adaptive', action='store_true', help='four positions, both dense layouts and grouped reads')
     p.add_argument('--fetch', action='store_true', required=True)
     p.add_argument('--run', action='store_true', help='run both schedules in Node and check every route')
