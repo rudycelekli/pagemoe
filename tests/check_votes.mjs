@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {unpack, classify} from '../docs/votes.mjs';
+const row=new Uint8Array([80,77,86,49,1,0,3,99,97,116,254,7,4,0]);
+const table=unpack(row);
+assert.deepEqual(classify(table,'Cat, CAT!'),{id:1,matches:['cat'],scores:[-2,7,4,0]});
+assert.equal(classify(table,'no match').id,-1);
+assert.equal(classify(table,'hi '.repeat(32)+'cat').id,-1);
+assert.equal(classify(table,'🐾'.repeat(4096)+'cat').id,-1);
+assert.throws(()=>unpack(row.slice(0,11)));
+assert.throws(()=>unpack(new Uint8Array([...row,0])));
+const duplicate=new Uint8Array([...row,...row.slice(6)]);
+duplicate[4]=2;
+assert.throws(()=>unpack(duplicate));

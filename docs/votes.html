@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>News in 398 KB · PageMoE</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css">
+<style>
+main{padding-bottom:55px}.intro{margin:38px 0 25px}.grid{grid-template-columns:1.08fr 1fr}
+.intro p{max-width:760px}h1{font-size:clamp(44px,6vw,76px)}.intro b{color:var(--green)}
+input[type=file]{max-width:100%;font-size:14px}input::file-selector-button,.action{font:600 14px system-ui;border:0;border-radius:7px;color:white;background:var(--green);padding:11px 14px;cursor:pointer}
+textarea{min-height:124px;margin:12px 0}.picks{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
+.picks button{font-size:13px;padding:6px 9px;border:1px solid var(--line);border-radius:24px}.picks [aria-pressed=true]{background:#e5f6d8}
+.display p,.display small{color:#c9dacf}.display strong{color:var(--mint)}
+#outcome{color:var(--mint);font-size:clamp(30px,3vw,42px);line-height:1.2;letter-spacing:-.04em;margin:15px 0;overflow-wrap:anywhere}
+.row{display:grid;grid-template-columns:minmax(112px,1fr) 1.2fr 54px;align-items:center;gap:10px;margin:13px 0;font-size:14px}
+.row span:last-child{white-space:nowrap;text-align:right;font:13px var(--mono)}.rail{height:9px;border-radius:4px;overflow:hidden;background:#e3e9df}
+.rail i{display:block;background:#88ad9a;height:100%}.focus i{background:var(--green)}.focus{font-weight:bold}
+.display .rail{background:#38594d}.display .rail i{background:#acc9bb}.display .focus i{background:var(--mint)}
+.compare{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+h2{font-size:clamp(23px,3vw,32px)}hr{margin:32px 0;border:none;border-top:1px solid var(--line)}
+.stats{align-items:start;display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:24px}
+.stats strong{color:var(--green);display:block;font-size:clamp(25px,4vw,44px);letter-spacing:-.045em;line-height:1.2}
+.stats small{color:#43594f}#hint{font-size:14px;overflow-wrap:anywhere}#details{margin:14px 0 4px}
+#comparison .row{grid-template-columns:minmax(134px,1fr) 1fr 50px}#status{font:12px/1.4 var(--mono);overflow-wrap:anywhere}
+#evidence{margin-top:20px}.paper small{color:#476157}.paper h3{margin-bottom:13px}
+#why{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}#why span{padding:4px 8px;background:#295248;border-radius:6px;font:13px var(--mono);overflow-wrap:anywhere}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.row{gap:5px}nav{display:none}.stats{gap:10px}.stats small{font-size:11px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="./"><img src="mark.svg" width="36" height="36" alt="">PageMoE</a>
+<nav><a href="#try">Classifier</a><a href="#evidence">Evidence</a></nav>
+<a class="repo" href="https://github.com/rudycelekli/pagemoe/blob/main/research/votes.md">Methods ↗</a></header>
+<main>
+<div class="intro"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Offline AI experiment</div>
+<h1>News in 398 KB</h1>
+<p>We used several AI models to teach a small file how to sort English news. It gives each word four scores. Your browser adds them up. <b>No model server needed.</b></p></div>
+<div class="grid" id="try">
+<section class="paper">
+<h2>Test a headline</h2>
+<p id="hint">Open a local .pmv file from the <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/votes.md#build-your-own">build instructions</a>. Your text and file stay on this device.</p>
+<input type="file" id="file" accept=".pmv" aria-label="Open a local PMV1 bank">
+<p id="status" role="status"></p>
+<div id="input" hidden>
+<div class="picks" id="picks"></div>
+<textarea maxlength="4096" aria-label="English news text" id="text" spellcheck="false">Astronomers discovered a planet orbiting a distant star.</textarea>
+<small>Try your own text. The first 32 English words count, each only once. Word order is ignored.</small>
+</div>
+</section>
+<section class="display">
+<div class="line"><b>Topic prediction</b><span class="badge">Local</span></div>
+<h2 id="outcome" aria-live="polite">Waiting for a file</h2>
+<div id="scores"></div><small id="details">A tie gives no prediction. Scores are votes, not probabilities.</small>
+<div id="why"></div>
+</section>
+</div>
+<hr>
+<section id="evidence">
+<div class="compare"><h2>Did combining sources help?</h2>
+<label>Recorded test <select id="study"><option value="hosted">Five models · Hosted CPU</option><option value="mac">Four models · Mac</option></select></label></div>
+<div class="stats"><div><strong id="accuracy">…</strong><small>Held-out accuracy</small></div><div><strong id="delta">…</strong><small>Extra correct vs best single source</small></div><div><strong id="agreement">…</strong><small>Unchanged after compression</small></div></div>
+<div class="grid">
+<section class="paper"><h3>Correct out of 2,048</h3><div id="comparison"></div><small>Each single source gets its better score with or without calibration. The lexical baseline uses only word counts.</small></section>
+<section class="paper"><h3>What if we leave one out?</h3>
+<label>Remove <select id="remove"></select></label>
+<p id="difference" aria-live="polite"></p>
+<p id="trade"></p><p id="time"></p><p id="extra"></p>
+<small>Recorded figures use fixed test files. Opening a different file above does not change them.</small></section>
+</div>
+<p>These results cover one news dataset. The file cannot generate text or answer questions. The comparison uses classifiers built from individual models’ word representations, not the complete models.</p>
+<p><a href="votes.json">Comparison data</a> · <a href="online.html">Earlier translation study</a> · <a href="https://github.com/rudycelekli/pagemoe">Code and tests</a></p>
+</section>
+</main>
+<script type="module" src="votes-ui.mjs"></script>
+</body></html>

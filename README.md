@@ -12,6 +12,12 @@
 | Keep a model open for several requests | [Run a local session](integrations/llama/README.md#keep-a-model-open-for-multiple-requests) or [use an existing Ollama Qwen3 4B Instruct file](integrations/llama/README.md#reuse-an-existing-ollama-qwen3-model). |
 | Audit a result | [Inspect recorded replies](https://rudycelekli.github.io/pagemoe/device.html), [replay an edit](https://rudycelekli.github.io/pagemoe/metered.html) or [repeat the comparison](integrations/llama/README.md#compare-on-your-own-computer). |
 
+### Can several models teach one small file?
+
+[**News in 398 KB →**](https://rudycelekli.github.io/pagemoe/votes.html) · [Build an offline classifier](research/votes.md#build-your-own)
+
+We combined word representations from five models into a standalone file for sorting news. On 2,048 held-out AG News items it got **1,803 right**, versus **1,778** for the best classifier using one source. The browser needs no other checkpoint after compilation. This experiment is limited to four news topics. It cannot generate answers.
+
 ### Can a laptop borrow parts of several AI models?
 
 [**Explore the results →**](https://rudycelekli.github.io/pagemoe/online.html) · [Methods, raw records and local commands](research/online.md)

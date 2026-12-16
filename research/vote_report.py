@@ -87,6 +87,30 @@ def analyze(d, names):
     )
 
 
+def replicate(original):
+    raw = (ROOT / "results/votes-replication.json").read_bytes()
+    require(
+        sha256(raw).hexdigest() == "8132e460de5e36c898de516c052c0e8d13d15ad17c779558f03e407427a78330"
+    )
+    data = json.loads(raw)
+    y = data["labels"]
+    predictions = data["predictions"]
+    require(data["bank"] == original["digest"] and y[:TEST] == original["labels"])
+    require(predictions["votes"][:TEST] == original["predictions"]["int8"])
+    require(set(predictions) == {"votes", "word", "char_wb"} and len(y) == TEST + 1024)
+    require(all(y[TEST:].count(i) == 256 for i in range(4)))
+    require(
+        all(
+            len(p) == len(y) and all(type(i) is int and -1 <= i < 4 for i in p)
+            for p in predictions.values()
+        )
+    )
+    return dict(
+        correct={k: sum(a == b for a, b in zip(v[TEST:], y[TEST:])) for k, v in predictions.items()},
+        pairs={k: pair(predictions["votes"][TEST:], v[TEST:], y[TEST:]) for k, v in predictions.items()},
+    )
+
+
 def generate():
     rows = {}
     reference = None
@@ -98,6 +122,8 @@ def generate():
             require(all(d[k] == reference[k] for k in ["sample", "files", "labels"]))
         reference = d
         rows[key] = analyze(d, names)
+        if key == "mac":
+            rows[key]["additional"] = replicate(d)
     return rows
 
 

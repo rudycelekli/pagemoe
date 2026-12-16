@@ -4,6 +4,10 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## Can several sources teach one offline task?
+
+[398 KB news classifier](votes.md) · [Comparison design](vote-plan.md) · [Open the reader](https://rudycelekli.github.io/pagemoe/votes.html)
+
 ## Can Ergo borrow Kimi experts?
 
 [The cross-model translator and the 32-block parity study](online.md) · [Interactive results](https://rudycelekli.github.io/pagemoe/online.html) · [Translation protocols](bridge-plan.md) · [Exact prefill protocol](online-plan.md)
