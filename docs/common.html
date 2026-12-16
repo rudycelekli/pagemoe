@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ergo · Where do the bytes go? · PageMoE</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css">
+<style>
+header,nav,footer,.line{flex-wrap:wrap}nav{gap:18px}.intro h1{font-size:clamp(38px,6vw,72px);line-height:1.06}
+.intro p{max-width:76ch}section{padding:26px 0;border-top:1px solid var(--line)}
+#results{padding:clamp(16px,3vw,32px);background:var(--ink);border-radius:18px;color:white}
+#results .eyebrow,#results small,#results a{color:#bbdbcf}
+#results h2{margin:8px 0 0;color:white}.settings{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0}
+.settings label{display:grid;gap:5px;min-width:0}.settings select{max-width:100%;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stats strong{font-size:clamp(24px,4vw,48px);letter-spacing:-.045em}.stats small{display:block}
+#results p{max-width:84ch;color:#e2f1e8}#bars{display:grid;gap:12px;margin:20px 0}
+.meter{display:flex;overflow:hidden;background:#39564d;height:20px;border-radius:4px;margin-top:6px}
+.meter span:nth-child(1),.dot.file{background:#c4fc83}.meter span:nth-child(2),.dot.ram{background:#68c6e0}.meter span:nth-child(3),.dot.skip{background:#f0b375}
+.legend{display:flex;flex-wrap:wrap;gap:7px 18px;font-size:14px}.dot{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px}
+.bar{height:12px;background:var(--green);margin:4px 0 12px;border-radius:2px}
+.chart{max-width:780px}.scroll{overflow:auto}table{min-width:575px;width:100%;font-size:14px;font-variant-numeric:tabular-nums;border-collapse:collapse}td,th{padding:9px 5px;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
+#results td,#results th{border-color:#4c695f}tr.selected{color:var(--mint)}summary{padding:12px 0}
+#status:empty{display:none}footer{margin-top:15px;padding-bottom:28px}
+@media(max-width:560px){nav a:first-child{display:none}nav{gap:8px}.stats{grid-template-columns:1fr 1fr}.stats div:last-child{grid-column:span 2}.settings select{font-size:13px}.line{font-size:14px}#results .stats{gap:12px}.intro{margin-top:20px}}
+</style></head>
+<body>
+<header><a class="brand" href="./"><img width="34" height="34" src="mark.svg" alt="">PageMoE</a>
+<nav><a href="https://gradiahq.com">Gradia Labs</a><a href="#budget">Full model</a><a href="#restore">Attention</a><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/ergo-common.md">Methods ↗</a></nav></header>
+<div class="intro"><div class="eyebrow">Amazon Ergo · Real weights · CPU experiments</div>
+<h1>Where do the bytes go?</h1>
+<p>Ergo uses a shared expert at every sparse layer. See how much of one expert we can keep in RAM or skip when its input is exactly zero. This test covers one layer. Full Ergo chat on a laptop remains unverified.</p></div>
+<p id="status" role="status">Loading measurements…</p>
+<main id="study" hidden>
+<section id="results">
+<div class="eyebrow">Measured · layer 1 · 256 MiB of projection weights</div>
+<h2>Do fewer bytes make this step faster?</h2>
+<div class="settings">
+<label>Experiment<select id="experiment"><option value="followup">Direct expansion</option><option value="shared">Original cache</option></select></label>
+<label>Inputs<select id="group"><option value="single">One at a time</option><option value="batch">All five together</option></select></label>
+<label>Strategy<select id="method"></select></label>
+</div>
+<div class="stats" aria-live="polite"><div><small>Read per repeat</small><strong id="read"></strong></div>
+<div><small>Median repeat</small><strong id="time"></strong></div><div><small>Read calls per repeat</small><strong id="calls"></strong></div></div>
+<div id="bars"></div>
+<div class="legend"><span><i class="dot file"></i>File reads</span><span><i class="dot ram"></i>Served from RAM</span><span><i class="dot skip"></i>Zero rows skipped</span></div>
+<p id="outcome"></p><p id="cost"></p>
+<details open><summary>Compare every strategy</summary>
+<div class="scroll"><table><thead><tr><th>Strategy</th><th>Read MiB</th><th>First ms</th><th>Repeat ms</th><th>Total s</th></tr></thead><tbody id="table"></tbody></table></div></details>
+<p><small>The two experiments used different hosts. Their hidden input hashes differ. Compare methods within one experiment only. Each input has one initial pass and six repeats. Time includes projection and normalization. Totals include filling the cache. Read volumes and calls are averages for repeats. The read cap applies per 32 MiB tile of the second matrix. Requested bytes can include data already in the operating system cache. “Served from RAM” counts original bytes covered by the PageMoE cache. <a id="job">Source job ↗</a></small></p>
+</section>
+<section id="budget"><div class="eyebrow">Calculated · empty cache · one input position</div>
+<h2 id="total"></h2><p>Which parts of the full model account for that estimate? Bar lengths are relative to attention. This is a calculation from tensor sizes, excluding file headers.</p>
+<div class="chart" id="breakdown"></div><p>Even skipping the entire shared down projection would leave <b id="remaining"></b> of tensor payload. These bytes cannot predict response time by themselves.</p></section>
+<section id="restore"><div class="eyebrow">Measured · lossless restoration</div><h2>What does compression cost?</h2>
+<p>We restored every bit in 320 MiB of sampled attention weights across five layers. The times below cover expansion of a 32 MiB tile into 64 MiB of FP32 data in RAM. They exclude reading files and running the model.</p>
+<div class="scroll"><table><thead><tr><th>Method</th><th>Stored MiB</th><th>Space saved</th><th>Restore ms</th></tr></thead><tbody id="codec"></tbody></table></div>
+<p><a id="attention">Source job ↗</a></p></section>
+</main>
+<footer><a href="common.json">Summary data</a><a href="https://github.com/rudycelekli/pagemoe/tree/main/results">Raw trials ↗</a><a href="./#direct">Routed experts →</a></footer>
+<script src="common.js"></script></body></html>

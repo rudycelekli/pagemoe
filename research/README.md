@@ -4,6 +4,12 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## What else does Ergo read besides routed experts?
+
+[Common weights](ergo-common.md) · [Interactive comparison](https://rudycelekli.github.io/pagemoe/common.html) · [Initial plan](ergo-residency-plan.md) · [Transfer test](ergo-attention-plan.md) · [Follow-up](ergo-followup-plan.md)
+
+We measured bounded row reads and lossless BF16 cache entries on the first shared expert, then tested bit restoration on samples across five attention layers and the output head. Including cache fill changed which strategy won.
+
 ## Can we move draft work past the first token?
 
 [Relay study](relay.md) · [First 16 tokens](https://rudycelekli.github.io/pagemoe/relay.html) · [Method](relay-method.md) · [Progress rubric and evidence](readiness.md)

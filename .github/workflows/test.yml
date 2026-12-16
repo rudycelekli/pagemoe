@@ -28,6 +28,7 @@ jobs:
       - run: node --check docs/pair.js && node tests/check_pair.cjs
       - run: node --check docs/ledger.js && node tests/check_ledger.cjs
       - run: node --check docs/start.js && node tests/check_start.cjs
+      - run: node --check docs/common.js && python -m research.ergo_report
       - run: node --check docs/relay.js && node tests/check_relay.cjs
       - run: node --check docs/stripe.js && node tests/check_stripe.cjs
       - run: node --check docs/pulse.js && node tests/check_pulse.cjs

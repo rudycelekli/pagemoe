@@ -12,6 +12,12 @@
 | Keep a model open for several requests | [Run a local session](integrations/llama/README.md#keep-a-model-open-for-multiple-requests) or [use an existing Ollama Qwen3 4B Instruct file](integrations/llama/README.md#reuse-an-existing-ollama-qwen3-model). |
 | Audit a result | [Inspect recorded replies](https://rudycelekli.github.io/pagemoe/device.html), [replay an edit](https://rudycelekli.github.io/pagemoe/metered.html) or [repeat the comparison](integrations/llama/README.md#compare-on-your-own-computer). |
 
+### How much of an Amazon Ergo layer can we avoid reading?
+
+[**Compare real Ergo weight reads →**](https://rudycelekli.github.io/pagemoe/common.html) · [Method and reproduction](research/ergo-common.md)
+
+On one shared expert, PageMoE used 63.21 MiB of cache payload to cover 84 MiB of weights and skipped an average 118.34 MiB of zero rows. Repeats requested 53.66 MiB instead of 256 MiB. Median time fell from 309.75 to 115.50 ms with matching output bits on the same host. An equal-budget raw cache with the same row selection won on total time including fill. Five public positions, one layer, hosted CPU. Full-size Ergo generation remains unverified.
+
 ### What happens after the first token?
 
 [**Inspect Relay on two new prompts →**](https://rudycelekli.github.io/pagemoe/relay.html) · [Study and reproduction](research/relay.md) · [Evidence scorecard](research/readiness.md)

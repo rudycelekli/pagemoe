@@ -1,0 +1,427 @@
+{
+  "traffic": {
+    "one_position_bytes": 59871493120,
+    "components": {
+      "attention": 19327352832,
+      "dense_ffn": 1073741824,
+      "shared_up": 8455716864,
+      "shared_down": 8455716864,
+      "routed_up": 8984199168,
+      "routed_down": 8984199168,
+      "head": 4294967296,
+      "gates": 264241152,
+      "other": 31357952
+    }
+  },
+  "shared": {
+    "run": 49691422995,
+    "job": 153065840866,
+    "summary": {
+      "single": {
+        "dense": {
+          "first_ms": 201.601323,
+          "warm_ms": 190.811291,
+          "all_ms": 7688.502282,
+          "mean_held_mib": 0.0,
+          "mean_warm_mib": 256.0,
+          "mean_warm_reads": 8.0,
+          "skipped_mib": 0.0,
+          "reused_mib": 0.0
+        },
+        "raw": {
+          "first_ms": 284.772613,
+          "warm_ms": 143.508226,
+          "all_ms": 6113.349105,
+          "mean_held_mib": 64.0,
+          "mean_warm_mib": 192.0,
+          "mean_warm_reads": 6.0,
+          "skipped_mib": 0.0,
+          "reused_mib": 64.0
+        },
+        "packed": {
+          "first_ms": 323.501967,
+          "warm_ms": 201.5546435,
+          "all_ms": 8340.097197,
+          "mean_held_mib": 63.20999717712402,
+          "mean_warm_mib": 172.0,
+          "mean_warm_reads": 6.0,
+          "skipped_mib": 0.0,
+          "reused_mib": 84.0
+        },
+        "one": {
+          "first_ms": 156.170644,
+          "warm_ms": 152.66636,
+          "all_ms": 5840.451148,
+          "mean_held_mib": 0.0,
+          "mean_warm_mib": 253.2,
+          "mean_warm_reads": 8.0,
+          "skipped_mib": 2.8,
+          "reused_mib": 0.0
+        },
+        "sixteen": {
+          "first_ms": 143.960806,
+          "warm_ms": 140.539662,
+          "all_ms": 5315.414062,
+          "mean_held_mib": 0.0,
+          "mean_warm_mib": 206.034375,
+          "mean_warm_reads": 68.0,
+          "skipped_mib": 49.965625,
+          "reused_mib": 0.0
+        },
+        "wide": {
+          "first_ms": 134.126805,
+          "warm_ms": 131.342588,
+          "all_ms": 5025.795264,
+          "mean_held_mib": 0.0,
+          "mean_warm_mib": 137.65625,
+          "mean_warm_reads": 427.4,
+          "skipped_mib": 118.34375,
+          "reused_mib": 0.0
+        },
+        "runs": {
+          "first_ms": 132.96237,
+          "warm_ms": 131.640549,
+          "all_ms": 5040.576079,
+          "mean_held_mib": 0.0,
+          "mean_warm_mib": 135.91875,
+          "mean_warm_reads": 475.8,
+          "skipped_mib": 120.08125,
+          "reused_mib": 0.0
+        },
+        "combined": {
+          "first_ms": 309.961923,
+          "warm_ms": 190.031135,
+          "all_ms": 7347.85449,
+          "mean_held_mib": 63.20999717712402,
+          "mean_warm_mib": 122.034375,
+          "mean_warm_reads": 66.0,
+          "skipped_mib": 49.965625,
+          "reused_mib": 84.0
+        }
+      },
+      "batch": {
+        "dense": {
+          "first_ms": 229.572063,
+          "warm_ms": 223.455732,
+          "all_ms": 1570.586524,
+          "mean_held_mib": 0.0,
+          "mean_warm_mib": 256.0,
+          "mean_warm_reads": 8.0,
+          "skipped_mib": 0.0,
+          "reused_mib": 0.0
+        },
+        "raw": {
+          "first_ms": 214.111857,
+          "warm_ms": 179.5370345,
+          "all_ms": 1284.169758,
+          "mean_held_mib": 64.0,
+          "mean_warm_mib": 192.0,
+          "mean_warm_reads": 6.0,
+          "skipped_mib": 0.0,
+          "reused_mib": 64.0
+        },
+        "packed": {
+          "first_ms": 363.419476,
+          "warm_ms": 233.5028205,
+          "all_ms": 1768.190509,
+          "mean_held_mib": 63.20999717712402,
+          "mean_warm_mib": 172.0,
+          "mean_warm_reads": 6.0,
+          "skipped_mib": 0.0,
+          "reused_mib": 84.0
+        },
+        "one": {
+          "first_ms": 195.458871,
+          "warm_ms": 185.991556,
+          "all_ms": 1310.64907,
+          "mean_held_mib": 0.0,
+          "mean_warm_mib": 255.4375,
+          "mean_warm_reads": 8.0,
+          "skipped_mib": 0.5625,
+          "reused_mib": 0.0
+        },
+        "sixteen": {
+          "first_ms": 182.292667,
+          "warm_ms": 180.5288045,
+          "all_ms": 1279.248204,
+          "mean_held_mib": 0.0,
+          "mean_warm_mib": 237.546875,
+          "mean_warm_reads": 68.0,
+          "skipped_mib": 18.453125,
+          "reused_mib": 0.0
+        },
+        "wide": {
+          "first_ms": 182.757439,
+          "warm_ms": 182.4872485,
+          "all_ms": 1268.738436,
+          "mean_held_mib": 0.0,
+          "mean_warm_mib": 181.375,
+          "mean_warm_reads": 516.0,
+          "skipped_mib": 74.625,
+          "reused_mib": 0.0
+        },
+        "runs": {
+          "first_ms": 187.533446,
+          "warm_ms": 183.988741,
+          "all_ms": 1281.54297,
+          "mean_held_mib": 0.0,
+          "mean_warm_mib": 152.84375,
+          "mean_warm_reads": 1299.0,
+          "skipped_mib": 103.15625,
+          "reused_mib": 0.0
+        },
+        "combined": {
+          "first_ms": 356.840808,
+          "warm_ms": 232.492864,
+          "all_ms": 1735.790859,
+          "mean_held_mib": 63.20999717712402,
+          "mean_warm_mib": 153.546875,
+          "mean_warm_reads": 66.0,
+          "skipped_mib": 18.453125,
+          "reused_mib": 84.0
+        }
+      }
+    }
+  },
+  "attention": {
+    "run": 49691704124,
+    "job": 153066800197,
+    "summary": {
+      "attention": {
+        "raw": {
+          "stored_bytes": 335544320,
+          "savings": 0.0,
+          "median_restore_ms": 34.76666725,
+          "median_encode_ms": 0.0
+        },
+        "expand": {
+          "stored_bytes": 335544320,
+          "savings": 0.0,
+          "median_restore_ms": 26.74966325,
+          "median_encode_ms": 0.0
+        },
+        "zstd": {
+          "stored_bytes": 262001366,
+          "savings": 0.2191750824451446,
+          "median_restore_ms": 52.701207,
+          "median_encode_ms": 42.994482
+        },
+        "shuffle": {
+          "stored_bytes": 229818859,
+          "savings": 0.3150864273309708,
+          "median_restore_ms": 98.2612865,
+          "median_encode_ms": 75.341285
+        },
+        "packed": {
+          "stored_bytes": 251754044,
+          "savings": 0.24971448183059697,
+          "median_restore_ms": 43.12124575,
+          "median_encode_ms": 43.046016
+        }
+      },
+      "head": {
+        "raw": {
+          "stored_bytes": 33554432,
+          "savings": 0.0,
+          "median_restore_ms": 34.3952745,
+          "median_encode_ms": 0.0
+        },
+        "expand": {
+          "stored_bytes": 33554432,
+          "savings": 0.0,
+          "median_restore_ms": 26.1380385,
+          "median_encode_ms": 0.0
+        },
+        "zstd": {
+          "stored_bytes": 24755785,
+          "savings": 0.2622201144695282,
+          "median_restore_ms": 53.1641825,
+          "median_encode_ms": 47.112521
+        },
+        "shuffle": {
+          "stored_bytes": 21873216,
+          "savings": 0.3481273651123047,
+          "median_restore_ms": 97.6981225,
+          "median_encode_ms": 73.44087
+        },
+        "packed": {
+          "stored_bytes": 25171924,
+          "savings": 0.24981820583343506,
+          "median_restore_ms": 42.5235225,
+          "median_encode_ms": 42.728889
+        }
+      }
+    }
+  },
+  "same_input_bits": false,
+  "followup": {
+    "run": 49692071758,
+    "job": 153068032281,
+    "summary": {
+      "single": {
+        "dense": {
+          "first_ms": 315.412334,
+          "warm_ms": 309.748668,
+          "all_ms": 10335.721893,
+          "mean_held_mib": 0.0,
+          "mean_warm_mib": 256.0,
+          "mean_warm_reads": 8.0,
+          "skipped_mib": 0.0,
+          "reused_mib": 0.0
+        },
+        "raw": {
+          "first_ms": 247.579007,
+          "warm_ms": 193.3914005,
+          "all_ms": 6760.708688,
+          "mean_held_mib": 64.0,
+          "mean_warm_mib": 192.0,
+          "mean_warm_reads": 6.0,
+          "skipped_mib": 0.0,
+          "reused_mib": 64.0
+        },
+        "packed": {
+          "first_ms": 332.583165,
+          "warm_ms": 188.2830875,
+          "all_ms": 6947.132653,
+          "mean_held_mib": 63.20999717712402,
+          "mean_warm_mib": 172.0,
+          "mean_warm_reads": 6.0,
+          "skipped_mib": 0.0,
+          "reused_mib": 84.0
+        },
+        "wide": {
+          "first_ms": 150.48627,
+          "warm_ms": 150.301216,
+          "all_ms": 5049.213948,
+          "mean_held_mib": 0.0,
+          "mean_warm_mib": 137.65625,
+          "mean_warm_reads": 427.4,
+          "skipped_mib": 118.34375,
+          "reused_mib": 0.0
+        },
+        "combined": {
+          "first_ms": 284.335683,
+          "warm_ms": 129.612746,
+          "all_ms": 5295.677124,
+          "mean_held_mib": 63.20999717712402,
+          "mean_warm_mib": 122.034375,
+          "mean_warm_reads": 66.0,
+          "skipped_mib": 49.965625,
+          "reused_mib": 84.0
+        },
+        "runs": {
+          "first_ms": 153.034015,
+          "warm_ms": 149.2139365,
+          "all_ms": 5090.427212,
+          "mean_held_mib": 0.0,
+          "mean_warm_mib": 135.91875,
+          "mean_warm_reads": 475.8,
+          "skipped_mib": 120.08125,
+          "reused_mib": 0.0
+        },
+        "raw128": {
+          "first_ms": 173.404013,
+          "warm_ms": 122.410201,
+          "all_ms": 4449.871738,
+          "mean_held_mib": 64.0,
+          "mean_warm_mib": 73.65625,
+          "mean_warm_reads": 425.4,
+          "skipped_mib": 118.34375,
+          "reused_mib": 64.0
+        },
+        "packed128": {
+          "first_ms": 259.457648,
+          "warm_ms": 115.503376,
+          "all_ms": 4657.343351,
+          "mean_held_mib": 63.20999717712402,
+          "mean_warm_mib": 53.65625,
+          "mean_warm_reads": 425.4,
+          "skipped_mib": 118.34375,
+          "reused_mib": 84.0
+        }
+      },
+      "batch": {
+        "dense": {
+          "first_ms": 329.104105,
+          "warm_ms": 308.4805635,
+          "all_ms": 2178.633847,
+          "mean_held_mib": 0.0,
+          "mean_warm_mib": 256.0,
+          "mean_warm_reads": 8.0,
+          "skipped_mib": 0.0,
+          "reused_mib": 0.0
+        },
+        "raw": {
+          "first_ms": 230.937082,
+          "warm_ms": 203.9343705,
+          "all_ms": 1463.212631,
+          "mean_held_mib": 64.0,
+          "mean_warm_mib": 192.0,
+          "mean_warm_reads": 6.0,
+          "skipped_mib": 0.0,
+          "reused_mib": 64.0
+        },
+        "packed": {
+          "first_ms": 322.615774,
+          "warm_ms": 214.32631,
+          "all_ms": 1596.659812,
+          "mean_held_mib": 63.20999717712402,
+          "mean_warm_mib": 172.0,
+          "mean_warm_reads": 6.0,
+          "skipped_mib": 0.0,
+          "reused_mib": 84.0
+        },
+        "wide": {
+          "first_ms": 209.553641,
+          "warm_ms": 211.5721615,
+          "all_ms": 1467.23164,
+          "mean_held_mib": 0.0,
+          "mean_warm_mib": 181.375,
+          "mean_warm_reads": 516.0,
+          "skipped_mib": 74.625,
+          "reused_mib": 0.0
+        },
+        "combined": {
+          "first_ms": 357.850017,
+          "warm_ms": 203.224971,
+          "all_ms": 1590.912761,
+          "mean_held_mib": 63.20999717712402,
+          "mean_warm_mib": 153.546875,
+          "mean_warm_reads": 66.0,
+          "skipped_mib": 18.453125,
+          "reused_mib": 84.0
+        },
+        "runs": {
+          "first_ms": 197.662377,
+          "warm_ms": 219.0353025,
+          "all_ms": 1493.440916,
+          "mean_held_mib": 0.0,
+          "mean_warm_mib": 152.84375,
+          "mean_warm_reads": 1299.0,
+          "skipped_mib": 103.15625,
+          "reused_mib": 0.0
+        },
+        "raw128": {
+          "first_ms": 256.667753,
+          "warm_ms": 202.99642,
+          "all_ms": 1459.637706,
+          "mean_held_mib": 64.0,
+          "mean_warm_mib": 117.375,
+          "mean_warm_reads": 514.0,
+          "skipped_mib": 74.625,
+          "reused_mib": 64.0
+        },
+        "packed128": {
+          "first_ms": 357.503506,
+          "warm_ms": 182.488557,
+          "all_ms": 1485.260372,
+          "mean_held_mib": 63.20999717712402,
+          "mean_warm_mib": 97.375,
+          "mean_warm_reads": 514.0,
+          "skipped_mib": 74.625,
+          "reused_mib": 84.0
+        }
+      }
+    }
+  }
+}
