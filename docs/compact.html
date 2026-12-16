@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inside an Ergo expert · PageMoE by Gradia Labs</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css">
+<style>
+header,nav,footer,.line{flex-wrap:wrap}nav{gap:16px}
+.intro p,.detail p{max-width:79ch}.intro h1{font-size:clamp(40px,5.6vw,75px)}
+.display h2{margin:13px 0;font-size:26px}.display p{color:#d9e9dd;font-size:15px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.stats strong{font-size:clamp(28px,4vw,46px)}
+#map{width:100%;aspect-ratio:4;image-rendering:pixelated}
+#save,#stop,#clear{padding:6px 0;font-size:14px}#file{max-width:100%;font-size:13px}
+#status{min-height:38px;margin:10px 0}#live .line{font:13px var(--mono);padding:7px 0;border-top:1px solid var(--line)}
+#live .line:first-child{color:var(--green);font-weight:bold}
+details{margin:12px 0;font-size:14px}summary{cursor:pointer;color:var(--green)}
+#elapsed{margin-top:8px}#estimate{margin:16px 0;padding:14px;background:#edf4e5;border-radius:10px}#estimate label{flex-wrap:wrap}#advice{font-size:14px}.settings{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}
+.detail{max-width:100%;border-top:1px solid var(--line);padding-top:22px}
+.detail h2{font-size:clamp(26px,3vw,35px);margin:5px 0}
+.scroll{overflow:auto;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left}tr.good{background:#e7f4dc}tr.loss{background:#f7e3d2}
+#result{font-weight:650;color:var(--green)}
+.legend{display:flex;gap:18px;flex-wrap:wrap}.legend i{display:inline-block;width:9px;height:9px;margin-right:6px}
+#plot{display:grid;grid-template-columns:repeat(16,1fr);gap:5px;height:148px;grid-template-rows:100%;margin:20px 0 4px;align-items:end}
+#plot div{background:#569d7c}#plot .loss{background:#bd673c}
+#ticks{display:grid;grid-template-columns:repeat(16,1fr);gap:5px;text-align:center;font:11px var(--mono)}
+@media(max-width:500px){nav{gap:10px}#ticks,#plot{gap:2px}}
+</style></head>
+<body>
+<header><a class="brand" href="./"><img src="mark.svg" alt="" width="34" height="34">PageMoE</a>
+<nav><a href="#results">Speed</a><a href="#depth">Depth</a><a href="expert.html">Compression lab</a></nav>
+<a href="https://gradiahq.com" class="repo">Gradia Labs</a></header>
+<main>
+<div class="intro"><div class="eyebrow">Gradia Labs / Amazon Ergo · WebAssembly</div>
+<h1>Which neurons can we remove?</h1>
+<p>Trace a neuron to all 8,192 outputs. If every connection is zero, we can skip its input calculation too. Try it on a complete pair of expert projections in your browser. This experiment stops before text generation.</p></div>
+<div class="grid">
+<section class="paper">
+<div class="line"><h2>Expert 40 · This device</h2><button id="stop" hidden>Stop</button></div>
+<p>Compare two CPU kernels on the same synthetic input. Both skip inactive terms. The compact kernel also removes disconnected neurons, shares scale calculations and decodes adjacent outputs together.</p>
+<div class="settings"><label>Test input<select id="seed"><option>83</option><option>117</option><option>221</option></select></label></div>
+<details><summary>Reopen a local .pmx file</summary>
+<p>Choose a saved copy of expert 40 to run only the compact version. The file stays in your browser.</p>
+<input id="file" type="file" accept=".pmx" aria-label="Saved expert"><button id="clear">Clear file</button></details>
+<button id="run">Download 35.7 MB &amp; test</button>
+<small id="status" role="status">Fetches four verified ranges from Hugging Face on request. No model upload. The test temporarily holds multiple copies.</small>
+<div id="live"></div><small id="elapsed"></small>
+<div id="estimate" hidden><label>Expected calls to this expert<select id="uses"><option>1</option><option>4</option><option selected>8</option><option>32</option><option>128</option></select></label>
+<p id="advice" role="status"></p>
+<small>Estimate from this run, assuming one setup and stable warm times. Excludes downloading, verification and storage I/O.</small></div>
+<button id="save" hidden>Save the 20.82 MB execution file</button>
+</section>
+<section class="display">
+<div class="line"><span class="badge">Original weights</span><small>Layer 1 / Expert 40</small></div>
+<h2>Every square is a neuron.</h2>
+<div class="stats"><div><strong id="removed"></strong><small>Disconnected</small></div><div><strong id="retained"></strong><small>Kept</small></div></div>
+<canvas id="map" width="512" height="128" aria-label="Output connectivity of 4096 neurons in original order"></canvas>
+<div class="legend"><small><i style="background:var(--mint)"></i>At least one connection</small><small><i style="background:#527067"></i>All zero</small></div>
+<p>The compact file keeps the original codes for live connections. It cannot reconstruct the discarded input weights. Keep the source checkpoint for training or editing.</p>
+<small>This map comes from the released MXFP4 weights. Other experts can look very different.</small>
+</section>
+</div>
+<section class="detail" id="results"><div class="eyebrow">Recorded in Chrome / first routed layer</div>
+<h2>Does less work mean faster execution?</h2>
+<div class="settings"><label>Experiment<select id="phase"><option value="paired-">2 · Paired decoding</option><option value="">1 · Remove neurons</option></select></label></div>
+<p id="result"></p>
+<div class="settings"><label>Prompt<select id="group"><option value="queue">Python queue</option><option value="violin">Story opening</option><option value="sky">Spanish question</option></select></label></div>
+<p id="question"></p>
+<div class="scroll"><table><thead><tr><th>Layout</th><th>Warm sum</th><th>Relative speed</th><th>Logical reads</th><th>Output</th></tr></thead><tbody id="timing"></tbody></table></div>
+<p id="cold"></p>
+<small>Each row sums eight per-expert medians of <span id="passes"></span> warm passes at the final prompt position. The baseline also uses WebAssembly and skips inactive terms. These timings exclude network, compilation, routing, normalization and the rest of the model. Exactness compares methods on the same input within each run. Prompt reference hashes differed across two hosts. Changing the CPU math routine also changed all three expert inputs in a separate replay. <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/compact.md#replay">Replay details</a></small>
+</section>
+<section class="detail" id="depth"><div class="eyebrow">Separate depth check / synthetic input</div>
+<h2>How much survives deeper in the model?</h2>
+<div class="settings"><label>Panel<select id="panel"><option value="paired-fresh">2 · Fresh layers</option><option value="paired-depth">2 · Repeat layers</option><option value="depth">1 · Original layers</option></select></label></div>
+<p id="general"></p>
+<div class="scroll"><table><thead><tr><th>Layout</th><th>Warm sum</th><th>p95 per call</th><th>Setup + first</th></tr></thead><tbody id="controls"></tbody></table></div>
+<small>Warm times and setup plus first use are sums across 32 experts on one host per panel. Each panel used a separate runner. Compare layouts within a panel.</small>
+<div id="plot" aria-hidden="true"></div><div id="ticks" aria-hidden="true"></div>
+<small>Bar height shows the fraction of disconnected neurons. <span id="scale"></span> Orange marks a slower compact sum. Each bar covers only experts <span id="ids"></span>.</small>
+<details><summary>View all 32 depth tests</summary>
+<div class="scroll"><table><thead><tr><th>Layer / expert</th><th>Removed</th><th>Raw</th><th>Compact</th><th>Speed ratio</th></tr></thead><tbody id="depthRows"></tbody></table></div></details>
+<p><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/compact.md">Method, raw results and limitations →</a> · <a href="https://huggingface.co/Amazon-FMR/Ergo">Model and license ↗</a></p></section>
+</main><footer><a href="./">All experiments</a><a href="https://github.com/rudycelekli/pagemoe">GitHub ↗</a></footer>
+<script type="module" src="compact.mjs"></script></body></html>

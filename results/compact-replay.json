@@ -1,0 +1,149 @@
+{
+  "native": {
+    "inputs": {
+      "queue": "a5826da7a56774a1276db6c12d96467469f7c31c4e387e43d8c8f86c43142b8a",
+      "violin": "5ac1804ecb4b195f2e03d471b75fad7b70d17e84736a99f402e17835e7996975",
+      "sky": "0ca8c519611d7cf3f2b6fe469b49fde3673ff680369b24cccb7938829184e606"
+    },
+    "ranges": "82adea1c3ce7de41568a8b486bd0f46b7668fc5586c0781e5f8ff66661092ba0",
+    "downloaded": 2363788312,
+    "blas": [
+      {
+        "internal_api": "openblas",
+        "version": "0.3.34.237.2",
+        "num_threads": 1,
+        "architecture": "SkylakeX"
+      }
+    ],
+    "matches": {
+      "compact": 24,
+      "paired": 0
+    },
+    "browser": "158.0.8127.88",
+    "numpy": "2.5.5",
+    "outputs": {
+      "15/violin": "abce03586bdbab9d266a3f6e9af56a7675155685dad20ba02a145a99cfe02940",
+      "15/sky": "59bd396275d62fcc04bd850864f9e309aad13783ef906a6fb9c293b26943fd26",
+      "26/sky": "24a23adac0aff8056dca972eb3e34e101effca8c896fdc4536d8169b818aa59d",
+      "36/queue": "566ea0907ae438952f1a460a41c7e6a9afe12c17bef398dce24454933a585922",
+      "40/violin": "820c009dfa4f601b0430681e61e5957d955d26455fc3d9d5ff53a582ab0b0263",
+      "51/queue": "c47314b09d6465ff9fc7572c202e7c3ad17742ce58d578db9e6e0c1e86575797",
+      "51/violin": "7cf7a27325e7d5662cad5928066c8f4ecfa7b0bcbac29720f48e29c3e1ff4aed",
+      "59/sky": "8408ea08f28508d2e25dd7f4885a6ca1e9593834de936cade18a27f1f661905b",
+      "103/sky": "73da36a1a4a21a54ad1f296f4ad4d21b0f1598ed830332ca155d93520ba8d148",
+      "136/sky": "5ebbf501551b06a4a9d92d2a2af65d7e1b2f2fbad294a8f2685a211af17550fe",
+      "142/queue": "9c63a0ece6078946e838d4145285324e30df701e8f9fa13e3b34d74e0bbc3309",
+      "142/violin": "c93dbb41155fe89b09321aca838dab7f84d20a31e600608776993b42624b8571",
+      "148/queue": "e913b913c6822559fbf0360246fe58b2628dfd9cb3d52254e24f3ce454db2f26",
+      "148/violin": "3cf277ce43fb937bf2efffc746001c6a56f806b990de52964c4f87355ea785b0",
+      "177/sky": "ce9e886a114684587fa070e63f2d9018d7592498cb0e9654a03a527fd39c55a0",
+      "183/queue": "31f0ba18091e38c9aed34b6b56ec3c59145665f657f8f5548a49c50c607babb8",
+      "188/queue": "daa11b1bed88d7d2a96813acb56b3aeb7f22319438e33b6735938c9e22e1e284",
+      "194/queue": "c694459dc41fc6c80affc56912bf2c793ca09eaae3a8626e97873c5c552541e2",
+      "199/sky": "85ed357a260b18865b7ed1af84d92e1a8c1f31334138232c4f294916b8ec29af",
+      "205/violin": "794d59ceca62d15780a48b174b7ae39d90c246d36b21c9381ac5f7ce7889edc9",
+      "233/queue": "064603ae1135665e74d9891fef05a225906ef32c4a83f6b50e2ed3a69fc216c4",
+      "233/violin": "178a0b3d38e0a7dff6ecf040a349973edce0bdb1e1d1797d6396285458ffdb96",
+      "239/violin": "8679604e78ac0282384f41345f23fb67ab126f72b73bd784b60bf9a5ab4648b7",
+      "246/sky": "9f1b16c97180da0fd01b4bdef08d4d3a09c57e56d8e81e72f48af6921a259150"
+    }
+  },
+  "Haswell": {
+    "inputs": {
+      "queue": "4c90a9a93eb4fd551b1e022ba6683bdaff3e344807ec2369e565d3ecaca017cc",
+      "violin": "1114339bc62fdf2442d26ff80f7b3b18f07e7afcd3dfb73b7ccbde1751bf644a",
+      "sky": "cd6498e5ee40caed42121255eeef263022e2205ba782af1a49c136773971171a"
+    },
+    "ranges": "82adea1c3ce7de41568a8b486bd0f46b7668fc5586c0781e5f8ff66661092ba0",
+    "downloaded": 0,
+    "blas": [
+      {
+        "internal_api": "openblas",
+        "version": "0.3.34.237.2",
+        "num_threads": 1,
+        "architecture": "Haswell"
+      }
+    ],
+    "matches": {
+      "compact": 0,
+      "paired": 0
+    },
+    "browser": "158.0.8127.88",
+    "numpy": "2.5.5",
+    "outputs": {
+      "15/violin": "308be8b47f467dc68b4e24433390724537647f74a342e8d44446cbc637c968a1",
+      "15/sky": "610a923fc53b7a7a0dab6ef42795d41b529598372464516c8b0dd479bdc42dc7",
+      "26/sky": "634d9a507da602d2dc37b0954edfa15f77d82b35f00dde853275840ee9d563f2",
+      "36/queue": "52be4a230332be5869bec0f5590dddff4c0a5f22c5467f04ba358e3ce4eb2b22",
+      "40/violin": "f831a8aeac34858c8116069de4ade98408ec4192300115c3f9ae4bfa8e3bafaa",
+      "51/queue": "0dc11c709bd9b9adca603a8aef43baeb5958e4ce51a635fd9b9051ab33d51fdc",
+      "51/violin": "20d774c23c1f7ac0b57853414d96e7e964d6641f318d5a889ba315c61bb0a672",
+      "59/sky": "6212900ba19d12cd9d158600cea1d46e3f254756c74f9223b31e5c0f7b6c2985",
+      "103/sky": "0f2114b8a302e61b56bbf3155831ae3d053c790b24c693c99e79b9785c7b39e4",
+      "136/sky": "83dc0dfc30f6304071d0711806326653a409c85e66f1aa2e4f1204e160f92b2a",
+      "142/queue": "a5de85bc0eaaf0f96a78b91d6b4016aa0d53b93e9bcc5653af35ed334349497b",
+      "142/violin": "4bbc4bd0408de335c0e7cea8efe464316e01e062acf48768c46c7d8a924e5c86",
+      "148/queue": "99467843990d5f1709d845a7864a6a8eabc56d039f7d2a361845e40f94f99686",
+      "148/violin": "46ddb460a4be1e7ba029e4f1c622b733c353ba434b91571c6664e0b382bda34e",
+      "177/sky": "5b89865d5eff7f9d921ab69f80eb701fbfc2a8d9eb2eb9abb90896fd7df5d254",
+      "183/queue": "3bf9fe2cc1b35bdea523c125ee3480c1e9a2bc0511145f93bb9b5a0db391fae7",
+      "188/queue": "9d775a87d6ad88f13abf58f2f7369e7bc89702ae15f35fd8e63233cb3a114422",
+      "194/queue": "490d0aa3989bed76f57462fd7a30eee8359fd345d83e0ecf75fd341608719586",
+      "199/sky": "68e1e3fd62aee3856b05e866ca4d62eb52459657af3da7bff14839c27e69a3fb",
+      "205/violin": "485c9f5cc86d276ad1835cc72ee4306b48e14868d500bfdf4c9cae73a73488b2",
+      "233/queue": "2a55a1fe1608d8f77deb56ccedc4b37acc9dfb9b917497d94fb121a19a5979b7",
+      "233/violin": "81bafe28f511bf3e436ad098bd9dca347777ef72aaaebbf59a1b24c18b2ca6a2",
+      "239/violin": "6a50f13f7b786f7b15ccb6720463391a96c1291b79a604af7214a88f221ac6b9",
+      "246/sky": "334b4c261a9eea6092a8d910b4498212859a611dd400c3a27572009f4b3c3133"
+    }
+  },
+  "SkylakeX": {
+    "inputs": {
+      "queue": "a5826da7a56774a1276db6c12d96467469f7c31c4e387e43d8c8f86c43142b8a",
+      "violin": "5ac1804ecb4b195f2e03d471b75fad7b70d17e84736a99f402e17835e7996975",
+      "sky": "0ca8c519611d7cf3f2b6fe469b49fde3673ff680369b24cccb7938829184e606"
+    },
+    "ranges": "82adea1c3ce7de41568a8b486bd0f46b7668fc5586c0781e5f8ff66661092ba0",
+    "downloaded": 0,
+    "blas": [
+      {
+        "internal_api": "openblas",
+        "version": "0.3.34.237.2",
+        "num_threads": 1,
+        "architecture": "SkylakeX"
+      }
+    ],
+    "matches": {
+      "compact": 24,
+      "paired": 0
+    },
+    "browser": "158.0.8127.88",
+    "numpy": "2.5.5",
+    "outputs": {
+      "15/violin": "abce03586bdbab9d266a3f6e9af56a7675155685dad20ba02a145a99cfe02940",
+      "15/sky": "59bd396275d62fcc04bd850864f9e309aad13783ef906a6fb9c293b26943fd26",
+      "26/sky": "24a23adac0aff8056dca972eb3e34e101effca8c896fdc4536d8169b818aa59d",
+      "36/queue": "566ea0907ae438952f1a460a41c7e6a9afe12c17bef398dce24454933a585922",
+      "40/violin": "820c009dfa4f601b0430681e61e5957d955d26455fc3d9d5ff53a582ab0b0263",
+      "51/queue": "c47314b09d6465ff9fc7572c202e7c3ad17742ce58d578db9e6e0c1e86575797",
+      "51/violin": "7cf7a27325e7d5662cad5928066c8f4ecfa7b0bcbac29720f48e29c3e1ff4aed",
+      "59/sky": "8408ea08f28508d2e25dd7f4885a6ca1e9593834de936cade18a27f1f661905b",
+      "103/sky": "73da36a1a4a21a54ad1f296f4ad4d21b0f1598ed830332ca155d93520ba8d148",
+      "136/sky": "5ebbf501551b06a4a9d92d2a2af65d7e1b2f2fbad294a8f2685a211af17550fe",
+      "142/queue": "9c63a0ece6078946e838d4145285324e30df701e8f9fa13e3b34d74e0bbc3309",
+      "142/violin": "c93dbb41155fe89b09321aca838dab7f84d20a31e600608776993b42624b8571",
+      "148/queue": "e913b913c6822559fbf0360246fe58b2628dfd9cb3d52254e24f3ce454db2f26",
+      "148/violin": "3cf277ce43fb937bf2efffc746001c6a56f806b990de52964c4f87355ea785b0",
+      "177/sky": "ce9e886a114684587fa070e63f2d9018d7592498cb0e9654a03a527fd39c55a0",
+      "183/queue": "31f0ba18091e38c9aed34b6b56ec3c59145665f657f8f5548a49c50c607babb8",
+      "188/queue": "daa11b1bed88d7d2a96813acb56b3aeb7f22319438e33b6735938c9e22e1e284",
+      "194/queue": "c694459dc41fc6c80affc56912bf2c793ca09eaae3a8626e97873c5c552541e2",
+      "199/sky": "85ed357a260b18865b7ed1af84d92e1a8c1f31334138232c4f294916b8ec29af",
+      "205/violin": "794d59ceca62d15780a48b174b7ae39d90c246d36b21c9381ac5f7ce7889edc9",
+      "233/queue": "064603ae1135665e74d9891fef05a225906ef32c4a83f6b50e2ed3a69fc216c4",
+      "233/violin": "178a0b3d38e0a7dff6ecf040a349973edce0bdb1e1d1797d6396285458ffdb96",
+      "239/violin": "8679604e78ac0282384f41345f23fb67ab126f72b73bd784b60bf9a5ab4648b7",
+      "246/sky": "9f1b16c97180da0fd01b4bdef08d4d3a09c57e56d8e81e72f48af6921a259150"
+    }
+  }
+}

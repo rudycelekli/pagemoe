@@ -25,3 +25,4 @@ tokenizer.json
 
 # Local compressed weight archives
 *.pmq
+*.pmx

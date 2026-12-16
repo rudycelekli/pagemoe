@@ -4,6 +4,10 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## Can we skip work without changing an expert output?
+
+[Paired MXFP4 decoding](compact.md) · [Compare kernels on your device](https://rudycelekli.github.io/pagemoe/compact.html) · [Original protocol](compact-plan.md) · [Fresh panel](paired-plan.md)
+
 ## How much can routed experts share?
 
 [Cross-expert compression and precision](expert.md) · [Run an Ergo expert](https://rudycelekli.github.io/pagemoe/expert.html) · [Initial protocol](expert-plan.md) · [Exact reads](select-plan.md) · [Table bank](bank-plan.md)

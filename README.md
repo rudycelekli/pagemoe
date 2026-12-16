@@ -12,7 +12,15 @@
 | Keep a model open for several requests | [Run a local session](integrations/llama/README.md#keep-a-model-open-for-multiple-requests) or [use an existing Ollama Qwen3 4B Instruct file](integrations/llama/README.md#reuse-an-existing-ollama-qwen3-model). |
 | Audit a result | [Inspect recorded replies](https://rudycelekli.github.io/pagemoe/device.html), [replay an edit](https://rudycelekli.github.io/pagemoe/metered.html) or [repeat the comparison](integrations/llama/README.md#compare-on-your-own-computer). |
 
-### Run a real Amazon Ergo expert in your browser
+### How fast is an Amazon Ergo expert on your device?
+
+[**Measure in your browser →**](https://rudycelekli.github.io/pagemoe/compact.html) · [Study and raw measurements](research/compact.md)
+
+Download 35.65 MB on request, compare two WebAssembly kernels and save a 20.82 MB execution file locally. PageMoE skips neurons disconnected from every output, applies a shared scale once per group and decodes adjacent outputs together.
+
+On 32 fresh deeper experts with a synthetic input, warm time fell from 1,114.4 to 672.1 ms in total against our raw Wasm baseline. Each output matched the browser reference bit for bit within the run. Conversion made first use **slower**. The files were only 4.2% smaller across that panel. This is one operation inside Ergo. Full text generation and weak-laptop speed remain open.
+
+### Compare cross-expert compression and precision
 
 [**Test 67 million weights locally →**](https://rudycelekli.github.io/pagemoe/expert.html) · [Protocols and measured failures](research/expert.md)
 
