@@ -59,17 +59,27 @@ def sequence_for(study):
     return order + order[::-1]
 
 
-def run(root, study, pw):
+def run(root, study, pw, transfer=None):
     deep = study in DEEP
-    ids = CASES[study][:4] if deep else STUDIES[study][:5]
+    ids = CASES[study][:4] if deep else None if transfer else STUDIES[study][:5]
+    if transfer:
+        ids = (PROMPTS['repeat'] if study=='calibrate' else CASES['story'])[:4]
     path = root/'pilot.pmx'
-    refs, routes, setup = prepare(path, ids, controls=not deep, depth=DEEP.get(study, 3), dual=deep)
+    if transfer:
+        refs, routes, setup = prepare(path, ids, depth=3 if study=='calibrate' else 5, dual=True, grouped=True)
+    else:
+        refs, routes, setup = prepare(path, ids, controls=not deep, depth=DEEP.get(study, 3), dual=deep)
     print('Prepared', setup, 'routes', routes, flush=True)
     results = dict(study=study, ids=ids, revision=REV, setup=setup, numpy=np.__version__,
                    machine=platform.machine(), commit=os.environ.get('GITHUB_SHA'), trials={})
-    sequence = sequence_for(study)
+    flags = []
+    if transfer:
+        sequence = ['learn'] if study == 'calibrate' else ['four','reuse','joined','joined','reuse','four']
+        flags = ['--save-profile' if study=='calibrate' else '--profile', str(root/'local.json')]
+    else:
+        sequence = sequence_for(study)
     trials = results['trials']['node'] = []
-    lines = subprocess.check_output(['node', 'tools/chain.mjs', str(path), *sequence], text=True)
+    lines = subprocess.check_output(['node', 'tools/chain.mjs', str(path), *sequence, *flags], text=True)
     hashes = None
     for line in lines.splitlines():
         row = json.loads(line)
@@ -99,12 +109,14 @@ def run(root, study, pw):
             }""")
             if page.evaluate('bank.digest') != trials[0]['index']:
                 raise ValueError('bank mismatch')
+            if transfer and study!='calibrate':
+                page.evaluate('profile=>{window.prior=profile}', transfer['profile'])
             trials = results['trials']['chrome'] = []
             for i, method in enumerate(sequence):
                 row = page.evaluate("""async method=>{
                     window.states=[];
                     if(deep.variants.includes(method))
-                      return deep.runAdaptive(adaptive,bank,method,()=>{},xs=>states.push(xs));
+                      return deep.runAdaptive(adaptive,bank,method,()=>{},xs=>states.push(xs),window.prior);
                     const fast=method==='simd';
                     const r=await api.execute(fast?simd:mod,bank,fast?'packed':method,()=>{},xs=>states.push(xs));
                     return {...r,method};
@@ -121,18 +133,26 @@ def run(root, study, pw):
         finally:
             browser.close()
             server.shutdown()
+    if transfer:
+        if study == 'calibrate':
+            transfer['profile'] = trials[0]['policy']['choices']
+        path.unlink()
     return results
 
 
 def main():
     from playwright.sync_api import sync_playwright
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--study', choices=['repeat', 'seed', 'python', 'train', *DEEP], required=True)
+    p.add_argument('--study', choices=['repeat', 'seed', 'python', 'train', 'transfer', *DEEP], required=True)
     p.add_argument('--record', type=Path, required=True)
     p.add_argument('--fetch', action='store_true', required=True)
     args = p.parse_args()
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
-        result = run(Path(tmp), args.study, pw)
+        if args.study == 'transfer':
+            transfer = {'start': True}
+            result = {k: run(Path(tmp), k, pw, transfer) for k in ('calibrate', 'story')}
+        else:
+            result = run(Path(tmp), args.study, pw)
     data = json.dumps(result, separators=(',', ':'), allow_nan=False).encode()
     args.record.write_bytes(data)
     print(sha256(data).hexdigest())

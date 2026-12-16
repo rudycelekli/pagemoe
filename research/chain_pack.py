@@ -67,26 +67,45 @@ def compact(parts):
 
 
 class Writer:
-    def __init__(self, f, controls, dual=False):
+    def __init__(self, f, controls, dual=False, grouped=False):
+        self.grouped = grouped
+        self.groups = {}
+        self.run = None
         self.dual = dual
         self.f, self.controls = f, controls
         self.files = {}
         self.individual = 0
 
+    def flush(self):
+        if self.run:
+            key, at, size, count, digest = self.run
+            if count > 1:
+                self.groups[str(at)] = [count, size, digest.hexdigest()]
+            self.run = None
+
     def put(self, key, buf, kind=0):
         if not 0 < len(buf) <= SLOT:
             raise ValueError("invalid block length")
+        if self.grouped:
+            if self.run and (self.run[0] != key or self.run[2]+len(buf) > 2*SLOT):
+                self.flush()
+            if not self.run:
+                self.run = [key, self.f.tell(), 0, 0, sha256()]
+            self.run[2] += len(buf)
+            self.run[3] += 1
+            self.run[4].update(buf)
         self.files.setdefault(key, []).append([self.f.tell(), len(buf), sha256(buf).hexdigest(), kind])
         self.f.write(buf)
 
     def matrix(self, key, a):
         data = np.ascontiguousarray(a).ravel()
+        if self.controls or self.dual:
+            for start in range(0, data.size, SLOT//2):
+                self.put(key + '.raw', data[start:start + SLOT//2].tobytes())
         for start in range(0, data.size, SLOT//2):
             v = data[start:start + SLOT//2]
             raw = v.tobytes()
             packed = bf16(v)
-            if self.controls or self.dual:
-                self.put(key + '.raw', raw)
             if len(packed) < len(raw):
                 self.put(key, packed, 1)
             else:
@@ -111,13 +130,14 @@ class Writer:
                 self.put(key, raw)
 
     def finish(self, ids, palettes):
-        index = json.dumps(dict(ids=ids, revision=REV, files=self.files, palettes=palettes,
+        self.flush()
+        index = json.dumps(dict(ids=ids, revision=REV, files=self.files, palettes=palettes, groups=self.groups,
                                 controls=self.controls, depth=len(palettes)+1, dual=self.dual or self.controls), separators=(',', ':')).encode()
         self.f.write(index + sha256(index).digest() + struct.pack('<I', len(index)) + MAGIC)
         return len(index) + 44
 
 
-def prepare(path, ids, controls=False, *, depth=3, dual=False):
+def prepare(path, ids, controls=False, *, depth=3, dual=False, grouped=False):
     if type(depth) is not int or not 3 <= depth <= 8 or not 1 <= len(ids) <= 8:
         raise ValueError('expected 3–8 blocks and 1–8 positions')
     t0 = time.monotonic()
@@ -126,7 +146,7 @@ def prepare(path, ids, controls=False, *, depth=3, dual=False):
     traffic = source.bytes
     refs, routes, palettes = [], [], {}
     with path.open('xb') as f, ThreadPoolExecutor(max_workers=3) as pool:
-        writer = Writer(f, controls, dual)
+        writer = Writer(f, controls, dual, grouped)
         writer.put('emb', x.astype('<f4').tobytes())
         for layer in range(depth):
             print('Preparing block', layer, flush=True)

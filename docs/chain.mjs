@@ -19,7 +19,7 @@ export async function openBank(file) {
   const data=await read(file,end-length,length);
   const digest=await sha(data);
   verify(digest===hex(tail.slice(0,32)),'Index digest mismatch');
-  const {ids,revision:rev,files,palettes,controls=false,depth=3,dual=controls}=JSON.parse(decoder.decode(data));
+  const {ids,revision:rev,files,palettes,controls=false,depth=3,dual=controls,groups={}}=JSON.parse(decoder.decode(data));
   verify(rev===revision&&Array.isArray(ids)&&ids.length>=1&&ids.length<=8&&
     ids.every(v=>Number.isInteger(v)&&v>=0&&v<262144),'Unsupported prompt');
   verify(Number.isInteger(depth)&&depth>=3&&depth<=8&&typeof dual==='boolean','Unsupported depth');
@@ -36,7 +36,26 @@ export async function openBank(file) {
     at+=n;
   }
   verify(at===end-length,'Incomplete bank');
-  return {ids,files,palettes,controls,depth,dual,digest,indexBytes:length+44,file};
+  const runs=new Map();
+  for(const list of Object.values(files)){
+    for(let i=0;i<list.length;i++){
+      const offset=list[i][0],group=groups[offset];
+      if(!group)continue;
+      const [count,n,hash]=group;
+      verify(Number.isInteger(count)&&count>=2&&i+count<=list.length&&n<=2*SLOT&&
+        /^[0-9a-f]{64}$/.test(hash),'Invalid read group');
+      let bytes=0;
+      for(let j=i;j<i+count;j++){
+        verify(list[j][0]===offset+bytes,'Fragmented read group');
+        bytes+=list[j][1];
+      }
+      verify(bytes===n,'Group length mismatch');
+      runs.set(list[i],{count,range:[offset,n,hash,0]});
+      i+=count-1;
+    }
+  }
+  verify(runs.size===Object.keys(groups).length,'Overlapping or missing read groups');
+  return {ids,files,palettes,controls,depth,dual,runs,digest,indexBytes:length+44,file};
 }
 
 // Restore the compact page in the weight slot, preserving every scale byte.
@@ -96,11 +115,25 @@ export async function execute(module,bank,method='packed',progress=()=>{},inspec
   }
   // Hold only the next verified block in flight. A failed prefetch cannot enter Wasm.
   async function* stream(list) {
-    let next=load(list[0]);
-    for(let i=0;i<list.length;i++){
-      const packet=await next;
-      if(i+1<list.length){next=load(list[i+1]);next.catch(()=>{});}
-      yield packet;
+    const schedule=i=>{
+      const run=options.grouped&&bank.runs?.get(list[i]);
+      const join=run&&i+run.count<=list.length;
+      const pending=load(join?run.range:list[i]);
+      pending.catch(()=>{});
+      return {pending,count:join?run.count:1};
+    };
+    let next=schedule(0);
+    for(let i=0;i<list.length;){
+      const {pending,count}=next;
+      const packet=await pending;
+      if(i+count<list.length)next=schedule(i+count);
+      if(count===1){yield packet;i++;continue;}
+      let pos=0;
+      for(let j=0;j<count;j++){
+        const [,size,,kind]=list[i++];
+        yield {buf:packet.buf.subarray(pos,pos+size),kind};
+        pos+=size;
+      }
     }
   }
   async function vector(name,length=N) {
