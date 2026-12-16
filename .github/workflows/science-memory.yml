@@ -33,7 +33,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/reports"
           python - "$RUNNER_TEMP" <<'PY'
-          import sys
+          import sys, hashlib
           from pathlib import Path
           from pagemoe.qwen import prepare
           from pagemoe.adapters import MODELS
@@ -41,9 +41,16 @@ jobs:
           root=Path(sys.argv[1])
           for name in NAMES:
               prepare(root/name,MODELS[name])
-          for task in TASKS.values():
+          digests = dict(spin="f0be0c4d91267256be25c121837db4fdeee509181f7d86b7fa06dea9c703fea1",
+                         tables="9037b6ed43a342e4e757ce5b14b3fc4414288ff9a50c2d90737fa108b4798407")
+          for key,task in TASKS.items():
               src=Path("benchmark",task,"instruction.md")
-              (root/(src.parent.name+".md")).write_bytes(src.read_bytes())
+              # Harbor 0.25 only strips a leading canary marker.
+              text=src.read_text().strip()
+              if text.lower().startswith("<!-- harbor-canary"):
+                  text=text.split("\n",1)[1].strip()
+              assert hashlib.sha256(text.encode()).hexdigest()==digests[key]
+              (root/(src.parent.name+".md")).write_text(text)
           PY
           lscpu
           python -m research.science_branch "$RUNNER_TEMP" "$RUNNER_TEMP" "$RUNNER_TEMP/reports/branch.json"
