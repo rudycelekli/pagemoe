@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Science in the terminal · PageMoE</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css">
+<style>
+main{padding-bottom:48px}.intro{margin:40px 0 28px}.intro p{max-width:800px}
+.grid{margin:22px 0;grid-template-columns:1.1fr 1fr}.display p,.display small{color:#c6ded4}
+.row{display:grid;grid-template-columns:1.65fr 1fr 48px;align-items:center;gap:8px;margin:14px 0;font-size:14px}
+.row small{text-align:right}.rail{height:10px;background:#e8ece3;border-radius:4px;overflow:hidden}
+.rail i{display:block;background:#7ca893;height:100%}.focus i{background:#006b51}.focus{font-weight:700}
+.large{color:var(--mint);font-size:clamp(40px,5vw,63px);letter-spacing:-.055em;margin:13px 0;line-height:1.1}
+#dots{display:flex;align-items:end;gap:4px;margin:27px 0 14px;height:115px;border-bottom:1px solid #84a39a;position:relative}
+#dots i{flex:1;background:#5b8878;border-radius:3px 3px 0 0}#dots .above{background:var(--mint)}
+#dots span{border-top:2px dashed #fff;position:absolute;width:100%}
+hr{border:0;border-bottom:1px solid var(--line);margin:35px 0}
+h2{font-size:clamp(22px,2.5vw,29px)}.paper small{color:#436055}
+.controls{display:flex;align-items:center;flex-wrap:wrap;gap:12px;justify-content:space-between}
+label{flex-wrap:wrap}select{max-width:100%}#methods{margin-top:20px}.paper p{font-size:15px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}nav{display:none}.row{font-size:13px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="./"><img src="mark.svg" height="36" width="36" alt="">PageMoE</a>
+<nav><a href="#terminal">Terminal-Bench-Science</a><a href="#reason">MMLU-Pro</a></nav>
+<a class="repo" href="https://github.com/rudycelekli/pagemoe/blob/main/research/public-pilots.md">Methods ↗</a></header>
+<main>
+<div class="intro" id="terminal"><div class="eyebrow">Gradia Labs &nbsp; / &nbsp; Terminal-Bench-Science v0.1.0 &nbsp; / &nbsp; One task</div>
+<h1>Can two small models<br>find a hidden rule?</h1>
+<p>Our agent had 300 examples and 100 measurements per example. Two models picked six statistical methods to try in a terminal. The agent submitted the best one. <b>The official grader rejected it.</b></p></div>
+<p id="error" role="alert"></p>
+<div class="grid">
+<section class="paper"><h2>What the agent tried</h2>
+<p>Training scores measure how well a method predicts examples left out of each fitting round. Higher is better.</p>
+<label>Proposals <select id="model"><option value="all">Both models</option><option value="qwen3">Qwen3</option><option value="coder">Qwen Coder</option></select></label>
+<div id="methods"></div>
+<small>Scores range from 0 to 1. The dark bar marks the submitted method. The hidden score was not disclosed.</small></section>
+<section class="display"><div class="line"><b>Training check · Mac replay</b><span class="badge">After grading</span></div>
+<div id="count" class="large"></div>
+<p>times, randomizing the correct labels produced a best score at least as high as the real labels.</p>
+<div id="dots" role="img" aria-label="Best training score for each of 19 shuffled trials compared with the local replay"></div>
+<p id="null"></p><small>The Mac and hosted task used different software versions. This check used public training data only.</small>
+</section>
+</div>
+<p>The agent chose from ten prewritten methods. This was a constrained search on one statistics task. It did not generate unrestricted shell commands. <a href="https://github.com/rudycelekli/pagemoe/actions/runs/49911579515">Harbor run ↗</a></p>
+<hr>
+<div class="eyebrow" id="reason">MMLU-Pro &nbsp; / &nbsp; 70-question pilot</div>
+<div class="controls"><h2>Did voting help with reasoning?</h2><label>Subject <select id="subject"><option value="all">All 14 subjects</option></select></label></div>
+<div class="grid">
+<section class="paper"><h3>Correct answers</h3><div id="answers"></div><small>Five questions per subject. The sample is too small to rank subjects or compare with leaderboard scores.</small></section>
+<section class="display"><b>Calls avoided</b><div class="large" id="calls"></div><p>When the first two models agreed, a third vote could not change the majority. We checked every skipped call afterward.</p>
+<p>Voting tied Qwen3 alone, fixing five mistakes and introducing five others. Running the group took longer than asking any one model.</p></section>
+</div>
+<p>Both pilots used full small models. <a href="votes.html">The offline 398 KB classifier</a> is a separate experiment in sorting news. <a href="pilots.json">Chart data</a></p>
+</main>
+<script src="pilots.js"></script>
+</body></html>

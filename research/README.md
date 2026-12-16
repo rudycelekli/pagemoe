@@ -4,6 +4,10 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## Public agent and reasoning pilots
+
+[Terminal-Bench-Science and MMLU-Pro results](public-pilots.md) · [Harbor protocol](science-plan.md) · [Reasoning protocol](pro-plan.md)
+
 ## Can several sources teach one offline task?
 
 [398 KB news classifier](votes.md) · [Comparison design](vote-plan.md) · [Open the reader](https://rudycelekli.github.io/pagemoe/votes.html)

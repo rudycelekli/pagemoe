@@ -12,6 +12,12 @@
 | Keep a model open for several requests | [Run a local session](integrations/llama/README.md#keep-a-model-open-for-multiple-requests) or [use an existing Ollama Qwen3 4B Instruct file](integrations/llama/README.md#reuse-an-existing-ollama-qwen3-model). |
 | Audit a result | [Inspect recorded replies](https://rudycelekli.github.io/pagemoe/device.html), [replay an edit](https://rudycelekli.github.io/pagemoe/metered.html) or [repeat the comparison](integrations/llama/README.md#compare-on-your-own-computer). |
 
+### Do small models help each other on scientific work?
+
+[Explore the two pilots](https://rudycelekli.github.io/pagemoe/pilots.html) · [Public benchmark pilots and limitations](research/public-pilots.md) · [Official Harbor run](https://github.com/rudycelekli/pagemoe/actions/runs/49911579515)
+
+On one Terminal-Bench-Science task a constrained agent tried six statistical methods and submitted a program. The official grader returned **0**. On 70 MMLU-Pro questions, voting tied the strongest single model at **12 correct**. Neither is a full benchmark score. These trials used complete small models, separately from the news classifier.
+
 ### Can several models teach one small file?
 
 [**News in 398 KB →**](https://rudycelekli.github.io/pagemoe/votes.html) · [Build an offline classifier](research/votes.md#build-your-own)
