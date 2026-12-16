@@ -10,9 +10,14 @@ from .storage import amazon
 IDS = [2, 251350, 33172, 18729, 519, 1752, 2165, 11708, 251334, 7503, 251434, 108, 1120, 5502, 593]
 
 
-def prefix(prompts=None, *, embedding_loader=None):
+def prefix(prompts=None, *, embedding_loader=None, weights=None):
     # This experiment reads complete matrices in memory, and retains just the hidden rows.
-    emb, dense, sparse = [amazon(i) for i in (1, 2, 3)]
+    if weights is None:
+        emb, dense, sparse = [amazon(i) for i in (1, 2, 3)]
+    else:
+        emb, dense, sparse = [weights.shard(key) for key in (
+            "tok_embeddings.weight", "layers.0.attention_norm.weight", "layers.1.attention_norm.weight"
+        )]
     prompts = prompts or [IDS]
     cuts = np.cumsum([len(seq) for seq in prompts])[:-1]
     table = embedding_loader(emb, "tok_embeddings.weight", prompts) if embedding_loader else {

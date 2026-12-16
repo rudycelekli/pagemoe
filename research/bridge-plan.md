@@ -47,3 +47,21 @@ training examples. This tests whether deviations from each expert's usual score
 enable routing. Use the same offsets for the restricted native routing diagnostic.
 The host bypass and this change are jointly evaluated, so a change across splits
 cannot be attributed to either intervention alone.
+
+## Margin experiment
+
+After the bank study found 33 translated Kimi successes on host failures,
+test a conditional call policy on 512 further examples, accepted test items
+97 through 224 in each class. Reuse the training split and calibration. Freeze
+a threshold at the median top-two host score gap across the four training
+readout folds. Only for cases at or below this threshold, run both packed
+branches and average the three scores equally. Keep the host otherwise.
+Compare with host alone, calling everyone, removing Kimi at the same threshold,
+shuffling the call mask with seed 173, each packed branch, fitted weights
+and original Kimi features. Require exact agreement of conditional decisions
+with the corresponding all-branches or host predictions. Measure 12 warm
+rotating-order batches of 512 after the host prefix. The budget experiment
+passes only with higher accuracy than host and removing Kimi, at least the
+accuracy of always mixing, fewer branch calls and lower median batch time
+than always mixing. Separately report the strongest single path. This is
+exploratory, evaluated once on an additional slice of the same dataset.

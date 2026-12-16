@@ -24,7 +24,7 @@ N = 256
 RANK = 64
 
 
-def dataset(*, fresh=False):
+def dataset(*, fresh=False, selective=False):
     import pyarrow.parquet as pq
     from tokenizers import Tokenizer
 
@@ -39,7 +39,7 @@ def dataset(*, fresh=False):
     seen = set()
     a, b, y = [], [], []
     digest = sha256()
-    for part, limit in [("train", 64), ("test", 96 if fresh else 32)]:
+    for part, limit in [("train", 64), ("test", 224 if selective else 96 if fresh else 32)]:
         url = f"https://huggingface.co/datasets/fancyzhx/ag_news/resolve/{NEWS}/data/{part}-00000-of-00001.parquet"
         with urlopen(url, timeout=90) as f:
             table = pq.read_table(io.BytesIO(f.read(32 << 20)))
@@ -56,7 +56,7 @@ def dataset(*, fresh=False):
                 continue
             seen.add(t.casefold())
             counts[label] += 1
-            if fresh and part == "test" and counts[label] <= 32:
+            if part == "test" and counts[label] <= (96 if selective else 32 if fresh else 0):
                 continue
             digest.update(json.dumps([part, t, label, u, v]).encode())
             a.append([2] + u)

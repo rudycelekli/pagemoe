@@ -31,8 +31,43 @@ def calibrate(features, targets):
     return weights[loss.argmin()]
 
 
-def run(path):
-    a, b, y, digest = dataset(fresh=True)
+def conditional(model, host, train, targets, pred):
+    # Threshold uses only training readout folds, fixed before evaluating test rows.
+    group = np.random.default_rng(71).permutation(len(targets)) % 4
+    gaps = []
+    for i in range(4):
+        mask = group == i
+        scores = Readout.fit(train[~mask], targets[~mask])(train[mask])
+        top = np.sort(scores, axis=1)
+        gaps.extend(top[:, -1] - top[:, -2])
+    threshold = float(np.median(gaps))
+    answers, ids = model.selective(host, threshold)
+    no_kimi, _ = model.selective(host, threshold, foreign=False)
+    requested = ids.get("kimi", np.full(len(host), -1)) >= 0
+    if not np.array_equal(answers.argmax(1), np.where(requested, pred["equal"], pred["host"])):
+        raise ValueError("selective evaluation mismatch")
+    random = np.random.default_rng(173).permutation(requested)
+    pred.update(
+        selective=answers.argmax(1).tolist(),
+        local=no_kimi.argmax(1).tolist(),
+        random=np.where(random, pred["equal"], pred["host"]).tolist(),
+    )
+    times = {key: [] for key in ("host", "all", "selective")}
+    paths = [
+        ("host", lambda: model.heads[0](host)),
+        ("all", lambda: model.selective(host, 1e9)),
+        ("selective", lambda: model.selective(host, threshold)),
+    ]
+    for i in range(12):
+        for key, call in paths[i % 3 :] + paths[: i % 3]:
+            start = perf_counter()
+            call()
+            times[key].append((perf_counter() - start) * 1000)
+    return dict(threshold=threshold, requested=requested.tolist(), times=times)
+
+
+def run(path, selective=False):
+    a, b, y, digest = dataset(fresh=True, selective=selective)
     print("sample", digest, len(y), flush=True)
     eh, _, eb = prefix(a, embedding_loader=foreign.embeddings)
     e = pool(eh, a)
@@ -70,6 +105,7 @@ def run(path):
         equal=parts.mean(0).argmax(1).tolist(),
         learned=scores.argmax(1).tolist(),
     )
+    policy = conditional(loaded, e[N:], e[:N], targets, predictions) if selective else None
     print(weights, {key: int(sum(y[N:] == v)) for key, v in predictions.items()})
     return dict(
         commit=os.environ.get("GITHUB_SHA"),
@@ -80,6 +116,7 @@ def run(path):
         labels=y[N:].tolist(),
         predictions=predictions,
         weights=weights.tolist(),
+        policy=policy,
         routes=list(routes),
         bundleBytes=path.stat().st_size,
         bundleSHA256=sha256(path.read_bytes()).hexdigest(),
@@ -97,10 +134,11 @@ if __name__ == "__main__":
     p.add_argument("--fetch", action="store_true", required=True)
     p.add_argument("--bank", type=Path, required=True)
     p.add_argument("--record", type=Path, required=True)
+    p.add_argument("--selective", action="store_true")
     args = p.parse_args()
     if args.bank.exists() or args.record.exists():
         p.error("use new paths")
-    data = json.dumps(run(args.bank), allow_nan=False, separators=(",", ":")).encode()
+    data = json.dumps(run(args.bank, args.selective), allow_nan=False, separators=(",", ":")).encode()
     with args.record.open("xb") as f:
         f.write(data)
     print(sha256(data).hexdigest())
