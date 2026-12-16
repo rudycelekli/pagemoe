@@ -23,3 +23,27 @@ exceeds 1e-6 relative to explicit translated computation. Measure packed storage
 scales, routers and host encoder, separately from the required Ergo prefix. Time packed
 routing and dispatch for 128 rows after warmup. No claim about generation quality,
 end-to-end speed, exact model emulation, generalization across tasks or entire checkpoints.
+
+## Separate follow-up with a host bypass
+
+Freeze a second, disjoint evaluation before dispatch. Preserve the first 64 training
+items per class. Skip the first 32 accepted test items per class, retaining the next
+64. The training split fits all unsupervised maps as before. Fit three separate
+ridge heads on the original Ergo state, packed Ergo branch and packed Kimi branch.
+Use four folds of training labels (seed 71) to choose convex weights in steps of
+0.05 by squared error on held-out readout scores. A zero coefficient turns off
+that branch. Compare with each arm, equal score mixing and original Kimi states.
+Require exact local save/reload equivalence and agreement with the scores computed
+from separate branch features to float tolerance. Report every weight, including
+zeroes. Primary gate is strictly higher accuracy than each constituent and the
+native Kimi state classifier. Report disagreements even if the gate fails.
+The archive stays local, and contains derived model data subject to upstream terms.
+
+Before running this follow-up, the first study revealed that expert 50 won
+128/128 translated Kimi assignments (127/128 even on the original Kimi input).
+Keep the original study intact. For the new split only, replace the four selected
+Kimi router biases with the negative mean sigmoid score per expert on translated
+training examples. This tests whether deviations from each expert's usual score
+enable routing. Use the same offsets for the restricted native routing diagnostic.
+The host bypass and this change are jointly evaluated, so a change across splits
+cannot be attributed to either intervention alone.

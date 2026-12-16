@@ -24,7 +24,7 @@ N = 256
 RANK = 64
 
 
-def dataset():
+def dataset(*, fresh=False):
     import pyarrow.parquet as pq
     from tokenizers import Tokenizer
 
@@ -39,7 +39,7 @@ def dataset():
     seen = set()
     a, b, y = [], [], []
     digest = sha256()
-    for part, limit in [("train", 64), ("test", 32)]:
+    for part, limit in [("train", 64), ("test", 96 if fresh else 32)]:
         url = f"https://huggingface.co/datasets/fancyzhx/ag_news/resolve/{NEWS}/data/{part}-00000-of-00001.parquet"
         with urlopen(url, timeout=90) as f:
             table = pq.read_table(io.BytesIO(f.read(32 << 20)))
@@ -55,11 +55,13 @@ def dataset():
             if not 0 < min(len(u), len(v)) <= max(len(u), len(v)) <= 12:
                 continue
             seen.add(t.casefold())
+            counts[label] += 1
+            if fresh and part == "test" and counts[label] <= 32:
+                continue
             digest.update(json.dumps([part, t, label, u, v]).encode())
             a.append([2] + u)
             b.append([163584] + v)
             y.append(label)
-            counts[label] += 1
             if min(counts) == limit:
                 break
         if min(counts) != limit:
@@ -81,7 +83,7 @@ def error(a, b):
     return float(np.square(a - b).sum() / max(np.square(b).sum(), 1e-20))
 
 
-def family(name, z, h, shard):
+def family(name, z, h, shard, *, banks=None):
     ergo = name == "ergo"
     if ergo:
         g = shard.get(KEY + "gate_kernel")
@@ -97,6 +99,9 @@ def family(name, z, h, shard):
     b = ridge(h[:N], z[:N, :-1])
     scrambled = ridge(z[:N], h[np.random.default_rng(17).permutation(N)])
     router = a @ g
+    if banks is not None and not ergo:
+        # Calibrate the restricted Kimi router using only translated training rows.
+        bias = -np.exp(-np.logaddexp(0, -(z[:N] @ router))).mean(axis=0)
     ids, confidence = choose(z, router, bias)
     wrong, conf_wrong = choose(z, scrambled @ g, bias)
     native, _ = choose(h, g, bias)
@@ -127,6 +132,10 @@ def family(name, z, h, shard):
     if not np.isfinite(checks).all() or max(checks) > 1e-6:
         raise ValueError("folding error")
     packed = [item.pack() for item in bank]
+    if banks is not None:
+        from pagemoe.portable import Family
+
+        banks.append(Family(indices.astype("i4"), router, bias, packed))
     result = dispatch(z, ids, bank)
     q = dispatch(z, ids, packed)
     times = []
