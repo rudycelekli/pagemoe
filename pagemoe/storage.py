@@ -45,6 +45,8 @@ def fetch(url, start, size, reserve=None):
 
 
 class Shard:
+    types = TYPES
+
     def __init__(self, source, remote=False, reader=fetch):
         self.reader = reader
         self.source = source
@@ -65,7 +67,7 @@ class Shard:
             if not shape or not all(type(i) is int and i > 0 for i in shape):
                 raise ValueError("invalid shape")
             a, b = t["data_offsets"]
-            if a < 0 or b - a != math.prod(shape) * np.dtype(TYPES[t["dtype"]]).itemsize:
+            if a < 0 or b - a != math.prod(shape) * np.dtype(self.types[t["dtype"]]).itemsize:
                 raise ValueError("bad tensor bounds")
             intervals.append((a, b))
         pos = 0
@@ -112,7 +114,7 @@ class Shard:
                 view = np.memmap(f, dtype="u1", mode="r", offset=self.base + a, shape=tuple(shape))
             self.mapped_bytes += b - a
             return view
-        x = np.frombuffer(self.read(self.base + a, b - a), TYPES[t["dtype"]]).reshape(shape)
+        x = np.frombuffer(self.read(self.base + a, b - a), self.types[t["dtype"]]).reshape(shape)
         if t["dtype"] == "BF16":
             return (x.astype("<u4") << 16).view("<f4")
         return x
