@@ -34,6 +34,7 @@ def export(folder, problem, arm):
         revision=REV,
         task=TASKS[problem],
         harbor="0.25.0",
+        engine=meta.get("engine", "stream"),
         reward=rewards["reward"],
         **{
             k: meta[k]

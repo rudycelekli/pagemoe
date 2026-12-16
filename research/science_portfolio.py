@@ -29,9 +29,14 @@ class PortfolioAgent(BaseAgent):
         task, arm = os.environ["PROBLEM"], os.environ["ARM"]
         start = perf_counter()
         queries = questions(task, instruction)
+        engine = os.environ.get("RANK_ENGINE", "stream")
+        if engine not in ("stream", "branch"):
+            raise ValueError("unknown ranking engine")
         records = []
         for name in participants(arm):
-            records.append(worker(Path(os.environ["RUNNER_TEMP"]), [name], 8, queries))
+            records.append(
+                worker(Path(os.environ["RUNNER_TEMP"]), [name], 8, queries, branch=engine == "branch")
+            )
         selected = policy(arm, records)
         inference = perf_counter() - start
         tool = Path(TOOLS[task].__file__)
@@ -52,6 +57,7 @@ class PortfolioAgent(BaseAgent):
         )
         context.n_output_tokens = len(records) * len(queries)
         context.metadata = dict(
+            engine=engine,
             problem=task,
             arm=arm,
             records=records,

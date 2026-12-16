@@ -1,5 +1,12 @@
 name: Paired Harbor science trials
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      engine:
+        type: choice
+        description: Ranking engine
+        default: stream
+        options: [stream, branch]
 permissions:
   contents: read
 jobs:
@@ -15,6 +22,7 @@ jobs:
     env:
       OPENBLAS_NUM_THREADS: 1
       OMP_NUM_THREADS: 1
+      RANK_ENGINE: ${{ inputs.engine }}
       PROBLEM: ${{ matrix.problem }}
       ARM: ${{ matrix.arm }}
       TASK: ${{ matrix.problem == 'spin' && 'tasks/physical-sciences/physics/spin-glass-groundstate' || 'tasks/mathematical-sciences/operations-research/linked-cell-suppression' }}

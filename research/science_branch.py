@@ -18,30 +18,41 @@ from research.science_rank import NAMES
 from research.science_team import TASKS, questions
 
 
-def run(name, cache, folder):
-    start = perf_counter()
-    model = Decoder(cache / name, spec=MODELS[name], tile=64, window_mib=8)
+def score_orders(model, queries):
+    """Score the same six strategies in both orderings with one layer of KV."""
+    if len(queries) != 2 or any(len(opts) != 6 for q, opts in queries):
+        raise ValueError("require two six-option prompts")
     labels = [model.tokenizer.encode(x, add_special_tokens=False).ids for x in "ABCDEF"]
     if not all(len(x) == 1 for x in labels):
         raise ValueError("unsupported labels")
+    ids = [model.ids(prompt(q, opts)) for q, opts in queries]
+    if max(map(len, ids)) > 4096:
+        raise ValueError("unsupported input")
+    before = model.window.bytes_read
+    begin = perf_counter()
+    logits, stats = branch_logits(model, ids, labels=[i[0] for i in labels])
+    calls = []
+    for tokens, v in zip(ids, logits):
+        x = v.astype("d")
+        p = np.exp(x - x.max())
+        calls.append(dict(tokens=len(tokens), scores=(p / p.sum()).tolist()))
+    return dict(
+        calls=calls,
+        projectionBytes=model.window.bytes_read - before,
+        seconds=perf_counter() - begin,
+        **stats,
+    )
+
+
+def run(name, cache, folder):
+    start = perf_counter()
+    model = Decoder(cache / name, spec=MODELS[name], tile=64, window_mib=8)
     tasks = {}
     for key, slug in TASKS.items():
         text = (folder / (slug.split("/")[-1] + ".md")).read_text()
-        ids = [model.ids(prompt(q, opts)) for q, opts in questions(key, text)]
-        before = model.window.bytes_read
-        begin = perf_counter()
-        logits, stats = branch_logits(model, ids, labels=[i[0] for i in labels])
-        calls = []
-        for tokens, v in zip(ids, logits):
-            x = v.astype("d")
-            p = np.exp(x - x.max())
-            calls.append(dict(tokens=len(tokens), scores=(p / p.sum()).tolist()))
         tasks[key] = dict(
             instruction=sha256(text.strip().encode()).hexdigest(),
-            calls=calls,
-            projectionBytes=model.window.bytes_read - before,
-            seconds=perf_counter() - begin,
-            **stats,
+            **score_orders(model, questions(key, text)),
         )
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return dict(
