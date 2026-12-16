@@ -12,6 +12,10 @@ printf '%s\n' 'Return only the revised text. Replace every blue with green. The 
 
 Only use a trusted local build. The server runs on a private Unix socket with a per-process key. The CLI reads the prompt from stdin or its positional argument. Use stdin to avoid putting your text in shell history. It sends token IDs locally, streams text to stdout, writes counters to stderr and terminates the process after one request or at the end of a session. Avoid treating model output as trusted commands. A result may stop at the token limit. No generated text is evaluated as code.
 
+## Experiment with draft prefill timing
+
+The [Relay instructions](../../research/relay.md#run-locally) cover two opt-in, single-request modes for a fresh paired x86-64 build. With `--mode relay`, three measured target steps inform how much draft work to schedule at a time. With `--mode relay-aligned`, the entire draft prompt runs after the first token. Neither mode supports `--session`. Both can produce different greedy tokens from plain llama.cpp. [Compare the first 16 tokens and inspect the output](https://rudycelekli.github.io/pagemoe/relay.html).
+
 ## Keep a model open for multiple requests
 
 Use `--session` to keep one verified process open. Enter one independent prompt per line. A blank line is ignored. Control-D closes the server and releases its memory. There is no conversation history, and the client disables prompt caching and rejects reported cache hits. Standard output streams replies. In the terminal, each reply shows time to first token, first text, completion and decode rate. Redirect standard error to a file or pipe prompts into stdin to get JSON records with those measurements, session index, reuse flag and file time. The first request includes verification and setup. Later requests start when the next input is ready. Per-request completion excludes shutdown.

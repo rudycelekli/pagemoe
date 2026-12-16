@@ -12,6 +12,12 @@
 | Keep a model open for several requests | [Run a local session](integrations/llama/README.md#keep-a-model-open-for-multiple-requests) or [use an existing Ollama Qwen3 4B Instruct file](integrations/llama/README.md#reuse-an-existing-ollama-qwen3-model). |
 | Audit a result | [Inspect recorded replies](https://rudycelekli.github.io/pagemoe/device.html), [replay an edit](https://rudycelekli.github.io/pagemoe/metered.html) or [repeat the comparison](integrations/llama/README.md#compare-on-your-own-computer). |
 
+### What happens after the first token?
+
+[**Inspect Relay on two new prompts →**](https://rudycelekli.github.io/pagemoe/relay.html) · [Study and reproduction](research/relay.md) · [Evidence scorecard](research/readiness.md)
+
+Relay schedules draft work using measured CPU costs. On Qwen3 14B and 32B, median time to first token fell 3.0% and completion time fell 15.9% against the fastest of four llama.cpp settings per clock. The longest early pause grew 66.1%. **Zero of four jobs passed all speed, identity and content checks.** The unmodified settings themselves produced different answers on every job. These are fresh processes on two-thread Linux VMs with pre-read files. Relay remains opt-in.
+
 ### What happens when both models are already loaded?
 
 **9.1% less time to first token and 23.1% less time to finish** for PageMoE Stripe against unmodified llama.cpp with one draft token. These are medians across four [second requests](https://rudycelekli.github.io/pagemoe/start.html?view=warm&pair=second) on two Linux VMs. All four matched token for token. The 32B Python response took 193.87 seconds instead of 254.65. The 32B notice missed the word count with both engines.

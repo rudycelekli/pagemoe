@@ -1,0 +1,13 @@
+{
+  "joint": null,
+  "mechanism": null,
+  "prospective": {
+    "files": [
+      "research/relay.md",
+      "research/relay-method.md",
+      "research/relay_audit.py",
+      "docs/relay.json"
+    ],
+    "reason": "Assistant review of the preregistered two-model panel, the separate intervention and the independent Python replay of the recorded controller inputs. Includes all failures, per-clock fastest stock comparisons, public output reviews, costs, method and scoped related work. Credit applies to the reproducible evaluation. No external reviewer, protected holdout or physical laptop result."
+  }
+}

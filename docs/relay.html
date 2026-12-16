@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relay · The first 16 tokens · PageMoE by Gradia Labs</title>
+<meta name="description" content="See when a CPU draft model catches up. Compare PageMoE Relay with llama.cpp on Qwen3 14B and 32B.">
+<link rel="icon" href="mark.svg">
+<style>
+:root{--ink:#102f29;--link:#11664e;--bg:#faf9f1;--stone:#e1e7dc;--line:#c8d3c6;--minor:#476159;--mint:#c1fb7b;--warn:#8c401b;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}body{margin:auto;max-width:1220px;padding:0 clamp(15px,4vw,56px);color:var(--ink);background:var(--bg);font:16px/1.5 system-ui,sans-serif}
+[hidden]{display:none!important}p,h1,h2,h3{margin:0}header,footer,nav,.flex,.brand,.line,.key{display:flex;align-items:center;flex-wrap:wrap;gap:16px}header,footer,.line{justify-content:space-between}header{padding:18px 0;border-bottom:1px solid var(--line)}
+header a{font-size:14px;text-decoration:none;font-weight:600}.brand{font-size:23px;gap:9px;letter-spacing:-1px;color:var(--ink)}
+footer{padding:28px 0 44px;border-top:1px solid var(--line);margin-top:30px}
+a{color:var(--link);text-underline-offset:4px}h1{font-size:clamp(39px,6.2vw,80px);letter-spacing:-.06em;line-height:1.04;margin:10px 0 12px}
+h2{font-size:clamp(23px,3vw,34px);letter-spacing:-.035em;line-height:1.15}
+h3{font-size:18px;letter-spacing:-.02em}small,.tag,.numbers,.ms{font:600 13px/1.5 var(--mono)}.tag{color:var(--link);text-transform:uppercase;letter-spacing:.055em}
+.intro{padding:30px 0 22px}.intro p{max-width:76ch;color:var(--minor);font-size:17px}
+label,.note,footer{font-size:14px;color:var(--minor)}.note{margin:10px 0}
+button,select{cursor:pointer;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:white;font:600 14px system-ui;padding:9px 12px;max-width:100%}
+:focus-visible{outline:3px solid #e77238;outline-offset:3px}button:hover{background:#edf4df}button[aria-pressed=true]{background:var(--ink);color:var(--mint)}
+.controls{margin-bottom:16px}.controls label{max-width:100%}
+#scores{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#38584d;overflow:hidden;border-radius:15px}
+.score{color:var(--bg);background:var(--ink);padding:20px}.score strong{display:block;font-size:clamp(29px,3.8vw,48px);line-height:1.25;letter-spacing:-.04em;color:var(--mint)}
+.score small{display:block;color:#d7e5de;font-size:12px}.score .loss{color:#ffc398}
+section{margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
+#matrix{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}
+#matrix button{text-align:left;padding:13px}#matrix small{display:block;font-size:12px;margin-top:4px}
+#outcome{font-weight:700;color:var(--warn)}#outcome.pass{color:var(--link)}
+#timing{margin:18px 0}.bar{display:grid;grid-template-columns:130px 1fr 92px;gap:8px;align-items:center;padding:6px 0}.bar b{font-size:14px}.bar .ms{text-align:right}.parts{display:flex;height:22px;gap:0;border-radius:3px;overflow:hidden;background:var(--stone)}
+.key{font-size:13px;color:var(--minor);gap:12px;margin-top:14px}.key i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px}
+.file{background:#c28351}.load{background:#edbd7b}.prompt{background:#14664f}.decode{background:#62b49a}.end{background:#536e80}
+details{margin:13px 0}summary{cursor:pointer;color:var(--link);font-weight:600}
+.scroll{overflow:auto}table{width:100%;font:14px/1.4 var(--mono);border-collapse:collapse}th,td{text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);padding:10px}th{font-size:12px;color:var(--minor)}th:first-child,td:first-child{text-align:left}tr.chosen{background:#e7f1dd}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}article{overflow-wrap:anywhere}pre{font:14px/1.55 var(--mono);max-height:390px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:white;padding:16px;border:1px solid var(--line);border-radius:8px}pre.mail{font:16px/1.5 system-ui}
+input{width:100%;accent-color:var(--link)}#cursor{background:#edf1e5;padding:12px;display:block;overflow-wrap:anywhere;font:14px/1.6 var(--mono);border-radius:8px}
+#status{padding:35px 0}#status:empty{display:none}#parity{overflow-wrap:anywhere}
+@media(max-width:800px){#scores,#matrix{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.score{padding:14px}.flex,.line{gap:10px}}
+@media(max-width:550px){nav a:first-child{display:none}nav{gap:10px}header{gap:8px}.brand{font-size:19px}header a{font-size:12px}.bar{grid-template-columns:92px 1fr 63px;gap:5px}.bar b,.ms{font-size:12px}#matrix button{padding:9px 6px;font-size:12px}#matrix small{font-size:11px}select{font-size:13px;padding:8px 6px}.score{padding:12px 10px;font-size:14px}.score small{font-size:11px}}
+#matrix{margin:12px 0 20px}.summary{margin-bottom:16px}.total{padding:12px 0;color:var(--minor);font-size:14px}
+#focus{font-size:17px;color:var(--ink);max-width:83ch;margin:12px 0}
+#subtitle{margin-bottom:14px}select{max-width:100%}.score strong{font-variant-numeric:tabular-nums}
+.choice{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 18px}
+#trace{display:block;width:100%;height:148px;background:#edf1ea;border-radius:8px}
+#trace path{fill:none;stroke:var(--link);stroke-width:2;vector-effect:non-scaling-stroke}
+#trace .zero{stroke:#839687;stroke-width:1;stroke-dasharray:4 4}
+#trace .tick{stroke:var(--warn);stroke-width:1}
+#bars .bar{grid-template-columns:150px 1fr 95px}.parts span{height:100%}
+@media(max-width:550px){#bars .bar{grid-template-columns:85px 1fr 67px}.choice button{font-size:12px}#focus{font-size:15px}}
+#steps{height:145px;display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:clamp(1px,1vw,13px);align-items:end}
+.step{display:flex;align-items:end;justify-content:center;gap:2px;height:100%;border-bottom:1px solid #98a69b}
+.step i{width:43%;display:block;border-radius:4px 4px 0 0}
+#axis{display:grid;grid-template-columns:repeat(15,1fr);text-align:center;font:13px var(--mono);margin-top:5px}
+#steps .other,.key .other{background:#c28351}
+#steps .own,.key .own{background:#11664e}
+#matrix{grid-template-columns:repeat(auto-fit,minmax(min(180px,44%),1fr))}
+#interval{margin-top:20px}#gap{display:block;font-weight:600}
+#traceText{padding:14px;background:#e3ebdb;border-radius:10px}
+#view button{padding:9px 16px}#matrix button{padding:12px 8px}
+#status{color:var(--warn)}.controls{justify-content:flex-start}
+@media(max-width:500px){#view button{font-size:13px;padding:8px 12px}.controls label{font-size:13px}#axis{font-size:10px}.score{padding:11px}.score strong{font-size:27px}}
+</style></head>
+<body>
+<header><a class="brand" href="./"><img src="mark.svg" width="34" height="34" alt="">PageMoE</a>
+<nav><a href="https://gradiahq.com">Gradia Labs</a><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/relay.md">Study ↗</a><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/readiness.md">Scorecard ↗</a></nav></header>
+<p role="status" id="status">Loading measurements…</p>
+<main id="study" hidden>
+<div class="intro"><div class="tag" id="tag"></div>
+<h1>What happens after token one?</h1>
+<p>Relay lets the main model answer first. Then it fits small pieces of the draft model’s work between tokens. See whether the answer arrives sooner and where the stream pauses.</p></div>
+<div id="view" class="choice"><button value="panel">Against llama.cpp</button><button value="components">Test the mechanism</button></div>
+<div class="line controls">
+<label>Compare <select id="pair"></select></label>
+<label id="filter">Model <select id="size"><option value="all">Both sizes</option><option value="14B">14B Q4_K_M</option><option value="32B-Q2">32B Q2_K</option></select></label>
+</div>
+<p class="note" id="subtitle"></p>
+<div id="scores" aria-live="polite"></div>
+<p id="focus"></p>
+<p class="note" id="sample"></p>
+<details><summary>Which tests passed?</summary>
+<p class="note">Each row counts jobs that pass in both orders. Each test stands on its own. The last row requires every test to pass together.</p>
+<table><thead><tr><th>Test</th><th>Jobs passed</th></tr></thead><tbody id="checks"></tbody></table></details>
+<details><summary>How the comparison works</summary>
+<p class="note" id="rule"></p>
+<p class="note">All reported savings are medians of individual time reductions relative to the selected reference. A negative value means Relay took longer. A tie loses. Every clock includes losses and content failures. Each launch checks all files before starting a fresh server. Completion includes shutdown. Timing excludes installation, admission and any initial precheck. No prompt cache.</p></details>
+<section>
+<div class="line"><h2>Inspect a response</h2><label>Order <select id="order"><option value="0">Original</option><option value="1">Reversed</option></select></label></div>
+<div id="matrix"></div>
+<h3 id="task"></h3><p class="note" id="host"></p>
+<p class="note"><a id="job">GitHub job ↗</a> &nbsp; <a id="link">Share this view</a></p>
+<div class="line"><label>Compare by <select id="clock"></select></label></div>
+<p id="outcome"></p>
+<div class="scroll"><table><thead><tr><th>Method</th><th>File check</th><th>Other setup</th><th>First ID</th><th>First text</th><th>ID 16</th><th>Finish</th><th>IDs/s</th><th>p95 gap</th><th>Max gap</th><th>Accepted / proposed</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note" id="detail"></p>
+</section>
+<section id="interval">
+<h2>Pauses between the first 16 tokens</h2>
+<div class="key"><span><i class="own"></i>Relay</span><span><i class="other"></i><span id="reference"></span></span><span id="scale"></span></div>
+<div id="steps" aria-hidden="true"></div><div id="axis" aria-hidden="true"></div>
+<input id="seek" type="range" min="2" max="16" aria-label="Token arrival"><output id="gap" for="seek"></output>
+<p class="note" id="traceText"></p>
+<details><summary>See how Relay adjusted its work</summary>
+<p class="note">The first three target-only intervals set a reference time. Relay aims to spend 60% of that time per slice, starting with 32 positions. Widths can change in multiples of 16. Once caught up, it checks one draft token at a time. The public trace records the cost and decision before the next step.</p>
+<div class="scroll"><table><thead><tr><th>Step</th><th>Target position</th><th>Draft position</th><th>Previous interval</th><th>Reference</th><th>Slice size</th><th>Slice cost</th><th>Propose</th></tr></thead><tbody id="log"></tbody></table></div></details>
+</section>
+<section><h2>Check the answers</h2>
+<p id="agreement" class="note"></p>
+<p id="match" class="note"></p>
+<details><summary>Read the prompt</summary><p id="prompt"></p></details>
+<div class="grid" id="answers"></div>
+<details><summary>All responses in this order</summary><div id="all"></div></details></section>
+</main>
+<footer><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/relay.md#run-locally">Run locally ↗</a><a id="raw" href="relay.json">Raw measurements</a><a href="https://rudycelekli.github.io/pagemoe/start.html">Earlier study</a></footer>
+<script src="relay.js"></script></body></html>

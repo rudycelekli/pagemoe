@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "rubric_sha256": "a0fc66414e323a8719dee87d60079330cccf0af7ad7cc777c79826ba8439028c",
+  "reference": "329a6e6648c8885c095061d2379fe527e2913bb4",
+  "measurement_gates": {
+    "joint": false,
+    "mechanism": false,
+    "prospective": true
+  },
+  "evidence": {
+    "joint": null,
+    "mechanism": null,
+    "prospective": {
+      "files": [
+        "research/relay.md",
+        "research/relay-method.md",
+        "research/relay_audit.py",
+        "docs/relay.json"
+      ],
+      "reason": "Assistant review of the preregistered two-model panel, the separate intervention and the independent Python replay of the recorded controller inputs. Includes all failures, per-clock fastest stock comparisons, public output reviews, costs, method and scoped related work. Credit applies to the reproducible evaluation. No external reviewer, protected holdout or physical laptop result."
+    }
+  },
+  "tracks": {
+    "Scientific novelty": {
+      "reference": 7.5,
+      "score": 7.5,
+      "next": "Publish a scoped comparison to related work, a falsifiable mechanism with independent replay, and an intervention against a simpler alternative on each target. Establish one predicted benefit on both sizes without a change of answer and quantify tradeoffs."
+    },
+    "Consistent end-to-end acceleration": {
+      "reference": 7,
+      "score": 7,
+      "next": "On all four prospective Relay panel jobs, beat the fastest of plain, Draft 1, Draft 2 and lookup 24 per clock on first ID, first text and completion in both orders, with exact answers and passing content."
+    },
+    "Weak-laptop validation": {
+      "reference": 4,
+      "score": 4,
+      "next": "One physical 12–16 GiB x86 laptop completes the pinned 14B comparison with public machine, power, memory and timing records."
+    },
+    "NeurIPS readiness": {
+      "reference": 6,
+      "score": 7,
+      "next": "Complete a paper draft and checklist with a separately protected external evaluation, component ablations, blinded or independent quality checks and paired uncertainty accounting for task and device dependence."
+    }
+  },
+  "files": {
+    "research/relay.md": "4752118a8260c80fb42f4d10ccdb945ed7db8ce6f69e9725d7be4f139e01ebea",
+    "research/relay-method.md": "48d8e51f4cf7f8516705e29e9bbc690403d6ce6df4cd2ce499a2a56a03b8c967",
+    "research/relay_audit.py": "a9d9cde3d3a1d8b73d00dcdbe7b7e260d51bc5581545d76e604c326fc24a5541",
+    "research/relay-plan.md": "3552792028ff2a82dac3035a9e808a13d3dc2e91f65a8d6c215343eba3e63b95",
+    "research/relay-components-plan.md": "5cc7e765fbdd3d2758927aaba09e76724345f3ba6afd6744e11afe5f4bc48664",
+    "docs/relay.json": "f752e620669794df91f2b16f8a5af0d1312f5c3052cb93ce3ba7c45495b6beab",
+    "research/relay-review.json": "3b91e8a463248f2d85fdc40367ec2f4c7adbddfe36e719fbb54d823f6d30f2cd"
+  },
+  "jobs": {
+    "49665335387": "743240dde79698b84d974cfd63c51ad9b285f21d",
+    "49665916268": "3845f51c6667c1508f3f3bca6d6173efa47b6420"
+  }
+}

@@ -4,6 +4,12 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## Can we move draft work past the first token?
+
+[Relay study](relay.md) · [First 16 tokens](https://rudycelekli.github.io/pagemoe/relay.html) · [Method](relay-method.md) · [Progress rubric and evidence](readiness.md)
+
+Relay measures the cost of decoding on the current machine and schedules draft prefill between committed tokens. Inspect where pauses occur, when outputs diverge and how often all the unmodified controls even agree. The new CPU panel failed its strict test. We keep the mechanism experiment and a follow-up on changed answers separate.
+
 ## How long does it take to start and finish an answer?
 
 [Study and reproduction](start.md) · [Fresh launches](https://rudycelekli.github.io/pagemoe/start.html) · [Two loaded engines](https://rudycelekli.github.io/pagemoe/start.html?view=warm&pair=second) · [First plan](start-plan.md) · [Session plan](session-plan.md)

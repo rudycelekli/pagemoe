@@ -78,7 +78,7 @@ def review_checks(task,text):
     return dict(examples=seen,ok=sorted(seen)==[0,1,2])
 
 
-def check_host(h,local):
+def check_host(h,local,*,runs=RUNS):
     size=h["size"]
     builds=h["builds"]
     if (size not in RAM or h["model_sha256"]!=MODELS_GGUF[size][-1] or
@@ -91,7 +91,7 @@ def check_host(h,local):
     q,p=h["cpu"]
     bits=[2,3,4,6]
     tiles=h["tile_parity"]
-    if (h["run"] not in RUNS or h["job"]<=0 or h["threads"]!=2 or h["system"]!="Linux" or
+    if (h["run"] not in runs or h["job"]<=0 or h["threads"]!=2 or h["system"]!="Linux" or
             q!=2*p or p<=0 or h["swap"] or h["memory"]!=RAM[size]<<30 or
             not 0<h["peak_bytes"]<=h["memory"] or any(h[k]!=v for k,v in builds.items()) or
             any(h[k]!=bits*2 for k in ("parity_bits","stripe_parity")) or not tiles or
@@ -99,8 +99,10 @@ def check_host(h,local):
         raise ValueError("missing build checks or wrong machine limits")
 
 
-def kernels(h,tiles,pair,patched):
-    if bool(pair)!=patched or bool(tiles)!=patched or not set(pair)<={2,3,4,6} or pair!=sorted(set(pair)):
+def kernels(h,tiles,pair,patched,*,paired=None):
+    if paired is None:
+        paired=patched
+    if bool(pair)!=paired or bool(tiles)!=patched or not set(pair)<={2,3,4,6} or pair!=sorted(set(pair)):
         raise ValueError("unexpected pair or prompt kernel")
     if patched:
         vnni=h["tile_parity"][-1][1] if "tile_parity" in h else int(any(t[1]==1 for t in tiles))
