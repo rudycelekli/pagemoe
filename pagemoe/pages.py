@@ -98,6 +98,18 @@ class Pages:
         file.flush()
         self.size = file.tell() - self.base
 
+    def apply_mapped(self, x, table=True):
+        """Recompute live channels for each new input on a trusted, stable file."""
+        from . import _cpu
+
+        if x.ndim != 2 or x.shape[1] != self.channels or not len(x):
+            raise ValueError("invalid activations")
+        view = np.memmap(self.file, mode="r", dtype="u1", offset=self.base, shape=(self.size,))
+        data, live, groups = _cpu.union_down(np.ascontiguousarray(x, "f"), view,
+                                             self.width, self.channels, table)
+        out = np.frombuffer(data, "f").reshape(len(x), self.width)
+        return out, dict(bytes=live*self.stride+groups*self.width, channels=live, groups=groups)
+
     def apply(self, x, gap=0, native=False):
         if x.ndim != 2 or x.shape[1] != self.channels or not np.isfinite(x).all():
             raise ValueError("invalid activations")

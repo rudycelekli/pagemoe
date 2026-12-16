@@ -10,6 +10,6 @@ flags = ["-fopenmp"] if openmp else []
 math_flags = ["-fno-fast-math", "-ffp-contract=off"] if sys.platform == "linux" else []
 setup(ext_modules=[
     Extension("pagemoe._cpu", ["pagemoe/cpu.c"],
-              depends=["pagemoe/bf16.h", "pagemoe/direct.h", "pagemoe/tile.h", "pagemoe/ans.h", "pagemoe/reader.h"],
+              depends=["pagemoe/union.h", "pagemoe/bf16.h", "pagemoe/direct.h", "pagemoe/tile.h", "pagemoe/ans.h", "pagemoe/reader.h"],
               extra_compile_args=flags+math_flags, extra_link_args=flags, optional=not openmp)
 ])

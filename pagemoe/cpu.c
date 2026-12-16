@@ -246,6 +246,7 @@ done:
     PyBuffer_Release(&x); PyBuffer_Release(&p); PyBuffer_Release(&s); PyBuffer_Release(&b);
     return out;
 }
+#include "union.h"
 #include "reader.h"
 #include "ans.h"
 #include "bf16.h"
@@ -253,6 +254,7 @@ static PyMethodDef methods[]={
     {"pack_bf16",pack_bf16,METH_VARARGS,"Pack an exact BF16 cache block."},
     {"expand_bf16",expand_bf16,METH_VARARGS,"Expand a BF16 cache block into FP32."},
     {"direct",direct,METH_VARARGS,"MXFP4 projection from original rows."},
+    {"union_down",union_down,METH_VARARGS,"Live channel union on mapped pages."},
     {"grouped",grouped,METH_VARARGS,"Gather from compact scale rows."},
     {"codec",codec,METH_VARARGS,"Encode or decode a scale row."},
 #ifndef _WIN32

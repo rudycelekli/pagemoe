@@ -3,3 +3,4 @@ include pagemoe/tile.h
 include pagemoe/direct.h
 include pagemoe/reader.h
 include pagemoe/bf16.h
+include pagemoe/union.h
