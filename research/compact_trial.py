@@ -20,8 +20,10 @@ PROMPTS = {
     "sky": [2, 252665, 20342, 17691, 101344, 877, 3109, 1107, 68005, 624, 683, 730, 34316, 251434],
 }
 DEPTH = (2, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53, 57, 63)
+FRESH = (3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47, 51, 55, 59, 62)
+PAIRED = ("raw", "rawLate", "compact", "late", "paired")
 MODES = ("raw", "column", "prune", "compact")
-FILES = ("docs/expert-compact.mjs", "docs/expert-live.wasm", "docs/expert.mjs",
+FILES = ("docs/expert-compact.mjs", "docs/expert-pair.wasm", "docs/expert.mjs",
          "integrations/live/lib.rs", "research/compact_browser.mjs", "research/compact_trial.py")
 
 
@@ -40,7 +42,8 @@ def inspect(d):
                 bytes=header+4352*n+pages*8192+int(sizes.sum()))
 
 
-def run(browser, path, depth):
+def run(browser, path, study):
+    depth, fresh = study != "routed", study == "fresh"
     page = browser.new_page()
     root = "http://localhost:41893/"
     page.route(root, lambda r: r.fulfill(content_type="text/html", body='<input type="file">'))
@@ -51,17 +54,17 @@ def run(browser, path, depth):
     page.goto(root)
     if depth:
         # Synthetic dense input is clearly separated from routed requests.
-        x = np.random.default_rng(6771).standard_normal((1, 8192)).astype("f")
+        x = np.random.default_rng(43128 if fresh else 6771).standard_normal((1, 8192)).astype("f")
         routes, traffic = [], 0
     else:
         h, ids, traffic = prefix(list(PROMPTS.values()))
         ends = np.cumsum([len(p) for p in PROMPTS.values()])-1
         x, routes = h[ends], ids[ends].tolist()
     rows = []
-    for layer in DEPTH if depth else (1,):
+    for layer in FRESH if fresh else DEPTH if depth else (1,):
         shard = Shard(f"https://huggingface.co/Amazon-FMR/Ergo/resolve/{REV}/"
                       f"model-{layer+2:05}-of-00065.safetensors", remote=True)
-        for expert in ([11, 173] if depth else sorted(set(sum(routes, [])))):
+        for expert in ([63, 204] if fresh else [11, 173] if depth else sorted(set(sum(routes, [])))):
             keys = [0] if depth else [i for i, route in enumerate(routes) if expert in route]
             u, s, d, t = [shard.get(f"layers.{layer}.feed_forward."+name, expert) for name in PARTS]
             expected = dense(relu2(dense(x[keys], u, s)), d, t)
@@ -84,7 +87,7 @@ def run(browser, path, depth):
             print(layer, expert, r["build"]["compact"], flush=True)
         traffic += shard.bytes
     page.close()
-    return dict(revision=REV, depth=depth, browser=browser.version, numpy=np.__version__,
+    return dict(study=study, revision=REV, depth=depth, browser=browser.version, numpy=np.__version__,
                 routes=routes, sourceBytes=traffic, rows=rows,
                 code={f: sha256(Path(f).read_bytes()).hexdigest() for f in FILES})
 
@@ -93,11 +96,11 @@ if __name__ == "__main__":
     from playwright.sync_api import sync_playwright
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fetch", action="store_true", required=True)
-    parser.add_argument("--study", choices=("routed", "depth"), required=True)
+    parser.add_argument("--study", choices=("routed", "depth", "fresh"), required=True)
     parser.add_argument("--record", type=Path, required=True)
     args = parser.parse_args()
     with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
         chrome = pw.chromium.launch(channel="chrome", headless=True)
-        result = run(chrome, Path(folder)/"input.bin", args.study == "depth")
+        result = run(chrome, Path(folder)/"input.bin", args.study)
         chrome.close()
     args.record.write_text(json.dumps(result, allow_nan=False, indent=2)+"\n")

@@ -1,7 +1,8 @@
 import {compile,engine,pageBytes,splitPage} from './expert-compact.mjs';
 import {accumulate} from './expert.mjs';
-const wasm=await WebAssembly.compile(await (await fetch('expert-live.wasm')).arrayBuffer());
-const modes=['raw','column','prune','compact'];
+const wasm=await WebAssembly.compile(await (await fetch('expert-pair.wasm')).arrayBuffer());
+const modes=['raw','rawLate','compact','late','paired'];
+const count=modes.length;
 const now=()=>performance.now();
 function check(ok){if(!ok)throw Error('Invalid projection or parity mismatch');}
 async function digest(bytes){
@@ -13,10 +14,10 @@ export async function measure({probes,ordinal},raw){
   check(raw.length===128*pageBytes);
   const kernels={},build={},trials=[];
   // Rotate preparation order across experts as well as request order within.
-  for(let k=0;k<4;k++){
-    const mode=modes[(k+ordinal)%4],start=now();
-    const layout=compile(raw,mode);
-    kernels[mode]=engine(wasm,layout);
+  for(let k=0;k<count;k++){
+    const mode=modes[(k+ordinal)%count],start=now();
+    const layout=compile(raw,mode.startsWith("raw")?"raw":"compact");
+    kernels[mode]=engine(wasm,layout,mode);
     build[mode]={ms:now()-start,bytes:layout.bytes,memory:kernels[mode].memory,
       removed:layout.removed,sparse:layout.sparse};
   }
@@ -29,9 +30,9 @@ export async function measure({probes,ordinal},raw){
     for(let j=0;j<8192;j++){diff+=(ref[j]-expected[j])**2;energy+=expected[j]**2;}
     check(diff/energy<=1e-7);
     const result={};
-    for(let lap=-1;lap<4;lap++){
-      for(let k=0;k<4;k++){
-        const mode=modes[(4+ordinal+lap+k)%4];
+    for(let lap=-1;lap<count;lap++){
+      for(let k=0;k<count;k++){
+        const mode=modes[(count+ordinal+lap+k)%count];
         const begin=now();
         const {read,active,y}=kernels[mode].run(input);
         const t=now()-begin;

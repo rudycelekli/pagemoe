@@ -77,7 +77,7 @@ export function compile(raw,mode){
 
 // Instance owns just one compiled expert. The caller can release the source
 // and temporary pages after this copy. Only internal, validated pages enter Wasm.
-export function engine(module,layout){
+export function engine(module,layout,variant=layout.mode){
   const w=new WebAssembly.Instance(module).exports;
   const ptr=w.init(layout.bytes);
   const data=new Uint8Array(w.memory.buffer,ptr,layout.bytes);
@@ -86,7 +86,8 @@ export function engine(module,layout){
   check(p===data.length);
   const input=new Float32Array(w.memory.buffer,w.input(),N);
   const output=new Float64Array(w.memory.buffer,w.output(),N);
-  const mode=layout.mode==='raw'?0:1;
+  const mode={raw:0,column:1,prune:1,compact:1,rawLate:2,late:3,paired:4}[variant];
+  check(Number.isInteger(mode)&&(layout.mode==='raw')===(mode===0||mode===2));
   return {memory:w.memory.buffer.byteLength,run(x){
     check(x instanceof Float32Array&&x.length===N&&x.every(Number.isFinite));
     input.set(x);

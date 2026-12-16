@@ -81,7 +81,7 @@ fn up(u: &[u8], s: &[u8], x: &[f32], table: &[[f64; 16]], n: usize) -> [f64; 32]
     }
     h
 }
-fn raw(k: &mut Kernel) {
+fn raw<const LATE: bool>(k: &mut Kernel) {
     assert!(k.data.len() % RAW == 0);
     for page in k.data.chunks_exact(RAW) {
         let (u, rest) = page.split_at(16 * N);
@@ -110,18 +110,22 @@ fn raw(k: &mut Kernel) {
             }
         }
         for j in 0..N {
-            let lut = &k.values[t[j] as usize];
+            let lut = if LATE { &FP4 } else { &k.values[t[j] as usize] };
             let mut sum = 0.;
             for &i in &ids[..count] {
                 let c = (d[j * 16 + i / 2] >> (4 * (i & 1))) & 15;
                 sum += lut[c as usize] * h[i];
             }
-            k.y[j] += sum;
+            k.y[j] += if LATE {
+                sum * k.values[t[j] as usize][2]
+            } else {
+                sum
+            };
         }
     }
 }
 
-fn compact(k: &mut Kernel) {
+fn compact<const LATE: bool, const PAIR: bool>(k: &mut Kernel) {
     let mut page = &k.data[..];
     while !page.is_empty() {
         let live = u32::from_le_bytes(page[..4].try_into().unwrap());
@@ -151,10 +155,26 @@ fn compact(k: &mut Kernel) {
             }
             k.active += 1;
             k.read += size;
-            if size == N / 2 {
+            if PAIR && size == N / 2 {
+                for (pair, &c) in k.tmp.chunks_exact_mut(2).zip(col) {
+                    let w = &PAIRS[c as usize];
+                    pair[0] += w[0] * a;
+                    pair[1] += w[1] * a;
+                }
+            } else if size == N / 2 {
                 for (j, &v) in col.iter().enumerate() {
-                    k.tmp[2 * j] += k.values[t[2 * j] as usize][(v & 15) as usize] * a;
-                    k.tmp[2 * j + 1] += k.values[t[2 * j + 1] as usize][(v >> 4) as usize] * a;
+                    k.tmp[2 * j] += (if LATE {
+                        &FP4
+                    } else {
+                        &k.values[t[2 * j] as usize]
+                    })[(v & 15) as usize]
+                        * a;
+                    k.tmp[2 * j + 1] += (if LATE {
+                        &FP4
+                    } else {
+                        &k.values[t[2 * j + 1] as usize]
+                    })[(v >> 4) as usize]
+                        * a;
                 }
             } else {
                 let mut idx = 0;
@@ -163,7 +183,8 @@ fn compact(k: &mut Kernel) {
                     while mask != 0 {
                         let j = 32 * g + mask.trailing_zeros() as usize;
                         let c = (col[N / 8 + idx / 2] >> (4 * (idx & 1))) & 15;
-                        k.tmp[j] += k.values[t[j] as usize][c as usize] * a;
+                        k.tmp[j] +=
+                            (if LATE { &FP4 } else { &k.values[t[j] as usize] })[c as usize] * a;
                         idx += 1;
                         mask &= mask - 1;
                     }
@@ -173,7 +194,11 @@ fn compact(k: &mut Kernel) {
         }
         if touched {
             for j in 0..N {
-                k.y[j] += k.tmp[j];
+                k.y[j] += if LATE {
+                    k.tmp[j] * k.values[t[j] as usize][2]
+                } else {
+                    k.tmp[j]
+                };
             }
         }
         page = &down[pos..];
@@ -186,10 +211,26 @@ pub extern "C" fn project(mode: u32) -> usize {
         k.read = 0;
         k.active = 0;
         match mode {
-            0 => raw(k),
-            1 => compact(k),
+            0 => raw::<false>(k),
+            1 => compact::<false, false>(k),
+            2 => raw::<true>(k),
+            3 => compact::<true, false>(k),
+            4 => compact::<true, true>(k),
             _ => panic!(),
         }
         k.read
     })
 }
+
+// A packed byte indexes the two unscaled FP4 values for adjacent outputs.
+// E8M0 is a power of two shared by all 32 contributions to a given output.
+// Apply it once, after the same sequence of FP64 additions.
+const PAIRS: [[f64; 2]; 256] = {
+    let mut table = [[0.; 2]; 256];
+    let mut i = 0;
+    while i < 256 {
+        table[i] = [FP4[i & 15], FP4[i >> 4]];
+        i += 1;
+    }
+    table
+};
