@@ -19,18 +19,20 @@ try{
     }};}
   }):await fixture();
   const module=await WebAssembly.compile(readFileSync(new URL('../docs/chain.wasm',import.meta.url)));
+  const simd=process.argv.includes('simd')?await WebAssembly.compile(
+    readFileSync(new URL('../docs/chain-fast.wasm',import.meta.url))):null;
   const setup=performance.now()-start;
   const methods=process.argv.slice(3);
   if(!methods.length)methods.push(...(handle?['packed']:['packedSerial','packed']));
   let expected;
   for(const method of methods){
-    const result=await execute(module,bank,method,step=>{
+    const result=await execute(method==='simd'?simd:module,bank,method==='simd'?'packed':method,step=>{
       console.error('Block',step.layer,'finished in',Math.round(step.ms),'ms');
     });
     const key=JSON.stringify(result.checkpoints.map(s=>[s.hashes,s.routes]));
     expected??=key;
     if(key!==expected)throw Error('Layer outputs differ across layouts');
-    console.log(JSON.stringify({...result,setup,version:process.version,peakRSSKiB:process.resourceUsage().maxRSS,
+    console.log(JSON.stringify({...result,method,setup,version:process.version,peakRSSKiB:process.resourceUsage().maxRSS,
       ids:bank.ids,index:bank.digest,synthetic:!handle}));
   }
 }finally{await handle?.close();}

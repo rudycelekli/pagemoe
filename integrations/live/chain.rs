@@ -1,5 +1,7 @@
 // Three-block prefill. Reuse the weight windows between dense and routed work.
 include!("fleet.rs");
+#[cfg(fast)]
+include!("unpack.rs");
 
 // Sign and mantissa, then a nibble per exponent, then literal escapes.
 #[no_mangle]
@@ -9,6 +11,10 @@ pub extern "C" fn expand_bf16(count: usize, size: usize) {
         let block = &src[0][..size];
         let out = &mut rest[1][..count * 2];
         assert!(count % 2 == 0);
+        #[cfg(fast)]
+        if count >= 16 && count % 16 == 0 {
+            return expand_groups(block, out, count);
+        }
         let mut at = 15 + count + count / 2;
         for (i, pair) in out.chunks_exact_mut(2).enumerate() {
             let sign = block[15 + i];

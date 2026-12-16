@@ -14,11 +14,22 @@ from threading import Thread
 import numpy as np
 
 from pagemoe.storage import REV
+from pagemoe.suite import CASES
 from research.chain_pack import prepare
 from research.fleet_trial import PROMPTS
 from research.window_trial import Quiet
 
 ARMS = ['rawSerial', 'rawQueue', 'compact', 'palette', 'packedSerial', 'packed']
+
+
+FOLLOW = ['compact', 'palette', 'packed', 'simd']
+STUDIES = {**PROMPTS, 'python': CASES['python']}
+
+
+def order_for(study):
+    if study in ('repeat', 'seed'):
+        return ARMS if study == 'repeat' else ARMS[3:]+ARMS[:3]
+    return FOLLOW if study == 'python' else FOLLOW[2:]+FOLLOW[:2]
 
 
 def check(trial, routes, hashes=None):
@@ -35,13 +46,13 @@ def check(trial, routes, hashes=None):
 
 
 def run(root, study, pw):
-    ids = PROMPTS[study][:5]
+    ids = STUDIES[study][:5]
     path = root/'pilot.pmx'
     refs, routes, setup = prepare(path, ids, controls=True)
     print('Prepared', setup, 'routes', routes, flush=True)
     results = dict(study=study, ids=ids, revision=REV, setup=setup, numpy=np.__version__,
                    machine=platform.machine(), commit=os.environ.get('GITHUB_SHA'), trials={})
-    order = ARMS if study == 'repeat' else ARMS[3:]+ARMS[:3]
+    order = order_for(study)
     sequence = order + order[::-1]
     trials = results['trials']['node'] = []
     lines = subprocess.check_output(['node', 'tools/chain.mjs', str(path), *sequence], text=True)
@@ -67,6 +78,7 @@ def run(root, study, pw):
               window.api=await import('./chain.mjs');
               window.bank=await api.openBank(document.querySelector('input').files[0]);
               window.mod=await WebAssembly.compileStreaming(fetch('./chain.wasm'));
+              window.simd=await WebAssembly.compileStreaming(fetch('./chain-fast.wasm'));
               return performance.now()-start;
             }""")
             if page.evaluate('bank.digest') != trials[0]['index']:
@@ -75,7 +87,9 @@ def run(root, study, pw):
             for i, method in enumerate(sequence):
                 row = page.evaluate("""async method=>{
                     window.states=[];
-                    return api.execute(mod,bank,method,()=>{},xs=>states.push(xs));
+                    const fast=method==='simd';
+                    const r=await api.execute(fast?simd:mod,bank,fast?'packed':method,()=>{},xs=>states.push(xs));
+                    return {...r,method};
                 }""", method)
                 print('Chrome', method, row['ms'], row['stats'], flush=True)
                 check(row, routes, hashes)
@@ -95,7 +109,7 @@ def run(root, study, pw):
 def main():
     from playwright.sync_api import sync_playwright
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--study', choices=['repeat', 'seed'], required=True)
+    p.add_argument('--study', choices=['repeat', 'seed', 'python', 'train'], required=True)
     p.add_argument('--record', type=Path, required=True)
     p.add_argument('--fetch', action='store_true', required=True)
     args = p.parse_args()

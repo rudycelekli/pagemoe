@@ -32,7 +32,7 @@ jobs:
       - run: node tests/check_codec.cjs && node --check docs/codec.mjs && node --check docs/codec-worker.mjs && node --check docs/codec-model.mjs
       - run: node tests/check_expert.mjs
       - run: node tests/check_fleet.mjs && node --check docs/fleet.mjs && node --check docs/fleet-worker.mjs && node --check docs/fleet-prepare.mjs
-      - run: node tests/check_chain.mjs
+      - run: node tests/check_chain.mjs && node tests/check_unpack.mjs
       - run: node tests/check_window.mjs && node --check docs/window.mjs && node --check docs/window-prepare.mjs && node --check docs/window-worker.mjs
       - run: node tests/check_compact.mjs && node --check docs/compact-worker.mjs && node --check docs/compact.mjs
       - run: node --check docs/relay.js && node tests/check_relay.cjs
