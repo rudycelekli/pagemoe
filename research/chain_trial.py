@@ -34,7 +34,7 @@ def order_for(study):
 
 def check(trial, routes, hashes=None):
     steps = trial['checkpoints']
-    if [s['layer'] for s in steps] != [0, 1, 2] or [s['routes'] for s in steps] != [[], *routes]:
+    if [s['layer'] for s in steps] != list(range(len(routes)+1)) or [s['routes'] for s in steps] != [[], *routes]:
         raise ValueError('route mismatch')
     actual = [s['hashes'] for s in steps]
     if (any(len(row) != len(routes[0]) or any(len(h) != 64 for h in row) for row in actual)
@@ -45,15 +45,29 @@ def check(trial, routes, hashes=None):
     return actual
 
 
+DEEP = {'math': 5, 'spanish': 5, 'compiler': 8}
+FIXED = ['simd', 'four', 'plain', 'auto', 'fourSerial', 'plainSerial']
+
+
+def sequence_for(study):
+    if study == 'compiler':
+        return ['simd', 'auto', 'four']
+    if study in DEEP:
+        order = FIXED if study == 'math' else FIXED[3:] + FIXED[:3]
+    else:
+        order = order_for(study)
+    return order + order[::-1]
+
+
 def run(root, study, pw):
-    ids = STUDIES[study][:5]
+    deep = study in DEEP
+    ids = CASES[study][:4] if deep else STUDIES[study][:5]
     path = root/'pilot.pmx'
-    refs, routes, setup = prepare(path, ids, controls=True)
+    refs, routes, setup = prepare(path, ids, controls=not deep, depth=DEEP.get(study, 3), dual=deep)
     print('Prepared', setup, 'routes', routes, flush=True)
     results = dict(study=study, ids=ids, revision=REV, setup=setup, numpy=np.__version__,
                    machine=platform.machine(), commit=os.environ.get('GITHUB_SHA'), trials={})
-    order = order_for(study)
-    sequence = order + order[::-1]
+    sequence = sequence_for(study)
     trials = results['trials']['node'] = []
     lines = subprocess.check_output(['node', 'tools/chain.mjs', str(path), *sequence], text=True)
     hashes = None
@@ -76,6 +90,8 @@ def run(root, study, pw):
             results['browserSetupMs'] = page.evaluate("""async ()=>{
               const start=performance.now();
               window.api=await import('./chain.mjs');
+              window.deep=await import('./adaptive-run.mjs');
+              window.adaptive=await WebAssembly.compileStreaming(fetch('./adaptive.wasm'));
               window.bank=await api.openBank(document.querySelector('input').files[0]);
               window.mod=await WebAssembly.compileStreaming(fetch('./chain.wasm'));
               window.simd=await WebAssembly.compileStreaming(fetch('./chain-fast.wasm'));
@@ -87,6 +103,8 @@ def run(root, study, pw):
             for i, method in enumerate(sequence):
                 row = page.evaluate("""async method=>{
                     window.states=[];
+                    if(deep.variants.includes(method))
+                      return deep.runAdaptive(adaptive,bank,method,()=>{},xs=>states.push(xs));
                     const fast=method==='simd';
                     const r=await api.execute(fast?simd:mod,bank,fast?'packed':method,()=>{},xs=>states.push(xs));
                     return {...r,method};
@@ -109,7 +127,7 @@ def run(root, study, pw):
 def main():
     from playwright.sync_api import sync_playwright
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--study', choices=['repeat', 'seed', 'python', 'train'], required=True)
+    p.add_argument('--study', choices=['repeat', 'seed', 'python', 'train', *DEEP], required=True)
     p.add_argument('--record', type=Path, required=True)
     p.add_argument('--fetch', action='store_true', required=True)
     args = p.parse_args()

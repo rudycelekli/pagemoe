@@ -67,7 +67,8 @@ def compact(parts):
 
 
 class Writer:
-    def __init__(self, f, controls):
+    def __init__(self, f, controls, dual=False):
+        self.dual = dual
         self.f, self.controls = f, controls
         self.files = {}
         self.individual = 0
@@ -84,7 +85,7 @@ class Writer:
             v = data[start:start + SLOT//2]
             raw = v.tobytes()
             packed = bf16(v)
-            if self.controls:
+            if self.controls or self.dual:
                 self.put(key + '.raw', raw)
             if len(packed) < len(raw):
                 self.put(key, packed, 1)
@@ -111,21 +112,23 @@ class Writer:
 
     def finish(self, ids, palettes):
         index = json.dumps(dict(ids=ids, revision=REV, files=self.files, palettes=palettes,
-                                controls=self.controls), separators=(',', ':')).encode()
+                                controls=self.controls, depth=len(palettes)+1, dual=self.dual or self.controls), separators=(',', ':')).encode()
         self.f.write(index + sha256(index).digest() + struct.pack('<I', len(index)) + MAGIC)
         return len(index) + 44
 
 
-def prepare(path, ids, controls=False):
+def prepare(path, ids, controls=False, *, depth=3, dual=False):
+    if type(depth) is not int or not 3 <= depth <= 8 or not 1 <= len(ids) <= 8:
+        raise ValueError('expected 3–8 blocks and 1–8 positions')
     t0 = time.monotonic()
     source = amazon(1)
     x = np.stack([source.get('tok_embeddings.weight', i) for i in ids])
     traffic = source.bytes
     refs, routes, palettes = [], [], {}
     with path.open('xb') as f, ThreadPoolExecutor(max_workers=3) as pool:
-        writer = Writer(f, controls)
+        writer = Writer(f, controls, dual)
         writer.put('emb', x.astype('<f4').tobytes())
-        for layer in range(3):
+        for layer in range(depth):
             print('Preparing block', layer, flush=True)
             shard = Shard(f'https://huggingface.co/Amazon-FMR/Ergo/resolve/{REV}/'
                           f'model-{layer+2:05}-of-00065.safetensors', remote=True)
@@ -154,7 +157,7 @@ def prepare(path, ids, controls=False):
             h = norm(x, get('attention_norm.weight'))
             qkv = project(h, 'attention.wqkv.weight')
             a = attend(qkv, get('attention.q_norm.weight'), get('attention.k_norm.weight'),
-                       64, 8, 1e-12, 512, 1e6)[0]
+                       64, 8, 1e-12, None if layer % 4 == 3 else 512, 1e6)[0]
             y = project(a, 'attention.wo.weight')
             x = residual(x, norm(y, get('post_attention_norm.weight')), get('post_attention_residual.scale'))
             h = norm(x, get('ffn_norm.weight'))
@@ -197,7 +200,7 @@ def prepare(path, ids, controls=False):
             n for k, n in sizes.items() if '.e' in k and k.count('.') == 1)
         return refs, routes, dict(setupSeconds=time.monotonic()-t0, sourceBytes=traffic,
                                   bundleBytes=f.tell(), indexBytes=meta, individualScaleBytes=writer.individual,
-                                  sharedScaleBytes=shared+30)
+                                  sharedScaleBytes=shared+15*(depth-1))
 
 
 def main():

@@ -1,3 +1,4 @@
+import {controller} from './controller.mjs';
 import {sha,verify} from './window-core.mjs';
 import {mix,width as N,slotBytes as SLOT} from './fleet-pack.mjs';
 import {tasks} from './fleet-core.mjs';
@@ -18,10 +19,11 @@ export async function openBank(file) {
   const data=await read(file,end-length,length);
   const digest=await sha(data);
   verify(digest===hex(tail.slice(0,32)),'Index digest mismatch');
-  const {ids,revision:rev,files,palettes,controls}=JSON.parse(decoder.decode(data));
+  const {ids,revision:rev,files,palettes,controls=false,depth=3,dual=controls}=JSON.parse(decoder.decode(data));
   verify(rev===revision&&Array.isArray(ids)&&ids.length>=1&&ids.length<=8&&
     ids.every(v=>Number.isInteger(v)&&v>=0&&v<262144),'Unsupported prompt');
-  for(const layer of [1,2]){
+  verify(Number.isInteger(depth)&&depth>=3&&depth<=8&&typeof dual==='boolean','Unsupported depth');
+  for(let layer=1;layer<depth;layer++){
     const p=palettes[layer];
     verify(Array.isArray(p)&&p.length===15&&new Set(p).size===15&&
       p.every(x=>Number.isInteger(x)&&x>=0&&x<255),'Bad palette');
@@ -34,7 +36,7 @@ export async function openBank(file) {
     at+=n;
   }
   verify(at===end-length,'Incomplete bank');
-  return {ids,files,palettes,controls,digest,indexBytes:length+44,file};
+  return {ids,files,palettes,controls,depth,dual,digest,indexBytes:length+44,file};
 }
 
 // Restore the compact page in the weight slot, preserving every scale byte.
@@ -57,8 +59,9 @@ export function expandPage(src,dest,table) {
   return start+count+size;
 }
 
-export async function execute(module,bank,method='packed',progress=()=>{},inspect=()=>{}) {
+export async function execute(module,bank,method='packed',progress=()=>{},inspect=()=>{},options={}) {
   verify(methods.includes(method)&&(bank.controls||method.startsWith('packed')),'Layout unavailable');
+  const policy=options.adapt?controller(options.profile):null;
   const start=performance.now(),w=new WebAssembly.Instance(module).exports;
   w.clear_lanes();w.prepare_windows(4*SLOT);
   const ptr=Array.from({length:4},()=>w.reserve_window(SLOT));
@@ -67,7 +70,18 @@ export async function execute(module,bank,method='packed',progress=()=>{},inspec
   const slot=ptr.map(p=>new Uint8Array(mem,p,SLOT));
   const input=new Float32Array(mem,w.input(),N),out=new Float64Array(mem,w.output(),N);
   const stats={wasm:mem.byteLength,bytes:0,reads:0,scans:0,denseBytes:0,expertBytes:0};
-  const serial=method.endsWith('Serial'),packed=method.startsWith('packed');
+  let serial=method.endsWith('Serial'),packed=method.startsWith('packed');
+  verify(!(options.plain&&!bank.dual),'Alternate dense layout missing');
+  if(options.plain)packed=false;
+  const calibration={ms:0,bytes:0};
+  async function learn(key,sample){
+    if(policy.choices[key])return policy.choices[key].save;
+    const t=performance.now(),before=stats.bytes;
+    const save=await policy.select(key,sample);
+    calibration.ms+=performance.now()-t;
+    calibration.bytes+=stats.bytes-before;
+    return save;
+  }
   const suffix=method.startsWith('raw')?'.raw':method==='compact'?'.compact':'';
   function blocks(name,count) {
     const list=bank.files[name];
@@ -99,13 +113,13 @@ export async function execute(module,bank,method='packed',progress=()=>{},inspec
   const embedding=await vector('emb',N*bank.ids.length);
   let xs=bank.ids.map((_,i)=>embedding.subarray(i*N,(i+1)*N));
   const checkpoints=[];
-  for(let layer=0;layer<3;layer++){
+  for(let layer=0;layer<(bank.depth??3);layer++){
     const base=layer+'.',ff='feed_forward.',begin=performance.now();
     const get=(s,n)=>vector(base+s,n);
     const normalize=async (x,s)=>{const scale=await get(s);return x.map(v=>norm(v,scale));};
     async function matrix(x,name,rows) {
       const cols=x[0].length, per=SLOT/2/cols;
-      const list=blocks(base+name+(packed?'':'.raw'),rows/per);
+      const layout=usePacked=>blocks(base+name+(usePacked?'':'.raw'),rows/per);
       const ys=x.map(()=>new Float32Array(rows));
 
       // Single slab serves all positions, even when demand exceeds the lane count.
@@ -114,24 +128,35 @@ export async function execute(module,bank,method='packed',progress=()=>{},inspec
         for(let i=0;i<cols;i++)for(let j=0;j<lanes;j++)scratch[i*lanes+j]=x[p+j][i];
       };
       for(let p=0;p<x.length;p+=4)interleave(p,Math.min(4,x.length-p));
-      let offset=0;
-      for await(const {buf,kind} of stream(list)){
-        verify(kind===0?buf.length===SLOT:kind===1&&packed);
-        stats.denseBytes+=buf.length;
-        slot[0].set(buf);
-        if(kind)w.expand_bf16(SLOT/2,buf.length);
-        for(let p=0;p<x.length;p+=4){
-          const lanes=Math.min(4,x.length-p);
-          w.matrix(kind?2:0,p?3:1,per,cols,lanes);
-          for(let i=0;i<per;i++)for(let j=0;j<lanes;j++)ys[p+j][offset+i]=out[i*lanes+j];
+      async function multiply(list,usePacked,dest){
+        let offset=0;
+        for await(const {buf,kind} of stream(list)){
+          verify(kind===0?buf.length===SLOT:kind===1&&usePacked);
+          stats.denseBytes+=buf.length;
+          slot[0].set(buf);
+          if(kind)w.expand_bf16(SLOT/2,buf.length);
+          for(let p=0;p<x.length;p+=4){
+            const lanes=Math.min(4,x.length-p);
+            if(options.four&&lanes===4&&p===0)w.matrix_four(kind?2:0,per,cols);
+            else w.matrix(kind?2:0,p?3:1,per,cols,lanes);
+            for(let i=0;i<per;i++)for(let j=0;j<lanes;j++)dest[p+j][offset+i]=out[i*lanes+j];
+          }
+          offset+=per;
         }
-        offset+=per;
       }
+      if(policy&&bank.dual&&!policy.choices.dense){
+        packed=await learn('dense',async (round,flag)=>{
+          const n=16,probe=x.map(()=>new Float64Array(per*n));
+          await multiply(layout(flag).slice(round*n,(round+1)*n),flag,probe);
+          return Float64Array.from(probe.flatMap(row=>Array.from(row)));
+        });
+      }else if(policy&&bank.dual)packed=policy.choices.dense.save;
+      await multiply(layout(packed),packed,ys);
       return ys;
     }
     const h=await normalize(xs,'attention_norm.weight');
     const qkv=await matrix(h,'attention.wqkv.weight',10240);
-    const a=attend(qkv,await get('attention.q_norm.weight',128),await get('attention.k_norm.weight',128));
+    const a=attend(qkv,await get('attention.q_norm.weight',128),await get('attention.k_norm.weight',128),layer%4===3);
     const z=await matrix(a,'attention.wo.weight',N);
     const combine=async (v,b,s)=>residual(v,b,await get('post_'+s+'_norm.weight'),await get('post_'+s+'_residual.scale'));
     xs=await combine(xs,z,'attention');
@@ -151,11 +176,10 @@ export async function execute(module,bank,method='packed',progress=()=>{},inspec
         const list=blocks(base+'e'+id+suffix,128);
         // Queue only actual demand. Replay each block across the active
         // lanes before eviction, without changing the per-position sum.
-        for(let j=0;j<jobs.length;j+=serial?1:4){
-          const batch=jobs.slice(j,j+(serial?1:4));
-          stats.scans++;
+        async function project(batch,pages,probe){
+          if(!probe)stats.scans++;
           w.clear_lanes();
-          for await(const {buf,kind} of stream(list)){
+          for await(const {buf,kind} of stream(pages)){
             verify(kind===0||(kind===2&&!suffix));
             stats.expertBytes+=buf.length;
             const size=kind?expandPage(buf,slot[0],bank.palettes[layer]):buf.length;
@@ -169,10 +193,24 @@ export async function execute(module,bank,method='packed',progress=()=>{},inspec
           }
           for(const [lane,job] of batch.entries()){
             w.swap_lane(lane);
-            // Swapping a lane also swaps the allocation behind w.output().
-            mix(y[job.lane],new Float64Array(mem,w.output(),N),scale,job.p);
+            const values=new Float64Array(mem,w.output(),N);
+            if(probe)probe.set(values,job.offset*N);
+            else mix(y[job.lane],values,scale,job.p);
             w.swap_lane(lane);
           }
+        }
+        if(policy&&jobs.length>1){
+          serial=!await learn('queue',async (round,queue)=>{
+            const probe=new Float64Array(2*N);
+            const pages=list.slice(16*round,16*(round+1));
+            const sample=jobs.slice(0,2).map((job,offset)=>({...job,offset}));
+            if(queue)await project(sample,pages,probe);
+            else for(const job of sample)await project([job],pages,probe);
+            return probe;
+          });
+        }
+        for(let j=0;j<jobs.length;j+=serial?1:4){
+          await project(jobs.slice(j,j+(serial?1:4)),list,null);
         }
       }
     }
@@ -184,5 +222,7 @@ export async function execute(module,bank,method='packed',progress=()=>{},inspec
     progress(step);
     inspect(xs);
   }
-  return {method,stats,checkpoints,ms:performance.now()-start};
+  const result={method,stats,checkpoints,ms:performance.now()-start};
+  if(policy)result.policy={...calibration,choices:policy.choices,trained:policy.trained,packed,queue:!serial};
+  return result;
 }

@@ -2,6 +2,7 @@
 import {open} from 'node:fs/promises';
 import {readFileSync} from 'node:fs';
 import {execute,openBank} from '../docs/chain.mjs';
+import {variants,runAdaptive} from '../docs/adaptive-run.mjs';
 import {fixture} from '../docs/chain-fixture.mjs';
 
 const arg=process.argv[2];
@@ -20,22 +21,28 @@ try{
   }):await fixture();
   const methods=process.argv.slice(3);
   if(!methods.length)methods.push(...(handle?['simd']:['simdSerial','simd']));
-  const module=methods.some(m=>!m.startsWith('simd'))?await WebAssembly.compile(readFileSync(new URL('../docs/chain.wasm',import.meta.url))):null;
+  const adaptive=methods.some(m=>variants.includes(m))?await WebAssembly.compile(
+    readFileSync(new URL('../docs/adaptive.wasm',import.meta.url))):null;
+  const module=methods.some(m=>!m.startsWith('simd')&&!variants.includes(m))?await WebAssembly.compile(readFileSync(new URL('../docs/chain.wasm',import.meta.url))):null;
   const simd=methods.some(m=>m.startsWith('simd'))?await WebAssembly.compile(
     readFileSync(new URL('../docs/chain-fast.wasm',import.meta.url))):null;
   const setup=performance.now()-start;
   let expected;
   for(const method of methods){
     const fast=['simd','simdSerial'].includes(method);
-    const result=await execute(fast?simd:module,bank,fast?method.replace('simd','packed'):method,step=>{
+    const progress=step=>{
       console.error('Block',step.layer,'finished in',Math.round(step.ms),'ms');
-    });
+    };
+    const result=variants.includes(method)?await runAdaptive(adaptive,bank,method,progress):
+      await execute(fast?simd:module,bank,fast?method.replace('simd','packed'):method,progress);
     const key=JSON.stringify(result.checkpoints.map(s=>[s.hashes,s.routes]));
     expected??=key;
     if(key!==expected)throw Error('Layer outputs differ across layouts');
     if(process.stdout.isTTY){
       console.log(handle?'Ergo':'Synthetic',method,(result.ms/1000).toFixed(2)+' s',
         result.stats.scans+' expert scans',(result.stats.wasm/1048576).toFixed(2)+' MiB Wasm');
+      if(result.policy)console.log('Dense',result.policy.packed?'packed':'plain',
+        '· expert queue',result.policy.queue?'on':'off','· calibration',result.policy.ms.toFixed(1)+' ms');
       if(method===methods.at(-1)&&methods.length>1)console.log('All routes and layer output bits match.');
     }else console.log(JSON.stringify({...result,method,setup,version:process.version,peakRSSKiB:process.resourceUsage().maxRSS,
       ids:bank.ids,index:bank.digest,synthetic:!handle}));

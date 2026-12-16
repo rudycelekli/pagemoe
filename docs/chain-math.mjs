@@ -25,12 +25,13 @@ export function route(logits,bias) {
   return {ids,p:ids.map(i=>scores[i]/(sum+1e-20)*Math.sqrt(8))};
 }
 
-// Local causal attention for the first three blocks. The bundle has at
-// most eight positions, all within the 512 position sliding window.
-export function attend(qkv,qScale,kScale) {
+// Every fourth block uses global attention without rotary positions. At
+// most eight positions fit here, well inside the local sliding window.
+export function attend(qkv,qScale,kScale,global=false) {
   const keys=[],values=[];
   function rotary(v,pos,scale) {
     const h=norm(v,scale);
+    if(global)return h;
     for(let i=0;i<128;i+=2){
       const angle=pos*1e6**(-i/128),c=Math.cos(angle),s=Math.sin(angle);
       const a=h[i],b=h[i+1];
