@@ -266,7 +266,16 @@ def report():
         == {f"{t}-{a}.json" for t in TASKS for a in ARMS}
         | {
             k + ".json"
-            for k in ("control", "branch", "local-branch", "merge", "repair", "transfer", "advice")
+            for k in (
+                "control",
+                "mac-control",
+                "branch",
+                "local-branch",
+                "merge",
+                "repair",
+                "transfer",
+                "advice",
+            )
         }
     )
     for f, digest in manifest.items():
@@ -276,7 +285,10 @@ def report():
         )
     trials = {t: {a: read(t + "-" + a) for a in ARMS} for t in TASKS}
     official = {t: {a: grade(trials[t][a], t, a) for a in ARMS} for t in TASKS}
+    mac = replay(read("mac-control"), read("local-branch"), read("local-branch"), trials)
+    del mac["methods"]["mac"]
     return dict(
+        mac=mac,
         official=official,
         synthetic=synthetic(read("merge"), read("repair"), official),
         advice=advice_screen(read("advice"), read("transfer")),

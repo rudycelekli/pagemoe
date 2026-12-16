@@ -13,7 +13,7 @@ function bar(target, label, ratio, value, focus) {
   row.append(label,track,number);
   el(target).append(row);
 }
-function show({memory,official,advice,synthetic,refinement}) {
+function show({memory,official,advice,synthetic,refinement,mac}) {
   const m = memory.methods;
   const labels = {mapped:'Both loaded', qwen3:'Qwen3 loaded', qwen25:'Qwen2.5 loaded',stream:'Stream in turn',branch:'One layer at a time'};
   function compare(){
@@ -37,7 +37,8 @@ function show({memory,official,advice,synthetic,refinement}) {
   el('reduction').textContent = (100*(1-m.branch.peak/m.mapped.peak)).toFixed(1)+'% less RAM';
   el('finding').textContent = 'Peak worker memory fell from '+mib(m.mapped.peak)+' with both models loaded to '+mib(m.branch.peak)+' with the new scoring path.';
   el('matches').textContent = memory.equal+' of 8 probability vectors matched exactly on the Linux host. '+memory.rankings+' of 4 strategy rankings agreed across the Mac, Linux replay and official trials.';
-  el('mac').textContent = 'The separate M4 Pro replay peaked at '+mib(m.mac.peak)+' on a 24 GiB Mac. We still need a physical low-memory laptop test.';
+  const laptop = mac.methods;
+  el('mac').textContent = 'On a 24 GiB M4 Pro Mac, peak worker memory fell from '+mib(laptop.mapped.peak)+' to '+mib(laptop.branch.peak)+'. All '+mac.equal+' probability vectors matched. The new method took '+Math.round(laptop.branch.seconds)+' s versus '+Math.round(laptop.stream.seconds)+' s for ordinary streaming. Background workloads differed. A low-memory laptop test is still needed.';
   function task(){
     const spin = el('task').value==='spin', data = official[el('task').value];
     el('trials').replaceChildren();
