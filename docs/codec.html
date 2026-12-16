@@ -46,7 +46,7 @@ summary{cursor:pointer;color:var(--green);font-size:14px;margin:12px 0}
 <div class="settings">
 <label>Weight format<select id="format">
 <option value="8-0">Original 8-bit</option>
-<option value="4-1" selected>4-bit · Switch</option><option value="4-0">4-bit · Pair</option>
+<option value="4-1" selected>4-bit · Switch</option><option value="4-2">4-bit · Half</option><option value="4-0">4-bit · Pair</option>
 <option value="3-1">3-bit · Switch</option><option value="3-0">3-bit · Pair</option>
 <option value="2-1">2-bit · Switch</option><option value="2-0">2-bit · Pair</option>
 </select></label>
@@ -84,16 +84,16 @@ summary{cursor:pointer;color:var(--green);font-size:14px;margin:12px 0}
 <h2>Does it predict the same token?</h2>
 <p>We gave each version the same prompt and the same preceding words from the original model. Matches count next-token choices, including the stop token. Lower loss means the model put more probability on the original choices. Neither score measures factual correctness.</p>
 <div class="scroll"><table><thead><tr><th>Format</th><th>MB</th><th>Matches</th><th>Loss (nats)</th><th>First token (ms)</th><th>Tokens/s</th></tr></thead><tbody id="scores"></tbody></table></div>
-<small>Single browser run per format. Medians of five warm first tokens and six decode rates. Setup excluded. The short prompts reuse a fixed system prefix. Timing is exploratory.</small>
+<small>Single browser run per format. Half used a separate follow-up run on the same prompts. Medians of five warm first tokens and six decode rates. Setup excluded. The short prompts reuse a fixed system prefix. Timing is exploratory.</small>
 <h2>What happens when it writes freely?</h2>
-<p>On eight new prompts, 4-bit Switch reproduced three complete reference sequences and Pair reproduced one. All three models made mistakes. Compare the actual replies below, capped at 24 generated tokens.</p>
+<p>On eight new prompts, 4-bit Switch reproduced three complete reference sequences and Pair and Half each reproduced one. Half mentioned seven of eight target terms, including correct answers phrased differently. A mention can still be misleading. Compare the actual replies below, capped at 24 generated tokens.</p>
 <div class="settings"><label>Recorded question<select id="question" style="width:min(68vw,430px)"></select></label></div>
 <div id="answers"></div>
 </section>
 <section class="detail" id="ergo">
 <div class="eyebrow">02 &nbsp; / &nbsp; Amazon Ergo · 24 weight samples</div>
 <h2>What can one extra byte buy?</h2>
-<p>Picture 64 weights in eight groups. Pair spends two bytes on separate scales for the first and second half. Switch spends one byte on a shared scale and splits the other into eight switches. Each group can dial down the scale to capture finer differences near zero.</p>
+<p>Picture 64 weights in eight groups. Pair spends two bytes on separate scales for the first and second half. Switch spends one byte on a shared scale and splits the other into eight switches. Each group can dial down the scale to capture finer differences near zero. Switch multiplies the scale by about 0.595. The separate Half control uses 0.5 and has only been tested here on SmolLM2.</p>
 <div class="scroll"><table><thead><tr><th>Bits / weight</th><th>Bytes / 64</th><th>Lower error</th><th>Median error reduction</th><th>Cold estimate</th></tr></thead><tbody id="tiles"></tbody></table></div>
 <p>Lower error counts tiles where Switch beat Pair at equal size. The last column estimates uncached weight bytes per token if we converted every attention, shared and routed projection. The original estimate is 59.87 GB. This is a size calculation. Full Ergo generation and answer quality remain untested.</p>
 <p><a href="common.html">Inspect the original byte budget →</a> · <a href="https://github.com/rudycelekli/pagemoe/blob/main/research/codec.md">Read the protocol and limitations →</a></p>

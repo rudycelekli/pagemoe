@@ -8,7 +8,7 @@ from threading import Thread
 from playwright.sync_api import sync_playwright
 
 
-def check(url, cache):
+def check(url, cache, key):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True)
         p = browser.new_page()
@@ -18,11 +18,11 @@ def check(url, cache):
         p.wait_for_selector("#scores tr")
         for width in (320, 390, 1200):
             p.set_viewport_size({"width": width, "height": 900})
-            for i in range(7):
+            for i in range(8):
                 p.select_option("#format", index=i)
                 assert p.locator("#scores tr.active").count() == 1
                 assert p.evaluate("document.documentElement.scrollWidth") <= width
-        p.select_option("#format", "4-1")
+        p.select_option("#format", key)
         p.select_option("#count", "8")
         p.fill("#prompt", "The capital of France is")
         p.set_input_files("#files", [cache/"model.safetensors", cache/"tokenizer.json"])
@@ -47,6 +47,7 @@ def check(url, cache):
         p.wait_for_selector("#scores tr")
         p.select_option("#count", "8")
         p.fill("#prompt", "The capital of France is")
+        p.select_option("#format", key)
         p.set_input_files("#files", archive)
         assert run().startswith("Done") and p.inner_text("#reply") == reply
         with archive.open("r+b") as f:
@@ -56,6 +57,7 @@ def check(url, cache):
             f.write(bytes([last ^ 1]))
         p.reload()
         p.wait_for_selector("#scores tr")
+        p.select_option("#format", key)
         p.set_input_files("#files", archive)
         assert "failed verification" in run()
         assert not errors, errors
@@ -66,14 +68,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--cache", type=Path, default=Path(".cache/smol"))
     parser.add_argument("--url")
+    parser.add_argument("--key", choices=["4-0", "4-1", "4-2"], default="4-1")
     args = parser.parse_args()
     if args.url:
-        check(args.url, args.cache)
+        check(args.url, args.cache, args.key)
     else:
         handler = partial(SimpleHTTPRequestHandler, directory="docs")
         with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
             Thread(target=server.serve_forever, daemon=True).start()
             try:
-                check(f"http://127.0.0.1:{server.server_port}/codec.html", args.cache)
+                check(f"http://127.0.0.1:{server.server_port}/codec.html", args.cache, args.key)
             finally:
                 server.shutdown()

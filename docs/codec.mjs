@@ -19,7 +19,7 @@ for(const v of tiles)row('tiles',[v.bits+.25,8*v.bits+2,v.wins+'/24',(100*v.redu
 free.prompts.forEach((prompt,i)=>$('question').add(new Option(prompt,i)));
 function replay(){
   $('answers').replaceChildren();
-  for(const key of ['8-0','4-1','4-0']){
+  for(const key of ['8-0','4-1','4-2','4-0']){
     const div=document.createElement('div'),answer=document.createElement('b');
     answer.textContent=free.formats[key].answers[Number($('question').value)];
     div.append(label(key),answer);
@@ -37,8 +37,9 @@ function update(){
   $('kept').textContent=v.matched+'/'+v.count;
   $('saving').textContent=(100-share).toFixed(1)+'% smaller';
   $('bar').style.width=share+'%';
-  $('method').textContent=k==='8-0'?'Source model':k.endsWith('-1')?'One scale, eight switches':'Two independent scales';
+  $('method').textContent=k==='8-0'?'Source model':k==='4-2'?'Eight half-scale switches':k.endsWith('-1')?'One scale, eight switches':'Two independent scales';
   $('about').textContent=k==='8-0'?'The 8-bit reference matched the Python decoder on all six prompts.':
+    k==='4-2'?'Each switch halves the scale. This simpler method matched 42 reference choices, compared with 39 for Switch and 36 for Pair.':
     'At this size, Switch matched '+browser[k[0]+'-1'].matched+' reference choices and Pair matched '+browser[k[0]+'-0'].matched+'.';
   $('quality').textContent=k==='8-0'?'Reference for this experiment.':'The answers can change.';
   $('warning').textContent=Number(k[0])<4?'Severe quality loss. Expect incoherent replies.':'';

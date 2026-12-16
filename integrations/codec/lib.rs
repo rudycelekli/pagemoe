@@ -79,16 +79,16 @@ fn fit(x: &[f32], table: &[f32], l: u32, mode: u32) -> (u8, u8) {
         return (best(&x[..32]), best(&x[32..]));
     }
     let k = center(x, l).min(249);
-    let mut costs = [[0.; 8]; 9];
+    let mut costs = [[0.; 8]; SHIFT];
     let mut best = (f32::INFINITY, 0, 0);
-    for (j, i) in (k - 21..=k + 6).enumerate() {
+    for (j, i) in (k - (12 + SHIFT as i32)..=k + 6).enumerate() {
         let i = i.clamp(0, 255) as usize;
         let mut mask = 0;
         let mut total = 0.;
         for (g, z) in x.chunks_exact(8).enumerate() {
             let c = loss(z, table[i], l);
-            let small = costs[j % 9][g];
-            costs[j % 9][g] = c;
+            let small = costs[j % SHIFT][g];
+            costs[j % SHIFT][g] = c;
             if small < c {
                 mask |= 1 << g;
                 total += small
@@ -96,7 +96,7 @@ fn fit(x: &[f32], table: &[f32], l: u32, mode: u32) -> (u8, u8) {
                 total += c
             }
         }
-        if j >= 9 && total < best.0 {
+        if j >= SHIFT && total < best.0 {
             best = (total, i as u8, mask)
         }
     }
@@ -111,7 +111,7 @@ fn step(table: &[f32], a: u8, m: u8, g: usize, mode: u32) -> f32 {
             m
         }
     } else {
-        a.saturating_sub(9 * ((m >> g) & 1))
+        a.saturating_sub(SHIFT as u8 * ((m >> g) & 1))
     };
     table[i as usize]
 }
@@ -217,3 +217,8 @@ pub extern "C" fn apply(off: usize, n: usize, rows: usize, b: usize, mode: u32) 
         _ => panic!(),
     })
 }
+
+#[cfg(half_scale)]
+const SHIFT: usize = 12;
+#[cfg(not(half_scale))]
+const SHIFT: usize = 9;

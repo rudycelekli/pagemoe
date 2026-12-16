@@ -37,3 +37,26 @@ class TestCodecReport(unittest.TestCase):
         row["tokens"].pop()
         with self.assertRaises(ValueError):
             summarize(self.ergo, self.chrome)
+
+    def test_half_scale_control(self):
+        from statistics import mean
+        control = json.loads(Path("results/codec-half.json").read_bytes())
+        self.assertEqual(control["wasm"], "b3edd400d4ee4819b944f835ac1ba5b7b6eb3875ec330626183b472aeb9405cd")
+        for k in ("browser", "platform", "engine", "prompts"):
+            self.assertEqual(control[k], self.chrome[k])
+        ref, half = control["trials"]
+        normal = next(t for t in self.chrome["trials"] if (t["bits"], t["mode"]) == (4, 1))
+        self.assertEqual((4, 1, normal["bytes"]), (half["bits"], half["mode"], half["bytes"]))
+        self.assertNotEqual(normal["sha256"], half["sha256"])
+        self.assertEqual(len(half["rows"]), 6)
+        self.assertEqual(len(ref["rows"]), 6)
+        hits, losses = [], []
+        for r, h, orig in zip(ref["rows"], half["rows"], self.chrome["trials"][0]["rows"]):
+            self.assertEqual(r["tokens"], orig["tokens"])
+            self.assertEqual(h["ids"], orig["ids"])
+            self.assertEqual(len(h["tokens"]), len(orig["tokens"]))
+            self.assertEqual(len(h["nll"]), len(orig["tokens"]))
+            hits.extend(a == b for a, b in zip(h["tokens"], orig["tokens"]))
+            losses.extend(h["nll"])
+        self.assertEqual(sum(hits), 42)
+        self.assertAlmostEqual(mean(losses), 1.22477132)

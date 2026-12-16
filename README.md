@@ -16,7 +16,7 @@
 
 [**Try the compression lab →**](https://rudycelekli.github.io/pagemoe/codec.html) · [Method, results and failures](research/codec.md)
 
-Run SmolLM2-135M in your browser, save the packed weights and compare replies. A 147 MB first download converts locally. At 71.5 MB our 4-bit Switch format matched 39 of 58 reference predictions and 3 of 8 free responses. The smallest format failed badly. On 24 Amazon Ergo weight samples, Switch reduced reconstruction error at the same size as a two-scale control. Full Ergo inference remains unverified.
+Run SmolLM2-135M in your browser, save the packed weights and compare replies. A 147 MB first download converts locally. At 71.5 MB our 4-bit Switch format matched 39 of 58 reference predictions and 3 of 8 free responses. A simpler Half control matched 42 of 58 predictions and 1 of 8 free responses. The smallest format failed badly. On 24 Amazon Ergo weight samples, Switch reduced reconstruction error at the same size as a two-scale control. Full Ergo inference remains unverified.
 
 ### How much of an Amazon Ergo layer can we avoid reading?
 

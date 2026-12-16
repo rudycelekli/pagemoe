@@ -28,10 +28,11 @@ async function read([name,size],files){
 }
 async function load(key,files){
   if(!Object.hasOwn(digests,key))throw Error('Unknown format');
-  const [bits,mode]=key.split('-').map(Number);
+  const [bits,method]=key.split('-').map(Number);
+  const mode=method===2?1:method;
   const plan=layout(bits,mode);
   const start=performance.now();
-  const wasm=await (await fetch('codec.wasm')).arrayBuffer();
+  const wasm=await (await fetch(method===2?'codec-half.wasm':'codec.wasm')).arrayBuffer();
   let input;
   if(files.length===1){
     const file=files[0],split=8+source[1][1];

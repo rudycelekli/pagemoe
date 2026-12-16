@@ -1,31 +1,33 @@
 """Local Playwright fidelity probe. Run from repo root with cached MLX files."""
+import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
 import platform
-import sys
 
 from playwright.sync_api import sync_playwright
 
 from pagemoe.adapters import MODELS
 from pagemoe.qwen import Decoder
-
 from research.codec_prompts import FREE, PROMPTS
 
 
-def run(cache, out, free=False):
+def run(cache, out, free=False, alternative=None):
     prompts = [p for p, _ in FREE] if free else PROMPTS
     limit = 24 if free else 10
     arms = [(8, 0), (4, 0), (4, 1)] if free else [
         (8, 0), (2, 1), (2, 0), (3, 0), (3, 1), (4, 1), (4, 0)]
+    if alternative:
+        arms = [(8, 0), (4, 1)]
     reference = Decoder(cache, MODELS["smol"])
     expected = [dict(ids=reference.ids(p), tokens=list(reference.generate(p, limit))) for p in prompts]
     reference.close()
     del reference
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True)
+        kernel = alternative or Path("docs/codec.wasm")
         report = dict(platform=platform.machine(), browser=browser.version, prompts=prompts,
-                      wasm=sha256(Path("docs/codec.wasm").read_bytes()).hexdigest(),
+                      wasm=sha256(kernel.read_bytes()).hexdigest(),
                       engine=sha256(Path("docs/codec-model.mjs").read_bytes()).hexdigest(),
                       trials=[])
         forced = None
@@ -35,7 +37,8 @@ def run(cache, out, free=False):
                 content_type="text/html", body='<input type="file" multiple>'))
             for name in ("codec-model.mjs", "codec.wasm"):
                 page.route("http://localhost:41401/"+name, lambda r, req, name=name: r.fulfill(
-                    path="docs/"+name, content_type="text/javascript" if name.endswith("mjs") else "application/wasm"))
+                    path=kernel if name.endswith("wasm") else "docs/"+name,
+                    content_type="text/javascript" if name.endswith("mjs") else "application/wasm"))
             page.goto("http://localhost:41401/")
             page.set_input_files("input", [cache/"model.safetensors", cache/"tokenizer.json"])
             t = page.evaluate("""async ([bits,mode,prompts,forced,limit])=>{
@@ -71,4 +74,10 @@ def run(cache, out, free=False):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:] == ["--free"])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("cache", type=Path)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--free", action="store_true")
+    parser.add_argument("--alternative", type=Path, help="Local control kernel")
+    args = parser.parse_args()
+    run(args.cache, args.out, args.free, args.alternative)

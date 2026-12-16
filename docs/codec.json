@@ -55,6 +55,14 @@
       "nll": 1.4724274894221179,
       "first": 1393,
       "rate": 9.186017439134918
+    },
+    "4-2": {
+      "bytes": 71512704,
+      "matched": 42,
+      "count": 58,
+      "nll": 1.2247713199651127,
+      "first": 1426.6000000238419,
+      "rate": 8.861434783202995
     }
   },
   "tiles": [
@@ -129,6 +137,20 @@
           "The largest ocean on Earth is the Pacific Ocean.",
           "A question that has been debated by many people. The answer to this question is a matter of debate among many people.",
           "Our galaxy is called the Milky Way."
+        ]
+      },
+      "4-2": {
+        "matches": 1,
+        "mentions": 7,
+        "answers": [
+          "The capital of Italy is Rome. Rome, Italy, is a city that is known for its iconic landmarks, cultural institutions",
+          "The Red Planet, also known as Mars, is a planet in the solar system. It is the second-smallest",
+          "The chemical symbol for gold is Au. It is a metal that is used in the production of jewelry and other precious goods",
+          "The language of the country of Brazil is Portuguese.",
+          "The opposite of cold is warm.",
+          "The largest ocean on Earth is the Pacific Ocean. It is located in the western Pacific Ocean, near the Hawaiian Islands.",
+          "The answer to this question is: \"a triangle has 3 sides.\"",
+          "Our galaxy is called the Milky Way. It's a galaxy that's known for its amazing diversity of colors. The Milky"
         ]
       }
     }

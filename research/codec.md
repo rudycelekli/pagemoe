@@ -97,6 +97,29 @@ Mars or count a triangle's sides. The reference also made mistakes. This
 small follow-up is exploratory. It cannot establish general task accuracy.
 We exclude follow-up timing from comparisons because other tests overlapped.
 
+## A closer control changed the interpretation
+
+Rouhani et al. described one-bit second-level exponents for pairs of elements
+in [With Shared Microexponents, A Little Shifting Goes a Long Way](https://arxiv.org/abs/2302.08007).
+That is close prior art. Using one switch bit is not itself a new idea.
+To isolate the multiplier, we ran an additional **Half** arm with a
+12-tick shift (0.5) instead of nine (about 0.595). All other design choices,
+including eight weights per switch, remain ours. This is not a replication
+of the paper. The deployed nine-tick Wasm remained byte-identical.
+
+[Half predictions](../results/codec-half.json) · [Half replies](../results/codec-half-free.json)
+
+On the same SmolLM2 prompts, 4-bit Half matched **42/58** choices at
+1.225 nats, beating 39/58 for Switch at the same 71.51 MB. It recorded
+1,427 ms warm first prediction and 8.86 tokens/s in a separate run.
+Of eight independently generated answers, Half matched only one reference
+sequence exactly but mentioned seven target terms. Its triangle answer
+correctly used the numeral 3 where the original used the word three.
+This is a reason to measure task quality separately from exact fidelity.
+The examples have already been inspected, so this is neither a new holdout
+nor evidence of improved general capability. Half was not run on Ergo.
+No advantage for our particular nine-tick multiplier has been established.
+
 ## Reproduce
 
 Use Node 22+, Python with the project's text dependencies, Playwright and
@@ -112,6 +135,11 @@ python -m research.codec_report
 python -m research.codec_browser .cache/smol browser.json
 python -m research.codec_browser .cache/smol free.json --free
 python tools/check_codec.py
+# Optional half-scale control with the Rust toolchain in the protocol
+sh integrations/codec/build.sh half /tmp/pagemoe-half.wasm
+python -m research.codec_browser .cache/smol half.json --alternative /tmp/pagemoe-half.wasm
+python -m research.codec_browser .cache/smol half-free.json --free --alternative /tmp/pagemoe-half.wasm
+python tools/check_codec.py --key 4-2
 ```
 
 The browser uses a dedicated module worker, a fixed model layout, verified
