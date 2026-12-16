@@ -285,7 +285,8 @@ class Decoder:
             raise ValueError("each request must have one position and its own KV")
         return self._chunk(tokens, 0, None, True, lanes=list(zip(positions, caches)))
 
-    def _chunk(self, tokens, start, kv, predict, *, lanes=None, greedy_rows=False, tail=None):
+    def _chunk(self, tokens, start, kv, predict, *, lanes=None, greedy_rows=False, tail=None,
+               layer=None, hidden=None):
         """Project consecutive positions or one position per independent request."""
         c = self.spec
         n = len(tokens)
@@ -304,16 +305,19 @@ class Decoder:
             if any(pos < 0 or pos >= cache.shape[2] for pos, cache in lanes):
                 raise ValueError("invalid lane KV bounds")
             positions = np.array([pos for pos, _ in lanes])
-        indices = np.asarray(tokens, dtype=np.intp)
-        rows = (self.window.embeddings(indices) if self.window is not None else
-                (t[indices] for t in self.tensors("model.embed_tokens")))
-        x = decode_rows(*rows, c.bits, self.fp16)
+        if hidden is None:
+            indices = np.asarray(tokens, dtype=np.intp)
+            rows = (self.window.embeddings(indices) if self.window is not None else
+                    (t[indices] for t in self.tensors("model.embed_tokens")))
+            x = decode_rows(*rows, c.bits, self.fp16)
+        else:
+            x = hidden
         # All layers and both Q/K projections use the same rotary frequencies.
         positions = positions[:, None, None]
         angles = positions * c.theta ** (-np.arange(c.dim // 2) / (c.dim // 2))
         cosine, sine = np.cos(angles).astype("f"), np.sin(angles).astype("f")
         policy = self.adaptive.for_width(n) if self.adaptive else None
-        for i in range(c.layers):
+        for i in (range(c.layers) if layer is None else (layer,)):
             if policy:
                 readers = policy.next_mode()
                 begin = time.perf_counter_ns()
@@ -333,7 +337,7 @@ class Decoder:
             k = qk("k")
             v = self.linear(h, att + "v_proj", readers=readers).reshape(n, c.kv, c.dim)
             if lanes is None:
-                keys, values = kv[i]
+                keys, values = kv[i if layer is None else 0]
                 keys[start:end], values[start:end] = k, v
             a = np.empty_like(q)
             for r in range(n):
@@ -357,6 +361,8 @@ class Decoder:
             x = x + self.linear(act * up, mlp + "down_proj", readers=readers)
             if policy:
                 policy.record((time.perf_counter_ns() - begin) / 1e6)
+        if layer is not None:
+            return x
         if predict:
             head = "model.embed_tokens" if c.tied else "lm_head"
             # The vocabulary projection is a different shape. Use the incumbent

@@ -1,0 +1,56 @@
+name: Science ranking memory comparison
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  matched:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 3
+      PAGEMOE_OPENMP: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: harbor-framework/terminal-bench-science
+          ref: f81afac4f11048e77a15dfc8fb1dbfb897fea0ce
+          persist-credentials: false
+          path: benchmark
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tasks/physical-sciences/physics/spin-glass-groundstate/instruction.md
+            /tasks/mathematical-sciences/operations-research/linked-cell-suppression/instruction.md
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[text]'
+      - name: Run in fresh processes on one machine
+        run: |
+          mkdir -p "$RUNNER_TEMP/reports"
+          python - "$RUNNER_TEMP" <<'PY'
+          import sys
+          from pathlib import Path
+          from pagemoe.qwen import prepare
+          from pagemoe.adapters import MODELS
+          from research.science_team import NAMES, TASKS
+          root=Path(sys.argv[1])
+          for name in NAMES:
+              prepare(root/name,MODELS[name])
+          for task in TASKS.values():
+              src=Path("benchmark",task,"instruction.md")
+              (root/(src.parent.name+".md")).write_bytes(src.read_bytes())
+          PY
+          lscpu
+          python -m research.science_branch "$RUNNER_TEMP" "$RUNNER_TEMP" "$RUNNER_TEMP/reports/branch.json"
+          python -m research.science_team "$RUNNER_TEMP" "$RUNNER_TEMP" "$RUNNER_TEMP/reports/control.json"
+          sha256sum "$RUNNER_TEMP"/reports/*.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: science-memory
+          path: ${{ runner.temp }}/reports/*.json
+          if-no-files-found: error
