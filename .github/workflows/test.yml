@@ -42,6 +42,7 @@ jobs:
       - run: node --check docs/relay.js && node tests/check_relay.cjs
       - run: node --check docs/stripe.js && node tests/check_stripe.cjs
       - run: node --check docs/pulse.js && node tests/check_pulse.cjs
+      - run: node --check docs/online.js && python -m research.online_report
       - run: python -m pagemoe gguf-fit --json
       - run: node --check docs/metered.js && node tests/check_metered.cjs
       - run: node --check docs/sustained.js && node tests/check_sustained.cjs

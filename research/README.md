@@ -4,6 +4,10 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## Can Ergo borrow Kimi experts?
+
+[The cross-model translator and the 32-block parity study](online.md) · [Interactive results](https://rudycelekli.github.io/pagemoe/online.html) · [Translation protocols](bridge-plan.md) · [Exact prefill protocol](online-plan.md)
+
 ## Can we remove both sides of a neuron?
 
 [Sixteen consecutive blocks and live native demand](union.md) · [Interactive router](https://rudycelekli.github.io/pagemoe/union.html) · [Fixed prefix](union-plan.md) · [Fresh inputs](live-union-plan.md) · [Admission](demand-plan.md)

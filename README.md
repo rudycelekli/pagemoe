@@ -12,6 +12,14 @@
 | Keep a model open for several requests | [Run a local session](integrations/llama/README.md#keep-a-model-open-for-multiple-requests) or [use an existing Ollama Qwen3 4B Instruct file](integrations/llama/README.md#reuse-an-existing-ollama-qwen3-model). |
 | Audit a result | [Inspect recorded replies](https://rudycelekli.github.io/pagemoe/device.html), [replay an edit](https://rudycelekli.github.io/pagemoe/metered.html) or [repeat the comparison](integrations/llama/README.md#compare-on-your-own-computer). |
 
+### Can a laptop borrow parts of several AI models?
+
+[**Explore the results →**](https://rudycelekli.github.io/pagemoe/online.html) · [Methods, raw records and local commands](research/online.md)
+
+We built a translator for parts of two large AI models, Amazon Ergo and Kimi K2. Eight selected components totaling **319 MB** became a **6.12 MB** file for sorting short news snippets. The file still needs the first part of Ergo to read text. Calling the extra components only on difficult cases saved time compared with always calling them. Leaving out Kimi scored better in the latest comparison.
+
+Separately, we streamed a new four-token input through **32 of 64 Ergo blocks** on a hosted CPU. All 128 output rows exactly matched our reference. The paired run requested 47.78 GB and took 18.7 minutes. Faster generation on a modest laptop remains an open goal.
+
 ### How much of an expert can we leave on disk?
 
 [**Explore 16 Ergo blocks →**](https://rudycelekli.github.io/pagemoe/union.html) · [Study, raw trials and reproduction](research/union.md)

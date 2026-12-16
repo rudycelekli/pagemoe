@@ -186,7 +186,9 @@ def evaluate(x, y):
 
 
 def run():
-    import pyarrow, tokenizers, tiktoken
+    import pyarrow
+    import tokenizers
+    import tiktoken
 
     a, b, y, digest = dataset()
     print("sample", digest, sum(map(len, a)), sum(map(len, b)), flush=True)
