@@ -1,0 +1,52 @@
+name: Wave method evaluation
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  grade:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {task: baseline-free-localization, method: 1}
+          - {task: baseline-free-localization, method: 3}
+          - {task: virtual-baseline-localization, method: 0}
+          - {task: virtual-baseline-localization, method: 3}
+    env:
+      TASK_NAME: ${{ matrix.task }}
+      METHOD: ${{ matrix.method }}
+      TASK: tasks/engineering-sciences/mechanical-engineering/${{ matrix.task }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: harbor-framework/terminal-bench-science
+          ref: f81afac4f11048e77a15dfc8fb1dbfb897fea0ce
+          persist-credentials: false
+          path: benchmark
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /${{ env.TASK }}/instruction.md
+            /${{ env.TASK }}/task.toml
+            /${{ env.TASK }}/environment/
+            /${{ env.TASK }}/tests/
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'harbor==0.25.0'
+      - name: Submit one method to the separate benchmark verifier
+        run: |
+          test ! -e "benchmark/$TASK/solution"
+          export PYTHONPATH="$PWD"
+          harbor run -p "benchmark/$TASK" -a research.wave_agent:WaveAgent --jobs-dir "$RUNNER_TEMP/jobs" --force-build
+          python -m research.wave_harness "$RUNNER_TEMP/jobs" "$RUNNER_TEMP/$TASK_NAME-$METHOD.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grade-${{ matrix.task }}-${{ matrix.method }}
+          path: ${{ runner.temp }}/${{ matrix.task }}-${{ matrix.method }}.json
+          if-no-files-found: error
