@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How little memory does an Ergo expert need? · Gradia Labs</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css">
+<style>
+header,nav,footer,.line,.tools{flex-wrap:wrap}nav{gap:15px}
+.intro{margin:34px 0 25px}.intro h1{font-size:clamp(39px,5.2vw,67px)}.intro p{max-width:80ch}
+.paper small,.display small,section>small{display:block}
+.tools{display:flex;align-items:center;gap:12px;margin:14px 0}
+.tools button{padding:0}.tools input{max-width:100%;font-size:14px}
+#run{justify-content:center;min-height:48px}
+#status{min-height:38px;overflow-wrap:anywhere}#forget{color:#8f3820}
+#budget{width:100%;margin:10px 0}#amount{font-weight:bold;font-size:21px}
+#receipt{padding:11px 0;border-top:1px solid var(--line);margin-top:12px;font:13px/1.6 var(--mono)}
+[hidden]{display:none!important}
+#blocks{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:18px 0}
+#blocks span{display:grid;place-items:center;height:29px;font:12px var(--mono);border-radius:4px;background:#335249;color:#cee0d6}
+#blocks .fixed{background:var(--mint);color:var(--ink)}
+#blocks .next{background:#f6bb79;color:var(--ink)}
+.display .key{display:flex;gap:12px;flex-wrap:wrap}
+.display .key i{display:inline-block;width:9px;height:9px;margin-right:6px}
+.display p{color:#d6e4db;font-size:15px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:16px 8px;margin:19px 0}
+.metrics strong{font-size:clamp(23px,3.3vw,38px);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+#method{color:var(--mint);font:14px var(--mono);margin-top:15px}
+section.detail{padding-top:25px;margin-top:32px;border-top:1px solid var(--line);max-width:100%}
+.detail h2{font-size:clamp(26px,3.3vw,36px)}.detail p{max-width:82ch}
+.scroll{overflow:auto}table{min-width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:10px 9px;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
+tr.focus{background:#def2d2}tr.slow{background:#f8e8d8}
+summary{color:var(--green);cursor:pointer}details{margin:14px 0}
+#findings{font-weight:600}#limits{margin-top:12px}
+@media(max-width:450px){nav{gap:10px}.tools{align-items:start}.metrics small{font-size:11px}}
+</style>
+</head>
+<body>
+<header><a href="./" class="brand"><img src="mark.svg" width="34" height="34" alt="">PageMoE</a>
+<nav><a href="#evidence">Results</a><a href="compact.html">Expert lab</a><a href="common.html">Full model</a></nav>
+<a class="repo" href="https://gradiahq.com">Gradia Labs</a></header>
+<main>
+<div class="intro"><div class="eyebrow">Amazon Ergo / Local storage experiment</div>
+<h1>Run one expert in 3 MiB.</h1>
+<p>Set a memory limit for a real Amazon Ergo expert on synthetic inputs. It keeps the weights that fit and streams the rest from browser storage. See how much extra reading it takes to keep the same answer.</p></div>
+<div class="grid">
+<section class="paper">
+<div class="line"><h2>Wasm memory limit</h2><output id="amount" for="budget">3 MiB</output></div>
+<input type="range" aria-label="Wasm memory limit in MiB" min="3" max="24" value="3" id="budget">
+<div class="line"><small>3 MiB · Stream</small><small>24 MiB · Keep all</small></div>
+<div class="tools"><label>Optimize for <select id="calls"><option value="1">One call</option><option value="3" selected>Three calls</option></select></label><button id="stop" hidden>Stop</button></div>
+<label><input type="checkbox" id="learn">Calibrate on this device before running</label>
+<p id="terms">Download 35.65 MB from Hugging Face once and store a 20.82 MB file in this browser. Initial conversion uses more memory than the execution limit.</p>
+<details id="import"><summary>Already saved expert 40?</summary>
+<p>Choose the .pmx file from the <a href="compact.html">expert lab</a> to skip the weight download. A copy stays in this browser.</p>
+<div class="tools"><input type="file" accept=".pmx" aria-label="Local expert" id="file"><button id="clear">Clear</button></div></details>
+<button id="run" disabled>Checking storage…</button>
+<small id="status" role="status">Requires secure browser storage, WebAssembly SIMD and a recent version of Chrome.</small>
+<div id="receipt" hidden></div>
+<div class="tools"><button id="forget" hidden>Remove stored expert</button></div>
+</section>
+<section class="display">
+<div class="line"><span class="badge">Layer 1 / Expert 40</span><small id="state">Plan</small></div>
+<div id="blocks" role="img" aria-label="32 weight blocks in processing order"></div>
+<div class="key"><span><i style="background:var(--mint)"></i>Kept</span><span><i style="background:#f6bb79"></i>Read slots</span><span><i style="background:#335249"></i>On disk</span></div>
+<p id="cost"></p>
+<div class="metrics"><div><small>Wasm allocation</small><strong id="memory">—</strong></div><div><small>First output</small><strong id="first">—</strong></div><div><small>Local file reads</small><strong id="reads">—</strong></div><div><small>All calls</small><strong id="total">—</strong></div></div>
+<div id="method"></div>
+<p>Each block holds 128 original neurons. The diagram shows the start of a repeat call. The limit covers the kernel’s linear memory. Chrome, file caches and verification buffers use additional memory.</p>
+</section>
+</div>
+<section class="detail" id="evidence">
+<div class="eyebrow">Recorded trials / Chrome on Linux</div>
+<h2>What did the smaller window cost?</h2>
+<div class="tools"><label>Experiment<select id="panel"><option value="depth">30 fresh experts · four calls</option><option value="routed">24 prompt inputs · one call</option></select></label></div>
+<p id="findings"></p>
+<div class="scroll"><table><thead><tr><th>Method</th><th>First output</th><th>p95 per case</th><th>All calls</th><th>Peak Wasm</th><th>File reads</th></tr></thead><tbody id="results"></tbody></table></div>
+<p id="limits"></p>
+<small>Times are sums of per-case medians across two orders, except p95. Each worker starts from a prepared file. The operating system may cache these reads. First output means one expert projection. No text is generated.</small>
+<details><summary>Inspect every comparison with the fastest raw method in each case</summary>
+<div class="scroll"><table><thead><tr><th>Input / expert</th><th>Fastest raw</th><th>Two slots</th><th>Ratio</th></tr></thead><tbody id="cases"></tbody></table></div></details>
+<p><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/window.md">Research, limitations and raw records →</a> · <a href="https://huggingface.co/Amazon-FMR/Ergo">Model and license ↗</a></p>
+</section>
+</main>
+<footer><a href="./">More experiments</a><a href="https://github.com/rudycelekli/pagemoe">GitHub ↗</a></footer>
+<script type="module" src="window.mjs"></script>
+</body></html>

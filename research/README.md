@@ -4,6 +4,10 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## How little memory can an expert use?
+
+[Verified storage windows](window.md) · [Try 3 to 24 MiB](https://rudycelekli.github.io/pagemoe/window.html) · [Frozen comparison](window-plan.md)
+
 ## Can we skip work without changing an expert output?
 
 [Paired MXFP4 decoding](compact.md) · [Compare kernels on your device](https://rudycelekli.github.io/pagemoe/compact.html) · [Original protocol](compact-plan.md) · [Fresh panel](paired-plan.md)

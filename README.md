@@ -12,6 +12,12 @@
 | Keep a model open for several requests | [Run a local session](integrations/llama/README.md#keep-a-model-open-for-multiple-requests) or [use an existing Ollama Qwen3 4B Instruct file](integrations/llama/README.md#reuse-an-existing-ollama-qwen3-model). |
 | Audit a result | [Inspect recorded replies](https://rudycelekli.github.io/pagemoe/device.html), [replay an edit](https://rudycelekli.github.io/pagemoe/metered.html) or [repeat the comparison](integrations/llama/README.md#compare-on-your-own-computer). |
 
+### How little memory can an Ergo expert use?
+
+[**Try the 3–24 MiB memory slider →**](https://rudycelekli.github.io/pagemoe/window.html) · [Results and limits](research/window.md)
+
+Run one real Amazon Ergo expert from local browser storage. A 3 MiB WebAssembly memory limit was enough to stream the weights and reproduce every reference output. On 30 new deeper experts with synthetic inputs, first output from prepared files was 1.20× faster than the strongest raw control. Keeping the whole compact file in memory was nearly twice as fast for four calls. Initial conversion and browser overhead use extra memory. Full Ergo generation remains open.
+
 ### How fast is an Amazon Ergo expert on your device?
 
 [**Measure in your browser →**](https://rudycelekli.github.io/pagemoe/compact.html) · [Study and raw measurements](research/compact.md)
