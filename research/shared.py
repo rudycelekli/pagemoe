@@ -30,6 +30,11 @@ POLICIES = {
 }
 
 
+FOLLOWUP = {key: POLICIES[key] for key in ("dense","raw","packed","wide","combined","runs")}
+FOLLOWUP.update(raw128=dict(limit=64*MIB,packed=False,reads=128),
+                packed128=dict(limit=64*MIB,reads=128))
+
+
 class Counted(Shard):
     calls = 0
 
@@ -42,8 +47,8 @@ def sha(x):
     return hashlib.sha256(x.tobytes()).hexdigest()
 
 
-def replay(shard, x, scale):
-    policies = {k: CommonWeights(**v) if v else None for k,v in POLICIES.items()}
+def replay(shard, x, scale, methods):
+    policies = {k: CommonWeights(**v) if v else None for k,v in methods.items()}
     trials = {k: [] for k in policies}
     weights = SimpleNamespace(shard=lambda name: shard)
     model = SimpleNamespace(weights=weights)
@@ -79,26 +84,27 @@ def replay(shard, x, scale):
     return dict(active=len(active), activation=sha(ref[0]), output=sha(ref[1]), trials=trials)
 
 
-def report(folder):
+def report(folder, followup=False):
     x, _, _ = routes(folder)
     path = folder / "shared.safetensors"
     shard = Counted(path)
     scale = shard.get(KEY+"shared_expert_output_norm.scale")
     runs = {}
     for name, v in [*((key,x[i:i+1]) for i,key in enumerate(CASES)), ("union",x)]:
-        runs[name] = replay(shard,v,scale)
+        runs[name] = replay(shard,v,scale,FOLLOWUP if followup else POLICIES)
         print("replayed", name, runs[name]["active"], flush=True)
-    return dict(revision=REV, checkpoint_slice=digest(path), inputs=sha(x), machine=platform.machine(),
+    return dict(followup=followup, revision=REV, checkpoint_slice=digest(path), inputs=sha(x), machine=platform.machine(),
                 system=platform.system(), numpy=np.__version__, python=platform.python_version(), runs=runs)
 
 
 def summary(data):
     if data["revision"]!=REV or set(data["runs"])!={*CASES,"union"}:
         raise ValueError("unexpected source")
+    methods = FOLLOWUP if data.get("followup") else POLICIES
     for result in data["runs"].values():
-        if set(result["trials"])!=set(POLICIES) or not 0<=result["active"]<=8192:
+        if set(result["trials"])!=set(methods) or not 0<=result["active"]<=8192:
             raise ValueError("incomplete cases")
-        for key, spec in POLICIES.items():
+        for key, spec in methods.items():
             samples=result["trials"][key]
             if [r["lap"] for r in samples]!=list(range(7)):
                 raise ValueError("missing repeat")
@@ -118,7 +124,7 @@ def summary(data):
     out={}
     for group, cases in (("single", list(CASES)), ("batch", ["union"])):
         out[group]={}
-        for key in POLICIES:
+        for key in methods:
             samples=[data["runs"][case]["trials"][key] for case in cases]
             first=[s[0] for s in samples]
             warm=[r for s in samples for r in s[1:]]
@@ -135,10 +141,11 @@ def summary(data):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--directory",type=Path)
+    p.add_argument("--followup",action="store_true")
     p.add_argument("--record",type=Path,default=Path("results/ergo-shared.json"))
     a=p.parse_args()
     if a.directory:
-        d=report(a.directory)
+        d=report(a.directory,a.followup)
         summary(d)
         with a.record.open("x") as f:
             json.dump(d,f,separators=(",",":"),allow_nan=False)

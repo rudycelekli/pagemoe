@@ -48,7 +48,15 @@ class ReadTests(unittest.TestCase):
             raw=x.tobytes()
             blob=_cpu.pack_bf16(raw)
             self.assertLessEqual(len(blob),len(raw))
-            self.assertEqual(_cpu.expand_bf16(blob,len(x)),(x.astype("=u4")<<16).tobytes())
+            expected=(x.astype("=u4")<<16).tobytes()
+            self.assertEqual(_cpu.expand_bf16(blob,len(x)),expected)
+            target=np.empty(len(x),dtype="u4")
+            self.assertIsNone(_cpu.expand_bf16(blob,len(x),target))
+            self.assertEqual(target.tobytes(),expected)
+            with self.assertRaises(ValueError):
+                _cpu.expand_bf16(blob,len(x),target[:-1])
+            with self.assertRaises(TypeError):
+                _cpu.expand_bf16(blob,len(x),expected)
         self.assertLess(len(blob),len(raw))
         for bad in [b'',b'1',bytes(2**21+2)]:
             with self.assertRaises(ValueError):

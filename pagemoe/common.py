@@ -85,9 +85,10 @@ class CommonWeights:
             for lo,hi in spans:
                 length = (hi-lo)*stride
                 raw = read(lo*stride,length)
-                out[lo:hi] = np.frombuffer(raw,"<u2").reshape(-1,cols)
+                # Leave untouched rows backed by calloc's zero pages.
+                np.left_shift(np.frombuffer(raw,"<u2").reshape(-1,cols), 16,
+                              out=out[lo:hi], dtype=np.uint32)
                 saved -= length
-            out <<= 16
             self.skipped += saved
             return out.view("<f4")
 
@@ -100,14 +101,12 @@ class CommonWeights:
             if entry is None:
                 break
             blob, n = entry
-            decoded = self.expand(blob,n//2)
-            out[offset//2:(offset+n)//2] = np.frombuffer(decoded, "=u4")
+            self.expand(blob, n//2, out[offset//2:(offset+n)//2])
             offset += n
             self.reused += n
         if offset < size:
             src = read(offset,size-offset)
-            out[offset//2:] = np.frombuffer(src,"<u2")
-            out[offset//2:] <<= 16
+            np.left_shift(np.frombuffer(src,"<u2"), 16, out=out[offset//2:], dtype=np.uint32)
             for pos in range(offset,size,2*MIB):
                 n = min(2*MIB,size-pos)
                 room = self.budget-self.used

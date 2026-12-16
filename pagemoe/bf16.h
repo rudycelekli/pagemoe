@@ -3,9 +3,10 @@
 // most populated 16 consecutive values. Store exceptions as index24 + exp8.
 #define BF_MAX (1u << 20)
 static PyObject *pack_bf16(PyObject *self, PyObject *args) {
-    const uint8_t *src;
-    Py_ssize_t len;
-    if (!PyArg_ParseTuple(args,"y#",&src,&len)) return NULL;
+    PyObject *obj;
+    if (!PyArg_ParseTuple(args,"S",&obj)) return NULL;
+    const uint8_t *src=(const uint8_t*)PyBytes_AS_STRING(obj);
+    Py_ssize_t len=PyBytes_GET_SIZE(obj);
     if (len<=0 || len%2 || len>2*BF_MAX) {
         PyErr_SetString(PyExc_ValueError,"invalid BF16 block"); return NULL;
     }
@@ -42,26 +43,40 @@ static PyObject *pack_bf16(PyObject *self, PyObject *args) {
 }
 
 static PyObject *expand_bf16(PyObject *self, PyObject *args) {
-    const uint8_t *src;
-    Py_ssize_t len, count;
-    if (!PyArg_ParseTuple(args,"y#n",&src,&len,&count)) return NULL;
-    PyObject *result=NULL;
+    PyObject *obj, *result=NULL;
+    Py_ssize_t count;
+    Py_buffer dest={0};
+    if (!PyArg_ParseTuple(args,"Sn|w*",&obj,&count,&dest)) return NULL;
+    const uint8_t *src=(const uint8_t*)PyBytes_AS_STRING(obj);
+    Py_ssize_t len=PyBytes_GET_SIZE(obj);
     if (count<1 || count>BF_MAX || len>count*2) goto invalid;
     uint32_t n=(uint32_t)count, main=1+n+(n+1)/2;
     int raw=len==count*2;
     if (!raw && (len<main || (len-main)%4 || src[0]>240)) goto invalid;
-    result=PyBytes_FromStringAndSize(NULL,4*count);
-    if (!result) return NULL;
-    uint32_t *y=(uint32_t*)PyBytes_AS_STRING(result);
+    uint32_t *y;
+    if (dest.obj) {
+        if (!aligned4(dest) || dest.len!=count*4) goto invalid;
+        y=(uint32_t*)dest.buf;
+    } else {
+        result=PyBytes_FromStringAndSize(NULL,4*count);
+        if (!result) return NULL;
+        y=(uint32_t*)PyBytes_AS_STRING(result);
+    }
     if (raw) {
         for (uint32_t i=0;i<n;i++) y[i]=((uint32_t)src[2*i]<<16)|((uint32_t)src[2*i+1]<<24);
-        return result;
+        goto done;
     }
     uint32_t base=src[0];
     const uint8_t *sign=src+1, *exp=sign+n;
-    for (uint32_t i=0;i<n;i++) {
-        uint32_t e=base+((exp[i/2]>>(4*(i&1)))&15);
-        y[i]=((uint32_t)(sign[i]&128)<<24)|(e<<23)|((uint32_t)(sign[i]&127)<<16);
+    // Two outputs per byte. Avoid a variable shift on every weight.
+    for (uint32_t j=0;j<n/2;j++) {
+        uint32_t x=sign[2*j], z=sign[2*j+1], pair=exp[j];
+        y[2*j]=((x&128)<<24)|((base+(pair&15))<<23)|((x&127)<<16);
+        y[2*j+1]=((z&128)<<24)|((base+(pair>>4))<<23)|((z&127)<<16);
+    }
+    if (n&1) {
+        uint32_t x=sign[n-1], e=base+(exp[n/2]&15);
+        y[n-1]=((x&128)<<24)|(e<<23)|((x&127)<<16);
     }
     uint32_t next=0;
     for (uint32_t j=main;j<(uint32_t)len;j+=4) {
@@ -71,8 +86,11 @@ static PyObject *expand_bf16(PyObject *self, PyObject *args) {
         next=i+1;
         y[i]=(y[i]&0x807f0000u)|(e<<23);
     }
+done:
+    if (dest.obj) { PyBuffer_Release(&dest); Py_RETURN_NONE; }
     return result;
 invalid:
+    if (dest.obj) PyBuffer_Release(&dest);
     Py_XDECREF(result);
     PyErr_SetString(PyExc_ValueError,"invalid BF16 cache payload");
     return NULL;
