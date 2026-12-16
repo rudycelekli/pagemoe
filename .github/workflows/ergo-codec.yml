@@ -1,0 +1,27 @@
+name: Ergo scale switches
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e .
+      - name: Compare equal-size formats on 24 tiles
+        run: |
+          lscpu
+          python -m research.codec --fetch --record "$RUNNER_TEMP/codec.json"
+          sha256sum "$RUNNER_TEMP/codec.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codec-measurements
+          path: ${{ runner.temp }}/codec.json
+          if-no-files-found: error
