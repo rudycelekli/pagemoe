@@ -2,8 +2,9 @@ import {verify} from './window-core.mjs';
 import {methods} from './fleet-core.mjs';
 
 export function run(entries,requests,method,limit,{signal,progress}={}){
-  verify(methods.includes(method)&&requests.length>0);
-  const size=['token','online'].includes(method)?1:4;
+  verify([...methods,'queue','eager','guided'].includes(method)&&requests.length>0);
+  const firstOnly=['eager','guided'].includes(method);
+  const size=['token','online'].includes(method)?1:(firstOnly||method==='queue'?24:4);
   const start=performance.now();
   return new Promise((resolve,reject)=>{
     const worker=new Worker(new URL('fleet-worker.mjs',import.meta.url),{type:'module'});
@@ -35,7 +36,7 @@ export function run(entries,requests,method,limit,{signal,progress}={}){
         }
       }
       // The scheduling worker can inspect only the tile already submitted.
-      const tile=requests.slice(ys.length,ys.length+size);
+      const tile=requests.slice(ys.length,ys.length+(firstOnly&&!ys.length?1:size));
       worker.postMessage({tile,more:ys.length+tile.length<requests.length});
     };
     worker.postMessage({entries,limit,method});

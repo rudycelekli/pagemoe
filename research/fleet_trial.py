@@ -20,11 +20,14 @@ from research.expert_trial import KEY, load, split
 from research.window_trial import Quiet
 
 PROMPTS = {
+    "repeat": [2,7995,508,11912,1366,623,7806,519,1218,11163,3080,539,508,1523,251336,677,4183,985,1638,3080,593,5883,251334],
+    "seed": [2,3507,37986,251336,519,66138,622,8635,508,7259,703,996,3747,2011,251334,1053,12723,508,4501,549,949,2206,10878,251334],
     "merge": [2,7995,508,11912,1366,547,20792,1258,20514,15810,2171,10207,3593,3210,251334],
     "train": [2,1120,3545,8131,10069,21591,508,132102,251334,50206,539,519,46291,12942,519,7998,251334],
 }
 METHODS = ("token", "online", "group", "retain", "predict")
-FILES = ("docs/expert.mjs", "docs/expert-compact.mjs", "docs/window-core.mjs", "docs/expert-fleet.wasm",
+QUEUE = ("token", "group", "predict", "queue", "eager", "guided")
+FILES = ("docs/fleet-queue.mjs", "docs/expert.mjs", "docs/expert-compact.mjs", "docs/window-core.mjs", "docs/expert-fleet.wasm",
          "docs/fleet-worker.mjs", "docs/fleet-pack.mjs", "docs/fleet-core.mjs", "docs/fleet-run.mjs",
          "integrations/live/lib.rs", "integrations/live/window.rs", "integrations/live/fleet.rs",
          "integrations/live/fleet.sh", "research/fleet_trial.py", "research/fleet_browser.mjs")
@@ -71,7 +74,8 @@ def collect(page, name, path):
             y = dense(relu2(dense(h[pos], u, su)), d, sd)
             refs[pos] += norm(y, scale)*prob[pos, ranks, None]
             print(j+1, e, record["size"], flush=True)
-    order = METHODS if name == "merge" else METHODS[2:]+METHODS[:2]
+    order = {"merge": METHODS, "train": METHODS[2:]+METHODS[:2],
+             "repeat": QUEUE, "seed": QUEUE[3:]+QUEUE[:3]}[name]
     for seq in (order, order[::-1]):
         results = {}
         for method in seq:

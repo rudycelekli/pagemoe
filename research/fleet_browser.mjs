@@ -34,7 +34,7 @@ export async function add(id,file){
   return {id,size,rawHash,compact,install,blocks:blocks.length,scale:await sha(scale)};
 }
 export async function trial(method){
-  verify(methods.includes(method));
+  verify([...methods,'queue','eager','guided'].includes(method));
   const {ys:actual,...result}=await run(entries,requests,method,3*MiB);
   verify(ys.length===actual.length&&ys.every((y,i)=>y.every((v,j)=>Number.isFinite(v)&&Object.is(v,actual[i][j]))));
   return result;
