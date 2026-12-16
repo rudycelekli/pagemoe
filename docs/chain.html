@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Three Ergo blocks · PageMoE by Gradia Labs</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css">
+<style>
+header,nav,footer,.line{flex-wrap:wrap}nav{gap:15px}
+.intro h1{font-size:clamp(39px,5.5vw,73px)}
+.intro p{max-width:78ch}
+.tools{display:flex;gap:8px;margin:18px 0;flex-wrap:wrap}
+.tools button{border:1px solid var(--line);padding:9px 12px;border-radius:8px;font-size:14px}
+.tools [aria-pressed=true]{background:var(--ink);color:white}
+#local{width:100%;margin:8px 0 14px}
+#run{justify-content:center}
+#status{margin-top:14px;overflow-wrap:anywhere;min-height:38px}
+#steps{margin:16px 0}
+#steps>div{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid #36504a}
+#steps b{background:#25433b;padding:4px;border-radius:6px;text-align:center;font:16px var(--mono)}
+#steps .done b{color:var(--ink);background:var(--mint)}
+#steps .busy b{color:var(--ink);background:#f7c687}
+#steps span{font:14px var(--mono)}
+#steps small{overflow-wrap:anywhere}
+#result{color:var(--mint);font-size:17px}
+#evidence{margin:50px 0 36px;padding-top:28px;border-top:1px solid var(--line)}
+#evidence h2{font-size:clamp(28px,4vw,42px);line-height:1.12}
+#evidence p{max-width:84ch}
+#bars{margin:24px 0}
+.row{display:grid;grid-template-columns:215px 1fr 85px 80px;gap:12px;align-items:center;font-size:14px;padding:9px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.row>span{text-align:right;font-family:var(--mono)}
+.row i{display:block;background:#839990;border-radius:3px;height:13px}
+.row:last-child i{background:var(--green)}
+.row:last-child{font-weight:700;color:var(--green)}
+#routes{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:18px 0}
+#routes div{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+#routes span{font:13px var(--mono);text-align:center;background:#e5e8de;padding:8px 0;border-radius:4px}
+#routes .again{background:var(--green);color:white}
+code{display:block;overflow-wrap:anywhere;font:13px/1.7 var(--mono);margin:12px 0}
+details{margin:16px 0}summary{cursor:pointer;color:var(--green);font-weight:600}
+@media(max-width:700px){#routes{grid-template-columns:1fr}.row{grid-template-columns:1fr 73px 58px;gap:6px;font-size:12px}.row div{grid-area:2 / 1 / 3 / 4}.row i{height:7px}#steps>div{gap:8px}#steps span{font-size:12px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><a href="./" class="brand"><img src="mark.svg" width="34" height="34" alt="">PageMoE</a>
+<nav><a href="#evidence">Real weights</a><a href="fleet.html">Expert lab</a><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/chain.md">Methods ↗</a></nav>
+<a class="repo" href="https://gradiahq.com">Gradia Labs</a></header>
+<main>
+<div class="intro"><div class="eyebrow">Gradia Labs / Amazon Ergo · Local inference research</div>
+<h1>Three blocks. One memory limit.</h1>
+<p>Follow the first three blocks of Ergo. Each block uses the previous result, and each routed block chooses eight experts per position. See if sharing weight reads changes a single output bit.</p></div>
+<div class="grid">
+<section class="paper">
+<div class="line"><h2>On this device</h2><button id="stop" hidden>Stop</button></div>
+<div class="tools"><button id="demo" aria-pressed="true">Self-test</button><button id="real" aria-pressed="false">Local Ergo file</button></div>
+<p id="info"></p>
+<input type="file" id="local" hidden accept=".pmx" aria-label="Local prompt bank">
+<button id="run">Run both schedules</button>
+<small id="status" role="status">Runs in a browser worker on this device.</small>
+<details><summary>Run locally from a checkout</summary>
+<code>node tools/chain.mjs --self-test</code>
+<small>For the five-position Python example, install Python dependencies and use Node 22+. Allow 6 GiB free and about 5 GB of downloads from Hugging Face.</small>
+<code>python -m pip install -e .<br>python -m research.chain_pack --fetch --run repeat.pmx</code>
+<small>Choose the same .pmx file above for the browser test. Only open files you built or trust.</small></details>
+</section>
+<section class="display">
+<div class="line"><span class="badge" id="phase">Ready</span><small>3 MiB Wasm limit</small></div>
+<div id="steps"></div>
+<div id="result">Two runs, one comparison at every block.</div>
+<small id="foot">The limit covers the WebAssembly allocation. JavaScript, file buffers, preparation and browser overhead are additional. This test ends before text generation.</small>
+</section>
+</div>
+<section id="evidence">
+<div class="eyebrow">Hosted measurements / Real Amazon Ergo weights</div>
+<h2>Which change saved the most?</h2>
+<p>Choose a five-token prefix and runtime to compare all six methods. The bars show requested file bytes. Time includes reading, verification and computation from a prepared bank.</p>
+<div class="tools"><label>Prefix <select id="prompt"><option value="repeat">Python</option><option value="seed">Story</option></select></label>
+<label>Runtime <select id="host"><option value="chrome">Chrome</option><option value="node">Node</option></select></label></div>
+<div id="bars"></div><p id="finding"></p><small id="setup"></small>
+<h3>Which experts were reused?</h3>
+<div id="routes"></div>
+<small>Each row is one position. Green marks an expert requested earlier within the same block. Numbers in different blocks refer to different weights.</small>
+<p><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/chain.md">Read the experiment, limitations and raw results →</a></p>
+</section>
+</main><footer><a href="./">PageMoE · Gradia Labs</a><a href="https://github.com/rudycelekli/pagemoe">Open source ↗</a></footer>
+<script type="module" src="chain-ui.mjs"></script>
+</body></html>

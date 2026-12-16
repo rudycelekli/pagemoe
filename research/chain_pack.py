@@ -3,6 +3,9 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
+import os
+import subprocess
+import tempfile
 from pathlib import Path
 import shutil
 import struct
@@ -201,11 +204,34 @@ def main():
     p.add_argument('path', type=Path)
     p.add_argument('--study', choices=['repeat', 'seed'], default='repeat')
     p.add_argument('--fetch', action='store_true', required=True)
+    p.add_argument('--run', action='store_true', help='run both schedules in Node and check every route')
     args = p.parse_args()
+    if args.path.suffix != '.pmx' or args.path.exists() or not args.path.parent.is_dir():
+        p.error('Choose a new .pmx path in an existing directory')
+    if args.run and not shutil.which('node'):
+        p.error('Install Node 22+ to use --run')
     if shutil.disk_usage(args.path.parent).free < 6 << 30:
         p.error('Allow 6 GiB free for the bank and disk reserve')
-    _, _, stats = prepare(args.path, PROMPTS[args.study][:5])
+    # Publish only a completely written file. Linking refuses an existing
+    # destination even if it appeared while downloading the checkpoint.
+    with tempfile.TemporaryDirectory(dir=args.path.parent) as tmp:
+        stage = Path(tmp)/'bundle.pmx'
+        _, routes, stats = prepare(stage, PROMPTS[args.study][:5])
+        os.link(stage, args.path)
     print(json.dumps(stats, indent=2))
+    if args.run:
+        runner = Path(__file__).resolve().parents[1]/'tools'/'chain.mjs'
+        output = subprocess.check_output(['node', str(runner), str(args.path.resolve()),
+                                          'packedSerial', 'packed'], text=True)
+        trials = [json.loads(line) for line in output.splitlines()]
+        if [r['method'] for r in trials] != ['packedSerial', 'packed']:
+            raise ValueError('Missing comparison')
+        for row in trials:
+            if [c['routes'] for c in row['checkpoints']] != [[], *routes]:
+                raise ValueError('Route mismatch against NumPy')
+            print(f"{row['method']}  {row['ms']/1000:.2f} s  {row['stats']['bytes']/1e9:.2f} GB read"
+                  f"  {row['stats']['wasm']/(1<<20):.2f} MiB Wasm")
+        print('All routes match NumPy. Both schedules returned identical bits at all three blocks.')
 
 
 if __name__ == '__main__':
