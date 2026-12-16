@@ -1,0 +1,3004 @@
+{
+  "study": "repeat",
+  "revision": "6c3135eb42c8ef2ae46eb693e1a503f57432ff26",
+  "routes": [
+    [
+      126,
+      61,
+      215,
+      136,
+      177,
+      112,
+      221,
+      31
+    ],
+    [
+      70,
+      3,
+      72,
+      166,
+      242,
+      192,
+      188,
+      145
+    ],
+    [
+      222,
+      233,
+      54,
+      115,
+      167,
+      145,
+      11,
+      221
+    ],
+    [
+      0,
+      35,
+      26,
+      20,
+      153,
+      155,
+      224,
+      254
+    ],
+    [
+      225,
+      7,
+      183,
+      92,
+      126,
+      52,
+      221,
+      224
+    ],
+    [
+      244,
+      138,
+      54,
+      126,
+      188,
+      98,
+      232,
+      144
+    ],
+    [
+      234,
+      239,
+      166,
+      50,
+      251,
+      158,
+      131,
+      88
+    ],
+    [
+      158,
+      233,
+      240,
+      54,
+      45,
+      126,
+      189,
+      188
+    ],
+    [
+      248,
+      240,
+      98,
+      53,
+      201,
+      2,
+      215,
+      239
+    ],
+    [
+      143,
+      111,
+      251,
+      234,
+      241,
+      44,
+      126,
+      232
+    ],
+    [
+      12,
+      98,
+      86,
+      97,
+      24,
+      36,
+      111,
+      183
+    ],
+    [
+      212,
+      54,
+      188,
+      20,
+      97,
+      42,
+      232,
+      86
+    ],
+    [
+      222,
+      233,
+      54,
+      45,
+      167,
+      188,
+      129,
+      183
+    ],
+    [
+      0,
+      113,
+      173,
+      63,
+      251,
+      183,
+      36,
+      126
+    ],
+    [
+      38,
+      51,
+      36,
+      191,
+      188,
+      126,
+      40,
+      153
+    ],
+    [
+      127,
+      166,
+      188,
+      60,
+      199,
+      36,
+      98,
+      12
+    ],
+    [
+      109,
+      152,
+      192,
+      251,
+      88,
+      113,
+      238,
+      9
+    ],
+    [
+      225,
+      6,
+      54,
+      24,
+      239,
+      44,
+      251,
+      87
+    ],
+    [
+      189,
+      139,
+      178,
+      97,
+      20,
+      2,
+      98,
+      9
+    ],
+    [
+      12,
+      98,
+      97,
+      7,
+      20,
+      36,
+      86,
+      183
+    ],
+    [
+      189,
+      201,
+      97,
+      130,
+      45,
+      238,
+      107,
+      183
+    ],
+    [
+      234,
+      97,
+      9,
+      238,
+      31,
+      215,
+      36,
+      20
+    ],
+    [
+      51,
+      205,
+      142,
+      40,
+      97,
+      126,
+      233,
+      135
+    ]
+  ],
+  "sourceBytes": 4960555752,
+  "experts": [
+    {
+      "id": 0,
+      "size": 16822814,
+      "rawHash": "f01e0ef13ac89abd2321abb731dd9d309e19d93006c279c10a54c82ce7f7a87b",
+      "compact": "4c2ca73d6380ee45f6c789354d9736bf0ab287039aa09ef2d966988624068eec",
+      "install": 206.5,
+      "blocks": 38,
+      "scale": "1b6294a94f47846c1ae5f2aa394754925cb2b88d472567db5ec1d98c088990f8"
+    },
+    {
+      "id": 2,
+      "size": 14596041,
+      "rawHash": "8dd0825b1fac53911bcadaa48379e48f0c6bccec69ee4e9cf4b72aacef1f9ec8",
+      "compact": "2ae98fe809a43841e3ed182201de146885d7cea53cc39044241996981bdd0cfe",
+      "install": 200.20000000001164,
+      "blocks": 33,
+      "scale": "fac051a2982a388674171041c8a152817d70d3a61be2ae6265dc47eda825c050"
+    },
+    {
+      "id": 3,
+      "size": 19285787,
+      "rawHash": "d152b29563b45b3c22bf3d12b6978c79963e0ba503b38b9413c5c1e60c952377",
+      "compact": "929f4c09238bdd971f6e74e3629b3db71ee21e7621913a8ccba247429bb397ae",
+      "install": 226.8000000000029,
+      "blocks": 44,
+      "scale": "61df97fcca1d37439f618bc6577aaeea08617094e9dfe184fa19dd2b1150cdb6"
+    },
+    {
+      "id": 6,
+      "size": 18743951,
+      "rawHash": "5fb51881529a4c86a85e5ac38e65b510259e3336187fc6044e4791204c107cc5",
+      "compact": "34dd775c3fe0a9136d2468ae2786fb7478ce948b21dec69795d39fab10354524",
+      "install": 193.1999999999971,
+      "blocks": 43,
+      "scale": "3ea95fed03505972fa27bc929679c4bd6fc6879489cb47f6405e5819b4de1cfe"
+    },
+    {
+      "id": 7,
+      "size": 16416852,
+      "rawHash": "b2512cb63bbb742185d985e32b5ce11dce0371276eed7d7fe81143309afdfb2a",
+      "compact": "3cae41b4ad0f537214cf05d5442fe3f445ed861b9eca6c85785daab3872444e8",
+      "install": 195,
+      "blocks": 37,
+      "scale": "9107729597d8a659ddeb03c272e446510f8fe75600a0c8f52bf2ff9dcc149c7b"
+    },
+    {
+      "id": 9,
+      "size": 17245052,
+      "rawHash": "0b2115ac78f095130e47a41f716fb0cb991542ede723ada3ccce42d2a79fefcd",
+      "compact": "d5e8fcf46b42dce75c8372d59a198d5eb1e958fbf946352637337ff537ef6f60",
+      "install": 215.6999999999971,
+      "blocks": 41,
+      "scale": "1e3c40d9a75ed78501fc4bfe3efb9d93cfefc296826cbb551e8a3ab3b817cde9"
+    },
+    {
+      "id": 11,
+      "size": 20569707,
+      "rawHash": "a1c3bd2c9a9ba794c4625903fdf3cabeb5bf760fe6894cd2e239a2b061ee0c64",
+      "compact": "3fb0aacbfcd4f8869a9e9e31a0ead6e5c691a758cd9e6090c0c76a291e8c8cc0",
+      "install": 226.10000000000582,
+      "blocks": 45,
+      "scale": "754790036d6efcddec981f13eafd07c7b3e0613aa5418e54565af3f575198966"
+    },
+    {
+      "id": 12,
+      "size": 19912810,
+      "rawHash": "0f30134d6aa6416d3c37dc83f81def05a3e3b0717b847b79c18444e0be6c2f18",
+      "compact": "16405fd16b28a4e0de89d5c42f56c4841ac46afe357e78c251e18ae1065bb9a2",
+      "install": 231.09999999999127,
+      "blocks": 44,
+      "scale": "44896b1325b5a8aae72d77696256020c4983b6ced6d239ae963cf5ec3cfcac57"
+    },
+    {
+      "id": 20,
+      "size": 19308697,
+      "rawHash": "17d4b43b31d80f5776dd8923344b5cde949944300a21a0e6ae82c195a2e1c01e",
+      "compact": "091af0b5b0553d711ec89d90f69d2988d6fb5191627222d8078460e9246720ce",
+      "install": 241.79999999998836,
+      "blocks": 44,
+      "scale": "b21ccd42e77c3f9589d66073550bfb0cef536c8da61d96bd83cd1f76524cb228"
+    },
+    {
+      "id": 24,
+      "size": 24919827,
+      "rawHash": "df573c96fa444aeaed446fa6283c46aa1fbb5338493061da42c85daf9e4945aa",
+      "compact": "36239c0f6d341d9ac2c2d719d4b345a71d7bbb751fd89da7459972a953b42942",
+      "install": 256,
+      "blocks": 65,
+      "scale": "f4958bec84bfb2b19997b5159a5e310d7d56749f15547dfc1c6e14bff51ff762"
+    },
+    {
+      "id": 26,
+      "size": 25355231,
+      "rawHash": "6d24223965286e02ff7eae681d3f384db3a4de26c4eff31ab08e7c4bbe864728",
+      "compact": "16a0ebd8e9bd3f6d5c09ac18fd9de4baacafc84476381e7ed9b982cff0494062",
+      "install": 268.3000000000029,
+      "blocks": 64,
+      "scale": "cf3f7a4b45a7b04c66d8919e85dd31d44a48f0007ab2360f54e9c0bbcf40fe8e"
+    },
+    {
+      "id": 31,
+      "size": 17126377,
+      "rawHash": "91abcc223ffd13f712fa93f526a32d940dc6fa8ead7e466a29ce803815c1e699",
+      "compact": "382102a79149f03f50b1c7c8a78146890080219294cbdbc8342c5c144bb3bfbc",
+      "install": 213.8000000000029,
+      "blocks": 39,
+      "scale": "e04deb85940ce53f76e5c1104c77380e79339de02825e2e2974fee3b5f22f2ca"
+    },
+    {
+      "id": 35,
+      "size": 14985902,
+      "rawHash": "728d0a59b4ee6671f896f8ba98d810854a8665f08392fad51dd085d780cf283b",
+      "compact": "aa75df1c6cbe1a18f79da9f87a289b443f04ab6f5fd113351437edd2c91abfdc",
+      "install": 223.89999999999418,
+      "blocks": 34,
+      "scale": "340eee7c50995505a94afd09752fc91f1890918949906ba117ef051bfabbc725"
+    },
+    {
+      "id": 36,
+      "size": 14896877,
+      "rawHash": "82ce4bf70fa3621c022b41732fdf8e621f1c17873f913ff80aa52058b24a8c20",
+      "compact": "75d27985033de7f933150b2da0069aaa0b194550537389fdd652570d675a318b",
+      "install": 199.6999999999971,
+      "blocks": 33,
+      "scale": "086205f93e261481e4ff63455057bb32814c4cd34ddabe38314a40a688acae7a"
+    },
+    {
+      "id": 38,
+      "size": 15314503,
+      "rawHash": "bbdaeaf9fda0c69a872ec71b6eb3f5316dbffe81046ca3dc9c121ac61d14c95d",
+      "compact": "00888c90f8cb40697b3f69730fc772faafe4c5b5cdb4e16edd60ecbf324981f2",
+      "install": 180.39999999999418,
+      "blocks": 34,
+      "scale": "ef3bcda7b1690f463a8aaaa511d39c34b204149c442a1f218fbbb1f1bf3cd552"
+    },
+    {
+      "id": 40,
+      "size": 20854861,
+      "rawHash": "38f8166a1932d501e447ceb727f052048dbdd4c6877475d36757d21c18d49687",
+      "compact": "67ab3026c747720eadcafae566ff01fbc4d339910743b87da2e21bc440ee6bb8",
+      "install": 224.59999999997672,
+      "blocks": 46,
+      "scale": "b1d2d29b7d361605f84ad13d242df591b225b42c6ce70e0742f7b2325d46e485"
+    },
+    {
+      "id": 42,
+      "size": 19684848,
+      "rawHash": "a8e3bef30bf52632358e34df6f3b173314c6c85811bf1275d17642440dbd7287",
+      "compact": "862ca9f47b541a007d253d3db731aa8fec05cb9f1bf78f252940e96c90a13426",
+      "install": 222.79999999998836,
+      "blocks": 44,
+      "scale": "ec8c27c750caf505736ae28fe481eb3162a9f36d025043bff71377adf7ed5806"
+    },
+    {
+      "id": 44,
+      "size": 17235503,
+      "rawHash": "4f786885581d2bcf89c032b535e5ef66b815391f764667d0d8547321b3e26562",
+      "compact": "66694d174056a20a1a6cf1150f5c3835a040904cb5d2e9f55c8bfe602c40ba91",
+      "install": 202.89999999999418,
+      "blocks": 40,
+      "scale": "196c91dc8bd2e14791362bde39965416228fde1b1b70c7579db95e238b35c3c6"
+    },
+    {
+      "id": 45,
+      "size": 19512789,
+      "rawHash": "31d75af75a70339cb5bfb01d4e3f34f31c4b9806d57e27841885da1768abeca2",
+      "compact": "a7d4584c49fd01273d4e21610f5d49ceb1d57a183e256b402916741af4869aaf",
+      "install": 234.40000000002328,
+      "blocks": 44,
+      "scale": "fcf70351e9744b4584b93a583c391e55d402f77c824a6f4fc89eea73d1b63bb9"
+    },
+    {
+      "id": 50,
+      "size": 15679341,
+      "rawHash": "d354a7c6348045a213fa569d554ab040ef06fb40cb2402d647d4f0ad0776c41f",
+      "compact": "f8598a4ee3b1a7dd20dd82d06e84745d1c8a85849511a985cf114fa7ddfc1146",
+      "install": 199.39999999999418,
+      "blocks": 34,
+      "scale": "df974bea32fa50bd95ae1f468d646ca3cf6187e9ae4b2562ecf632c6842c874a"
+    },
+    {
+      "id": 51,
+      "size": 17063325,
+      "rawHash": "29e40f2bd64d57ffc2c9c9803e059f0bbf69dd87222d2bae52d706f1b4f6bcfd",
+      "compact": "7e5de36c84b0a977c592d8a976d0a74063e3a19657d79e4934973b4763d2ac5d",
+      "install": 211.39999999999418,
+      "blocks": 39,
+      "scale": "dcddd271456d225eba4cbe4bd0f84552822b016f35736bc5a7f4a4e5df3041e2"
+    },
+    {
+      "id": 52,
+      "size": 18893510,
+      "rawHash": "583aafa1a5edbc085118239c0b29883943362520320633434ea05f2e1551f14f",
+      "compact": "d64f8c24d230b216470e25d2b2236343585205456add0e3f2a0f715230182d9b",
+      "install": 259.19999999998254,
+      "blocks": 43,
+      "scale": "1482bc7bc10e869b53847e5aaaa21c67662a3a6b74ce4480416ab707482880c2"
+    },
+    {
+      "id": 53,
+      "size": 17093299,
+      "rawHash": "343563ec0a366172cb3c2a700aeafd4bfbb48b336525066b604f1795348c6ead",
+      "compact": "221cfe7820b2563cb8c5eec1a2eb0d8c9b566e09d7597de97caead41ca4e50cf",
+      "install": 231.20000000001164,
+      "blocks": 39,
+      "scale": "a85ed0f267864533405e3d1c23ac420088142927616084c421a47b76522a5b83"
+    },
+    {
+      "id": 54,
+      "size": 16730838,
+      "rawHash": "1e401f225fb032c8345f1bd962a926428490525d2e584c1ffcde3c614d6237b2",
+      "compact": "9b99c4d01aff28a249a9450708ed99781b6eeb914f1ae880f30d3ffa91e8c1de",
+      "install": 195.10000000000582,
+      "blocks": 37,
+      "scale": "1f1838c3368d7cc78a6b5ffd9adf22ded7e35c89b0fbc4c7cd758b175f96fff0"
+    },
+    {
+      "id": 60,
+      "size": 23079275,
+      "rawHash": "91e6b1811b3efbf27f4692c4aac7048e70a8bfe9d4861d34ca290064816423cd",
+      "compact": "d170a696e049ff1a7aa60727ee8625a52b2c82d56d550ab688575f48157f2438",
+      "install": 248.60000000000582,
+      "blocks": 57,
+      "scale": "c608a424722bc45c25c58b04b0ef7918db0dc095786710b50b69112e0be6c243"
+    },
+    {
+      "id": 61,
+      "size": 19042581,
+      "rawHash": "1b3c520cac603722400f2d16613d707a2d98ee55a1660e6eb2479681de19ab4a",
+      "compact": "39fc0f6b7ea942be63a3221f691768c9f5dbbac90a21fe74df00f46c4cadd56f",
+      "install": 245,
+      "blocks": 44,
+      "scale": "38e61748adfe0cccd10a1184e58224f860a2f69aebeac672953231cec413f81b"
+    },
+    {
+      "id": 63,
+      "size": 15313464,
+      "rawHash": "560131a21048eb164bccef37de83d0a38d8334cb8340f1d3451731d51aa2b7bf",
+      "compact": "9e64dcfd845fb10b910a56ce361164c7afde3bbaf75c276a739e24e5e4de350b",
+      "install": 185,
+      "blocks": 34,
+      "scale": "3d1e0268efec208a4861dc898052f7f2ea7f4a0dfcdd084b4914689b3bd9f3d8"
+    },
+    {
+      "id": 70,
+      "size": 21377945,
+      "rawHash": "601e9cb7ca564ffe1cfede47720efe6aafb1db9605d6c5e6785e1b3c575b199e",
+      "compact": "3f353c66bd1c0bcedf9087db14598943c003f2e7dc553b7ebaf8f9f7215738bb",
+      "install": 223.89999999999418,
+      "blocks": 47,
+      "scale": "ec9a979a60431fe4650c34c1519fef8ed5c997cb0601d397b58d7280c2d0726a"
+    },
+    {
+      "id": 72,
+      "size": 20974602,
+      "rawHash": "b197e5fdb8191dfd21c405092dcdd4c289c62aca78d19dc88c543a659404eb86",
+      "compact": "df6ec3006e1866478a0e25fab65c5063660ebb74ef6fea01ee666333cb4c343a",
+      "install": 240.70000000001164,
+      "blocks": 48,
+      "scale": "e539414b499d2b66677e4f1aff7ba3b2bddb4e340b05fa4ef37e5e00f339b1d8"
+    },
+    {
+      "id": 86,
+      "size": 19197328,
+      "rawHash": "72732651c23522aa5eef2e7fcd7976b1c979c16c4eed0dfe21c43c700c979099",
+      "compact": "989354d2f7428be169fb5004b05ede1a410014990c18e4ca381aeccbe9940d48",
+      "install": 223.59999999997672,
+      "blocks": 44,
+      "scale": "f917254c4d396806a66bea86fc19d533f1e594a46cbb05e9bff27e5934b8b877"
+    },
+    {
+      "id": 87,
+      "size": 20427365,
+      "rawHash": "b8c8d5f1da2973c13caf0776d9c70667b28bbd6d5ff0db7f4d32e1989c5037a7",
+      "compact": "dae1878884e1665d01218c1cab0216676be95193a3ff81f1458fc01c36949e22",
+      "install": 217.19999999998254,
+      "blocks": 45,
+      "scale": "0faf3105fbdb1d2942faba8cc0f494999adb429cb9097d199a012b455fff0347"
+    },
+    {
+      "id": 88,
+      "size": 19790722,
+      "rawHash": "bb847ff8bd396ce93d90a66d18ef115f157ab528dd42cbde3a7ac320c83ec75a",
+      "compact": "3ea8380fef55e400d345f44b9e88ce93d729ad1966a2958bd8c9d65409a1dae9",
+      "install": 235,
+      "blocks": 44,
+      "scale": "37616e06ca9cfb2ab33efea2b489f0602c969c981a58c3cc05bbaaaec8ed34f0"
+    },
+    {
+      "id": 92,
+      "size": 18707072,
+      "rawHash": "eb7c2fcaf05af01970aedbdcde81ef52f2aef85858da0d26734d55cc125c809f",
+      "compact": "99cecb62100d85e5415a5215f0d8ef11f136fbeab37e0ab486e7f5819a69c4bc",
+      "install": 215.80000000001746,
+      "blocks": 43,
+      "scale": "88be29d0233d0497b29de6ce4287a6b6d58e929a7e1d764091bd471b08e55370"
+    },
+    {
+      "id": 97,
+      "size": 17547585,
+      "rawHash": "7f00002582ab7ae42f9682905042ee3f0435de6a432e5e241ccfc8cc21aa2e97",
+      "compact": "b882ffb0b71f048e95ba1af37e1f3156dd6ae01a456fb1164713187decf6336a",
+      "install": 200.39999999999418,
+      "blocks": 41,
+      "scale": "d929351730e4ef253b809ad336eab1e21bedb57f738fba8d787b80a3119cafc1"
+    },
+    {
+      "id": 98,
+      "size": 20389314,
+      "rawHash": "652ecef647efdd9d0cf443916bc1b1f3f863e5e216d28d80b70e67d5a2ae192f",
+      "compact": "09ceba43c8d5b26c7b731c73de173f25551d14d917e191f95c9035e4e7aad757",
+      "install": 230.89999999999418,
+      "blocks": 45,
+      "scale": "f7a5470e4b59ac4e7e709c6253cf9de66656f4b2f3fb14d39c5f117b41819d87"
+    },
+    {
+      "id": 107,
+      "size": 18577381,
+      "rawHash": "ade68741fba5a9777c6ff90c624fd68ca4a581d231681db375d6f06ff530a5ac",
+      "compact": "4e7639c64d1ed5c9843108673701ef7a95b66ad76208746c5c13a1db08df91ac",
+      "install": 239.40000000002328,
+      "blocks": 44,
+      "scale": "bd24eceb28e81603daac59fe8133cf5a7ebde6b70e58e97298cd1b5552d3117c"
+    },
+    {
+      "id": 109,
+      "size": 21597323,
+      "rawHash": "96dfbafa616cbabdc7e2eb7e10f08a1e043cd24d97114714e80f0857b1487d79",
+      "compact": "edbb7dade0fcfc965b596a8dbae05d9e5811625be18c8aad417da3511c2acdbb",
+      "install": 243,
+      "blocks": 49,
+      "scale": "e78fc106be355bae3c64f51faa8bfb4faa02857257ab278150ae165c34a6a592"
+    },
+    {
+      "id": 111,
+      "size": 17618787,
+      "rawHash": "d0378a0493a55ec3011607de01d515844fce2f8bb3dc207ffe2c30fbe6d4be27",
+      "compact": "a695d6c3995bf6b5600b8a86dc2693607e52b56a799d91e533926cbe286cd97a",
+      "install": 220.30000000001746,
+      "blocks": 41,
+      "scale": "a3b74bd4b25027fbd4b5c49b05b789878f9848c4489820b7bc442da40da9e854"
+    },
+    {
+      "id": 112,
+      "size": 18963724,
+      "rawHash": "d626bc2c28641128954ba4ba098c925bb7b37eb5da42b14066b03b81d30c52d1",
+      "compact": "f5c053304c4cc9a91b8eb04a4d48b6bd71c978f7ae1b3fd93da48e319c853424",
+      "install": 243.40000000002328,
+      "blocks": 44,
+      "scale": "3aa47b65cd840ade52c0d2b2fac6086a5ebced5463214622c26c1b233e4e578a"
+    },
+    {
+      "id": 113,
+      "size": 20495750,
+      "rawHash": "57240eed3d9e187ff4cf0ced879561ac20ff2ad0170ae8f837883fb38cecf98b",
+      "compact": "13fee470017e5c390d63d273cf69e8070810f68b26ab5d21c5fd7de2e4d56b1a",
+      "install": 250.70000000001164,
+      "blocks": 46,
+      "scale": "d91905d3c525c7e202d953413d1c84ed2b3c785da8604db82db09694a5e0b86a"
+    },
+    {
+      "id": 115,
+      "size": 16859014,
+      "rawHash": "da90daefce54748cd0743aba8dcdc230eb69374d2b4cf921c3dc61337386ff24",
+      "compact": "5b52ee8645ee5d546c0c7fd4f6f5f1bc65dbf6686e7f1e43a7349cd2d8813b0d",
+      "install": 227.29999999998836,
+      "blocks": 38,
+      "scale": "85b9fa1063e266c5164fd4f644185ef634798b23c052e38cf3f502860ea26c1e"
+    },
+    {
+      "id": 126,
+      "size": 29211165,
+      "rawHash": "2f11f16fbe26ac12e7c78f44d0b0050d490d90f57e44db56c44c5312f5ca1cf8",
+      "compact": "03f75ccca26fd5f1824b26ce3cdcc5698d73381f46dc2540a6b72d9e5d06c59b",
+      "install": 288.9000000000233,
+      "blocks": 65,
+      "scale": "97534cf2f300a20a2bb8a7a99ee33d886b3a521dd6ba90f331e42ae2ea8d1cb3"
+    },
+    {
+      "id": 127,
+      "size": 19434576,
+      "rawHash": "25300d8bc0dfb00059be243346855d4951c1c8d4b4755c5874c4b6952d84dd54",
+      "compact": "810146272b4bfcab93551f7d21f029d097256614a4602bf2a11ad82d78db4b20",
+      "install": 205.59999999997672,
+      "blocks": 44,
+      "scale": "113266cac180cc1e80386f745bbcc3e27138bc075c9eaedb01e15677ad86637c"
+    },
+    {
+      "id": 129,
+      "size": 15417677,
+      "rawHash": "50de039b3b76579ddf7dc330b7bedc877276e882baca49ad86deee849ad2bc7b",
+      "compact": "cf95c0d3a1191028379a86eca11d00c5fa59ef579459802b18ab6327ccf67976",
+      "install": 184.40000000002328,
+      "blocks": 34,
+      "scale": "fcb386035e507eb51a45b8bd3486ff081633004b7c79efad9e78bc9187d249ac"
+    },
+    {
+      "id": 130,
+      "size": 16383869,
+      "rawHash": "ade4fe4dcc2271ba5ab1a922700d19d0fc20ec42db2ee731578dffc696182e54",
+      "compact": "9d3ccffe2d7b012fbd0507c8beae42c11991a0259a4aa30f346bfee5bd138098",
+      "install": 224.39999999999418,
+      "blocks": 36,
+      "scale": "2fb6573033443361f0f3d5a1513c76017307d31aa2e0cef7a9b9275f9aa4934d"
+    },
+    {
+      "id": 131,
+      "size": 18204779,
+      "rawHash": "75f81df6cab3b2753b11da853d4f222adad98a8cbda382c9aa72ab5e2a1f1264",
+      "compact": "2ba4b92d417459527bdf42a04a722fe77bf76e378d706e693962ea7a7fe02d0e",
+      "install": 241.10000000000582,
+      "blocks": 42,
+      "scale": "47d6517891fb14f4b59d3148af8525a550c516380a3525a06a4870ec11f0fd15"
+    },
+    {
+      "id": 135,
+      "size": 19839543,
+      "rawHash": "34107148f462671f4cd597846851bf6c75e2b5cbcdeac23817ba1b6cc34a473f",
+      "compact": "fe10b576cf3b61750900df1e464c103fda12e656cc71ff6ea76c37c654edd12e",
+      "install": 262.1000000000058,
+      "blocks": 44,
+      "scale": "1a7c2cf41ff79385a2c5d934a1396f74ed73c1ca9341bf66bd00e1b2b25aece8"
+    },
+    {
+      "id": 136,
+      "size": 24392663,
+      "rawHash": "dac886d383dc8a7fdacbc77fc98d1c50ee2b44d7efcf602bf4f181642aa4cc35",
+      "compact": "bf855b5194169cdd951f6e8a07c3f10787934fb551fdd616ab7e1ce7374b7852",
+      "install": 287.9000000000233,
+      "blocks": 64,
+      "scale": "8c86b96b004d8953901692febfe42ff089e59a0cf6b99ef9c0c3804e68da5e44"
+    },
+    {
+      "id": 138,
+      "size": 21580554,
+      "rawHash": "0503a087c454e58285c74aa47bbe7a159c6c4b835847faec676e7ddb59c3cfb9",
+      "compact": "9c6db369cd3b7a2d2a99730f4e47cb2a027ae6254acc5bf68bfc78b8b2806e78",
+      "install": 233.30000000001746,
+      "blocks": 49,
+      "scale": "256f7a3c2da23b5011bb5f4ba5c149931c50b1bc2b748cffbb7b86903a195323"
+    },
+    {
+      "id": 139,
+      "size": 18437350,
+      "rawHash": "4ee3c8742ac99b14fba6e901cda0371f512e8417ce2129d475e80d1b59cea4c4",
+      "compact": "f7fc7854a636c93beb5da9f538061d46daf746694f7d31856e2a0b30441d69a7",
+      "install": 238.29999999998836,
+      "blocks": 43,
+      "scale": "8843c63a122f1808f364e78657a8e99fc71fbabbf9c1da6e6066d493d51bab46"
+    },
+    {
+      "id": 142,
+      "size": 18700841,
+      "rawHash": "8275d72252e162035ca09df38d9f8ffe10355e07a5936c6449375cf2134395c9",
+      "compact": "0d5875acf588edb072110fe672574148e05e14c3d33d71cd744de27b37f5f874",
+      "install": 243.20000000001164,
+      "blocks": 44,
+      "scale": "5befcb04e534195c8c650099549fb2360eb1a0bbeb92a9d50ff26c06c4958b8a"
+    },
+    {
+      "id": 143,
+      "size": 18482481,
+      "rawHash": "65622bce97e8f9490c8b34aa5fa4e24b5ac9a4cef4fb9ac32e8b9892d67fd77e",
+      "compact": "d230bb1f5d273b31eb7f0aba44fe8e16f29857cd15e66e8b4e0d3e0b6750e37f",
+      "install": 235.89999999999418,
+      "blocks": 44,
+      "scale": "8eb50e130c4b46a7193db2d057c2d41df28a783d1ace1c303354ee0c3c3d997c"
+    },
+    {
+      "id": 144,
+      "size": 18986367,
+      "rawHash": "188e0d048a483059e21a405cf465aeb02ad12bee5c8f717daf4e63629e25fdad",
+      "compact": "18845fe5608e0a2ec0e6ffea1254ce089b8ff3ad16b94512318b387bacc5dda4",
+      "install": 257.70000000001164,
+      "blocks": 44,
+      "scale": "a2890b313535eccf16354fa0bd4decce1470dc01073a3aac32b0c049973e27df"
+    },
+    {
+      "id": 145,
+      "size": 24153946,
+      "rawHash": "3d0bcf14789d21d00ca34f947aed64a002c1014e313a5929776de2b5139f1ef0",
+      "compact": "589cbb69663c941f2f9d7581a16c5c5668e93634487cbdf9bbf551fe1004f8ef",
+      "install": 294.8999999999942,
+      "blocks": 64,
+      "scale": "47a524e85a2dd7082bb0f28fd842b57a76f3354a956ece055466daf5d2e87d4c"
+    },
+    {
+      "id": 152,
+      "size": 17704147,
+      "rawHash": "105903bddb5cf14caefe9e979cbe5e95ec55ba7ee5229cd6f43a0161894f6428",
+      "compact": "ab9202eaa78612ffa7f64e8d56d871b50f652dbfb919628ca5e745d0617682c6",
+      "install": 215.5,
+      "blocks": 42,
+      "scale": "9c7f3e9b4e0cd7432f91840d87f156b1052e4d0fb4c7afe2581cbad94b890e0e"
+    },
+    {
+      "id": 153,
+      "size": 22684849,
+      "rawHash": "d9fe5eb0542af17819394ca57acd87408b6bd6e03f047c35c6e2cea3db80d7b9",
+      "compact": "ebac2a15e7c07ea2534a2b4a1cc029b8d2f4c1974fce00c3b2a90bb37a0a69f4",
+      "install": 287.19999999998254,
+      "blocks": 55,
+      "scale": "6b4bd1abd446dd9a334fd1c3bfe7b47659c24af2c27a9c084ff69530cd3e16eb"
+    },
+    {
+      "id": 155,
+      "size": 25457239,
+      "rawHash": "1b6ef26c3485c0c17aa7daa188d2bbbb1f2b130f280f919e07a11daf6def163b",
+      "compact": "98cee6c8cac9b0d7d23642661c5a1554e6e5af774e09553152b0a98613053025",
+      "install": 289.9000000000233,
+      "blocks": 65,
+      "scale": "41d0242e03a92f2213a3454abb028b449c1453d8f33d406e497ef42443c640e4"
+    },
+    {
+      "id": 158,
+      "size": 17267534,
+      "rawHash": "86ffb67a42b0cf0842204645581e7ac375b927b53a0a2ab8a523559beb9998eb",
+      "compact": "40f11b729563fa269cf470e0e8769357bea7b807ba1927e8a6c8ea1ae3d03334",
+      "install": 212,
+      "blocks": 40,
+      "scale": "a09463f311bb0e66f49eeaa578396a84b5a34893a11f60fa8593b7853c6c873c"
+    },
+    {
+      "id": 166,
+      "size": 13240147,
+      "rawHash": "549923028c2e6f01183bbc713fb04e74b257b9a469f26a8161d4be76f0a8254b",
+      "compact": "cfefdd0d4224fa71951dffb637d0d72cd719902de09b98fe9e6010fd53d5db21",
+      "install": 171.20000000001164,
+      "blocks": 30,
+      "scale": "d342d72c690886751e36c709f30da1c8b99e42fbb7abcf63cc9ca24d2d4330a8"
+    },
+    {
+      "id": 167,
+      "size": 19477534,
+      "rawHash": "0c62c8cb3f7c8115dcaf2f0b347b457cf3b9e3432fdb9d43745175f831f7c489",
+      "compact": "5b0342b08898a467df55f59a1142bc48fb2ba2d9888c0828e17c64cbcdb5d47c",
+      "install": 210.40000000002328,
+      "blocks": 45,
+      "scale": "a51a9972c6ce75ca0f17de9ce159c4d6487bdc7db4607a88b3b9b44d31fa860a"
+    },
+    {
+      "id": 173,
+      "size": 14337900,
+      "rawHash": "c75a533424f2235ff101bc78528e6062762c34e5362e9f7b27c9d867db290b24",
+      "compact": "11e44554af0ec8ac94fb69f3702ff281324d58c518e998e5085b74c4aa4a1c49",
+      "install": 180.5,
+      "blocks": 32,
+      "scale": "55154250ee4f48a54dcaf9a127f42f24a1615af02080d1f7fefc03f9ff732dde"
+    },
+    {
+      "id": 177,
+      "size": 15789278,
+      "rawHash": "8dd5f4af20e4efd100aab94b64fdf98d57d540cafbeb769e797787dda12f7019",
+      "compact": "c8068b45de3fba975577c0da539f877f9783f389adf2a6e7e3c16ed4eabec164",
+      "install": 192.60000000000582,
+      "blocks": 35,
+      "scale": "0798d7859dd46949610ecf39cab17911f00fd2da759be56f7d028ec4c8de44d3"
+    },
+    {
+      "id": 178,
+      "size": 14064073,
+      "rawHash": "68663d04bdce6a4de1a3712ec093655fe9b648fcd549513574e0cad197e3ea30",
+      "compact": "63d1ecb18d8ac9e35efd37eb842800ce8062ef94cfd76a7e54a2e60a6bfd1444",
+      "install": 184.30000000001746,
+      "blocks": 32,
+      "scale": "7389ab91e37d3ff2d188e7b109953edf2746fa7023600823a9ccd110fa24c210"
+    },
+    {
+      "id": 183,
+      "size": 18173514,
+      "rawHash": "1197b76863ef48fcc7e038e9bdc3af95a13ab519b6b3b40f1d2877b4eca64c0a",
+      "compact": "d64e8e70601b7af6209c583afe3d7b295cd1dc7a46ab4213c5da3eb1b1fd60f8",
+      "install": 210.29999999998836,
+      "blocks": 43,
+      "scale": "7e98b9a6a35c3aa8555f1add23bab3a6353f77595417725ff93ac3e11fb4ba98"
+    },
+    {
+      "id": 188,
+      "size": 20005065,
+      "rawHash": "b080df4d0fb0ad26f20dd2103604b8958b364991d8e02a345a3a7b9b894959a6",
+      "compact": "b06c17194ad10f585df1f708d98652911b5efd8a05dc2fdc4f1502b1cff85db4",
+      "install": 222.89999999999418,
+      "blocks": 45,
+      "scale": "a06fcd6a2d42172ad0efdac22d304d39f892819516500253f22430d62bc5e1a7"
+    },
+    {
+      "id": 189,
+      "size": 17276860,
+      "rawHash": "e0eb9fc6c02f9bf6e15b8e8a484af9f016467fb9af0a4186d2f418b34ecd03c9",
+      "compact": "4e670065597f58b765c6b889c6ab6ff289362e9f99ecf2da8712d8d882b76ff4",
+      "install": 201.60000000000582,
+      "blocks": 39,
+      "scale": "aa50b1cc22600e534c03e5feccf8f08ce594b1175c669c3e817076cf5f5893b0"
+    },
+    {
+      "id": 191,
+      "size": 18291616,
+      "rawHash": "e57e5ad7377bfb0ece987966d774b10add9ca5e2557238a5d5363307c701e48b",
+      "compact": "03082d84332aeb9ba27daca45810ab85a7d7c47fa4f1b8a5e5a0f47b57d91b40",
+      "install": 229.5,
+      "blocks": 43,
+      "scale": "2a67f3d8040bd84dec937e2b8b4b5f69fe00a163451aacbba33bd84257fcfb0e"
+    },
+    {
+      "id": 192,
+      "size": 18111940,
+      "rawHash": "809d1688e0244e48deb07d7953e368e7513fad0cfcfdeccc5981151df0b4bc4a",
+      "compact": "9636915d2b13064f6d87a1465d321be3f5193a7570f1855055fc7fdb349dc6d0",
+      "install": 206.5,
+      "blocks": 43,
+      "scale": "09bbf7599a4a01f674329aab7651eda0adcd0d9183ba75d5d5e33c43a4412444"
+    },
+    {
+      "id": 199,
+      "size": 20037820,
+      "rawHash": "716d4655ca19017da7e88cfdf3d0c9401ee42a8daaee1d3865999137f60ed953",
+      "compact": "30f5a251714bbdaa476aa3667e090c1dad9918e68b4c68e3ddb24ea19ed0b11a",
+      "install": 241.79999999998836,
+      "blocks": 45,
+      "scale": "55fa134feea6fa6d1d771e37ea5d4c9d8a253e50b87d956f3f730653e0a20bd5"
+    },
+    {
+      "id": 201,
+      "size": 17603553,
+      "rawHash": "70df9827fc8dfb6590cbea58d7ec47859e47e4469f5d0e9048b462fe58d79722",
+      "compact": "c74b56773bdf0d79913f65d4097f1b3ffaf7af44b79cdb639eb70852aee2a75d",
+      "install": 259.5999999999767,
+      "blocks": 42,
+      "scale": "72c0fb68ad578bbd9aec891e543723aec5a0e0a4a3684be47334de7e4b527617"
+    },
+    {
+      "id": 205,
+      "size": 17086716,
+      "rawHash": "60e5a7796a1fa23bd9dad76f24dadcd35022277a37901ccd47671f1775df71be",
+      "compact": "d147b5bcdec5e5287f41512b0f424af45f60e8187dced84e883a90c0ba7b3e05",
+      "install": 253.5,
+      "blocks": 39,
+      "scale": "fa0fa283317db88bd83d376c05df5e8a7738f2168abecfab59bb287882f2cb8d"
+    },
+    {
+      "id": 212,
+      "size": 17069718,
+      "rawHash": "e16ab350ab854efde2745760362b9188ba6a5d1c740bd68d5314cd29c3a55e4c",
+      "compact": "8e9ec1c692eba62d7334c97f7a2fbc15559823259a4a8b299b054433ddae2bc5",
+      "install": 187,
+      "blocks": 40,
+      "scale": "d99f9189401d73e6c4c9c41c2db10a130417a02f28fdcf93d7d1fbb660262fdb"
+    },
+    {
+      "id": 215,
+      "size": 15870428,
+      "rawHash": "9ae4655e1893763147c0621b6989d54d2ff909e14815f2f3f790bc16bcc89c80",
+      "compact": "dd28315973e68b8ffe9f51703cc69f629d7697ac33465660cac2cb4e08cea07d",
+      "install": 205.69999999998254,
+      "blocks": 36,
+      "scale": "480ff6c8816cc6ed5c93c9396dc7217a2624d2e30daa0b7209de624cb62e2b19"
+    },
+    {
+      "id": 221,
+      "size": 24084297,
+      "rawHash": "727b09f9692262492e899d5716de56e4a05708b9179e904a94ac83d7bfe43a0f",
+      "compact": "b8a23fce9ba87720f41bc9c006ab5c909361bb27a46dd3fc625b5b69928484d2",
+      "install": 251.30000000001746,
+      "blocks": 62,
+      "scale": "deb58ac01659a39ad1ca02dfe808005d717d2a98457abb9b50818d8413281c58"
+    },
+    {
+      "id": 222,
+      "size": 22560340,
+      "rawHash": "056dacd68e7af8570182f00041448f1e719fad7b7244defb329218a483fa071b",
+      "compact": "86aa29395b4d1bf599a8ac89aff544beb24e07254fc618ee9d6ff28f1a7a2248",
+      "install": 246.70000000001164,
+      "blocks": 53,
+      "scale": "5826ce7712404dc2357236c2d2f63d7808bd8a98091c635569e663c148bdf0ca"
+    },
+    {
+      "id": 224,
+      "size": 24632743,
+      "rawHash": "0058f4cdac678ddaeb83dd7737fc3c1fb4caea5fc984a246a4e4d3dad673327d",
+      "compact": "d76351fb9624de1f8418cfeb3ee608dfc0b581d9b206adcc8e9741692494f2a4",
+      "install": 252.10000000000582,
+      "blocks": 63,
+      "scale": "3c554c36340f292024c7722aa26202b507b2c88207e0c67c11e968eeb97aee71"
+    },
+    {
+      "id": 225,
+      "size": 18409985,
+      "rawHash": "01e4de9dba925592d77d80eb45176b94e9bc54f3ca7b43373ee27c9d9272061f",
+      "compact": "3b39c017116db4f605ac0535f25bf74d535f06ea85cdc269f5a24dd49abcd8c2",
+      "install": 248.10000000000582,
+      "blocks": 43,
+      "scale": "2626274b8b4521bc8a682c54828e47fb88c066ef243180183dd1f9f85d00fc58"
+    },
+    {
+      "id": 232,
+      "size": 20015172,
+      "rawHash": "9668e9e6075f5b5a204ce8bdf96a0a22006a5b3f479015739e54362b8258ae32",
+      "compact": "762965f34ebe46320adc64b2d79c725dbe7735f49d4eaf25ac4b003857813b9b",
+      "install": 234.59999999997672,
+      "blocks": 44,
+      "scale": "f735e08fbabae95464ff00febf6fa25cbe2fe64b80fa0219c77c4d1730671b73"
+    },
+    {
+      "id": 233,
+      "size": 15277538,
+      "rawHash": "39e2a1cac1cc3f72e8b2e5a15c8ea26cfffc332c72be5d79975595982cdc3592",
+      "compact": "2b4bb341ad3ff6a154c993f53afdf069e543b8573f504c1430bb0453b4767e6d",
+      "install": 211.20000000001164,
+      "blocks": 33,
+      "scale": "09d8085421de460bb24a84cab6db65849adc4fe6e8e8d05dc2a03bf833e35fb8"
+    },
+    {
+      "id": 234,
+      "size": 17674010,
+      "rawHash": "79957a0541fd39e04843d7d9e6fb653e324df7a33268889fb0ca78ec46a8768b",
+      "compact": "73e1270f19e5018e5a4bcd533e658340a84b221038ae40a4a00dd80143434fe0",
+      "install": 210.39999999999418,
+      "blocks": 42,
+      "scale": "eca7fc4954be0a1a7d5eb2136c72b3226400d1c7282de8fed2dcbcc50e68277b"
+    },
+    {
+      "id": 238,
+      "size": 18041777,
+      "rawHash": "ac71bf88e77f64c26b02a635b2c8bfa81fc6e004583a2bf0841d78d375fdf111",
+      "compact": "b4ecc1ea092209daee4c0347652763ef26370d5189868377cdd547be1d88e944",
+      "install": 238.10000000000582,
+      "blocks": 43,
+      "scale": "97c20772fa1efd3598d0dd4cc6de7c10c2dfbb9dcdfbdb38ec0af4f09a4820ca"
+    },
+    {
+      "id": 239,
+      "size": 19432722,
+      "rawHash": "70faba7cd5ef5aa28262aa3acde6cb43ddd0c34bae446f96d3a9ab133671f545",
+      "compact": "3e077b35b655b3ecee09dd9eb1bd95f97e58cbe9d239c2c1958b9e0b9738b17d",
+      "install": 226.90000000002328,
+      "blocks": 44,
+      "scale": "678fbc746750695c79b5b01dcd6fc6030740f1ec31051f720b38b78f8a1ca3cf"
+    },
+    {
+      "id": 240,
+      "size": 19276623,
+      "rawHash": "bd4ae1545a2add53c378d2310e5af933bb734c128d9546865e9e54cfbb7edf43",
+      "compact": "8b7805b987ce7df6ddf387f9d3215a6a2a25dc0f2d9765dfac5d337220316bbb",
+      "install": 228.90000000002328,
+      "blocks": 44,
+      "scale": "15c4a5a81da5b2cf32c00306d24ed74a8d745c22f7f90af9535f85f305e57272"
+    },
+    {
+      "id": 241,
+      "size": 15852366,
+      "rawHash": "f914f6249eb7bb43bca90425eac9f35af79fe2c981b430a2dd149f46041093ef",
+      "compact": "1ee5f64aef56b3c17d8691ae70c404a1d2c4015e99814c991de3a174621075a8",
+      "install": 191.30000000001746,
+      "blocks": 35,
+      "scale": "ec1c5896e59d4551bac00e0d65349b7cbc6ea8b78a54d69a3705112b62ce56d8"
+    },
+    {
+      "id": 242,
+      "size": 15034887,
+      "rawHash": "113f2546cc54d9f61709233a84c9dff2d45e6322ed5035812e40c1f3982d594d",
+      "compact": "c794217c1d581ff97ec0ce692bd427b4edf304d97801ca60911f1ca8c85b5b67",
+      "install": 193.30000000001746,
+      "blocks": 34,
+      "scale": "3096e06a7d5768b001691d88b269f5acf58714d5c863907fb7b09fb0f7537a0f"
+    },
+    {
+      "id": 244,
+      "size": 19720084,
+      "rawHash": "627c7d97ddc63dd7a5de7cbaef507a96df826ff98e5ae3ea681a6a49b427b69e",
+      "compact": "ca56eb4099c327ed3469a56ce0b26a82e523e376ce78c0d4c0f8738e6227d130",
+      "install": 238.60000000000582,
+      "blocks": 45,
+      "scale": "1920550c2b9e3aea8edc8ca6f52701f0f80fade9c4c5ea92a4245a6377d4559d"
+    },
+    {
+      "id": 248,
+      "size": 19438152,
+      "rawHash": "7a48bd94bf10e0d1ff3d917f8bbf9f7baaaff71825ceeaf353f8e1c1d35aa661",
+      "compact": "aaf08282e3b6d138f37dee4a6ea38f5c18a6244185323cdb711537bacbf134f4",
+      "install": 234.69999999998254,
+      "blocks": 44,
+      "scale": "d2858db69fd4743bfe09fac9bd1557b938b795409c9d94cf92562baebd53c2a6"
+    },
+    {
+      "id": 251,
+      "size": 18137323,
+      "rawHash": "dd51b2f6979e8dbc9e4812bb34671836692b5013cfc991eff6d1a5a29c3d7d23",
+      "compact": "e8102f7214fb96549c01b80daf63a602ba39539b4709fe5b578894b28827ba43",
+      "install": 210.40000000002328,
+      "blocks": 42,
+      "scale": "5db3b68aae40c829076e2e64fa986cee2b028002d0d66e32c5c64893d14e4cee"
+    },
+    {
+      "id": 254,
+      "size": 18158969,
+      "rawHash": "1124aeacaaa33ae09b91085871c6e96d8b5a2f791633004deb1e9814560d66c6",
+      "compact": "ef4e3bec61d21e9730baf185674be9acdc0268688ef0092e58f48afaf582164f",
+      "install": 226.60000000000582,
+      "blocks": 43,
+      "scale": "4e2e2d82726c107b0ed993ff0a534bfe5f6e94d25d2c45c8f5f966505cb08731"
+    }
+  ],
+  "inputs": [
+    "5b0b2eb472604b3e15806bc4420d73068bc6c34a5e8dca6872604b981100611e",
+    "3995bcacc4c8ec487c43549a070f117d9d8ef0906e029b2bf59bee70581acd0e",
+    "ad19e3cf87e132662d0ddb183a67b79d5df651d37faceb9c5f53dd4a975044a9",
+    "36fded771eb9851bdf1eb9d1afcd846a7bb7d6fadaa491168e328fdbd2d5f1e7",
+    "d1b020a5e6bdc34a655c708dc2acb4dd4a84fcbdef108a1b6ca7f76caf25b788",
+    "e0139d60c07959c0d8b5753b39266c87084fcb58491ee683de8b1523f98d4eea",
+    "bcf4b73631e42a6759ae1a5884c3bc4203d4578d62c2dbdce61b4ff806c9efb7",
+    "8f14a9c68a8de637e76dc355f2ebab923af9e6525c477b8de58b0febee953786",
+    "df49f875febef6f204ef8341daa7e35f7f148ac7c3dde91c749df4662ae67992",
+    "77ba5dc82c9406d04f01ae471e9e14a3a4668459319cc858d3ea4918e8299532",
+    "c9d59e0d2489c3e7e5e45b0ab58740655a605db3495970fc7ebb5886c20eba93",
+    "8557f4b436711936441c8a2dfeb0150dee642ada925f35db395d50cdb5da358d",
+    "b087f14d29f91bb3dcc8acde40d98198d9269fd5453e8d57abd92c50e65d3202",
+    "0a21b56036d0fc14a9dcbb2b2569e930e1e252fc0aaf65433fabe5b143e9dd8f",
+    "422e370c437dd906facbab388c9dd0353836bb975d27ca669140c26681bec202",
+    "249b4175a1c7078457ecef4ea38124aae3f19c7975542f9c8280a5f77eb4bc42",
+    "c7a4d15b6f04ef256ef85fa08840f369b58e47678f77cab920d94367bf0309c6",
+    "43ba1c1591ad8ba3ea40fafd01ad1ff2ad7b0c1264768e0ab23d21423fc213b6",
+    "61ac7718c61024153cdcdb935bb6ccfa7bbf53d1bfe9c737a19b51a2130c2edb",
+    "85fb64506f7432b2ec7478b3d3d6f8c789d8d621b1af6c8544eb7240d22765bf",
+    "f61ce4502e2ac94f7830179f42291a17183dafcbdf510d1950817be9b35033b5",
+    "c62b040ffac47487975d52b2a67626f4137de432a49a3d176aa4d4945da6c61f",
+    "b3b7ae061271999c31c7cbbe92b03a81436c21d21f99ce7e004f271c3710c9f5"
+  ],
+  "outputs": [
+    "debe30be2a4d85b52bfd3b1ba0ec8c963a3c696e14a39b11bee0c6b7b267e748",
+    "33f0b7052c2c862b5bdb666b060a96d087f89ce7705a07816532ba1dae4738ce",
+    "534137cd6dcb1da71c128d9712f4589f2df62165f79e00242c16141ef22c9dc1",
+    "bcf18a2db639efa0fa9acbfb511e051257a3be8b7848c4a5312107ab1cce769f",
+    "618d8902b6e0c958ebbd2fbe5c8c950fa54c11b7b565664638ec72c41aa8b77f",
+    "e386274d0ee1df3728c089776d76fdce260d6fa429eee45f1b2b1804c2977906",
+    "5dc4fd92733cfc63cbcaada5a7ba659631905458a285d26dc11ae2cc2ee4ddc5",
+    "2894e21d464d2b8e0d50a1bf0df93d4f36eee21fa29a3d261d4f96851da1b005",
+    "124dcaf78e6632bb21f7483e2bdac70050e4e92d43aa46a69155e262a57aa2ab",
+    "80472f5da3fef33f86d02ec517ddd2d84c089a2a49052944b7d73fb94b3f4108",
+    "b94d634cd5924cb3eef2834473ee1fa89090d8cf0a5687c84990989a312cdbaf",
+    "aedafd819ca17682a926ef0171cf1f9ad050e6b738094a3cfa7f4dd3d994e753",
+    "c77b677caaa09e7d2f9025a2a103951f57ae5e4829414acde65842bd86ca7031",
+    "dfb0baa33449e770f18d99f8765c6440d18ef75c82923e5854c545049a97e6ae",
+    "e795966e0fc56ee8eaeb7a6f8ed55b873674702cb0e5ddef02d8ae8e5f0ed498",
+    "2af9547e7c46dee5f6456c87c2c9cdb25116faaa49d5adfa9094015ce6564482",
+    "a098e225bde850459e0d2f598d70723fde7b9c349656c45df5d77946c71dc29f",
+    "ba10c01e94ed99085cb905f9d25c0944d977aa731dd277eff9432899db4be161",
+    "cd1cd85c2edfc2c77ffb4cf7df16274b0203087fedb19d9fe299e927101c0bb5",
+    "e9484fccc8e8379c14f6cbdcad9e665f04d13d4f82abd0d5d4231fdbf0c7522a",
+    "2e0f7332e74d03cf9e034b65ae469627ce9f0c08bad6e61a36a79b38e72bc1cb",
+    "a7062105605936199d3b3b11af6f4effab1b8bffc56125a904f1a8b6dae6dd47",
+    "e4e4586c63e9e71bcb6c3fbe180986201a8499f451836d206d2b6ff27ee3d3d1"
+  ],
+  "nmse": [
+    1.8473783113414642e-14,
+    1.2910233534774433e-14,
+    2.194638313240846e-14,
+    4.264304453411356e-15,
+    9.81550090390258e-15,
+    4.034039710322634e-15,
+    5.4697244066257895e-15,
+    1.0272245526453107e-14,
+    5.710001244795326e-15,
+    9.86542165554136e-15,
+    1.755042010657128e-14,
+    6.501303143505776e-15,
+    8.428846011118355e-15,
+    6.3487283593633644e-15,
+    1.2138066667695277e-14,
+    1.3231279205108707e-14,
+    6.401038316621488e-15,
+    1.3488406024520704e-14,
+    1.0309034556063604e-14,
+    9.997990217543557e-15,
+    6.342261258324151e-15,
+    8.999862200309368e-15,
+    1.4439229139799253e-14
+  ],
+  "trials": [
+    {
+      "token": {
+        "trace": [
+          {
+            "n": 1,
+            "elapsed": 214,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 389,
+              "bytes": 164480513,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 385,
+              "projections": 8,
+              "scans": 8
+            }
+          },
+          {
+            "n": 2,
+            "elapsed": 355,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 744,
+              "bytes": 316664832,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 740,
+              "projections": 16,
+              "scans": 16
+            }
+          },
+          {
+            "n": 3,
+            "elapsed": 505.19999999998254,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 1121,
+              "bytes": 476378046,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 1117,
+              "projections": 24,
+              "scans": 24
+            }
+          },
+          {
+            "n": 4,
+            "elapsed": 656.5,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 1527,
+              "bytes": 643784490,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 1523,
+              "projections": 32,
+              "scans": 32
+            }
+          },
+          {
+            "n": 5,
+            "elapsed": 805.6000000000058,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 1926,
+              "bytes": 812313628,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 1922,
+              "projections": 40,
+              "scans": 40
+            }
+          },
+          {
+            "n": 6,
+            "elapsed": 956,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 2300,
+              "bytes": 978952187,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 2296,
+              "projections": 48,
+              "scans": 48
+            }
+          },
+          {
+            "n": 7,
+            "elapsed": 1081.7999999999884,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 2618,
+              "bytes": 1118378765,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 2614,
+              "projections": 56,
+              "scans": 56
+            }
+          },
+          {
+            "n": 8,
+            "elapsed": 1223.2999999999884,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 2965,
+              "bytes": 1272937177,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 2961,
+              "projections": 64,
+              "scans": 64
+            }
+          },
+          {
+            "n": 9,
+            "elapsed": 1353.2999999999884,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 3292,
+              "bytes": 1416637309,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 3288,
+              "projections": 72,
+              "scans": 72
+            }
+          },
+          {
+            "n": 10,
+            "elapsed": 1495.1999999999825,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 3645,
+              "bytes": 1570864116,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 3641,
+              "projections": 80,
+              "scans": 80
+            }
+          },
+          {
+            "n": 11,
+            "elapsed": 1633.1999999999825,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 4001,
+              "bytes": 1723520158,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 3997,
+              "projections": 88,
+              "scans": 88
+            }
+          },
+          {
+            "n": 12,
+            "elapsed": 1771.8999999999942,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 4340,
+              "bytes": 1873079409,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 4336,
+              "projections": 96,
+              "scans": 96
+            }
+          },
+          {
+            "n": 13,
+            "elapsed": 1957.3999999999942,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 4674,
+              "bytes": 2020234704,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 4670,
+              "projections": 104,
+              "scans": 104
+            }
+          },
+          {
+            "n": 14,
+            "elapsed": 2093.399999999994,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 5007,
+              "bytes": 2167623511,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 5003,
+              "projections": 112,
+              "scans": 112
+            }
+          },
+          {
+            "n": 15,
+            "elapsed": 2238.899999999994,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 5367,
+              "bytes": 2325945772,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 5363,
+              "projections": 120,
+              "scans": 120
+            }
+          },
+          {
+            "n": 16,
+            "elapsed": 2377.1999999999825,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 5710,
+              "bytes": 2476941656,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 5706,
+              "projections": 128,
+              "scans": 128
+            }
+          },
+          {
+            "n": 17,
+            "elapsed": 2515,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 6060,
+              "bytes": 2628065690,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 6056,
+              "projections": 136,
+              "scans": 136
+            }
+          },
+          {
+            "n": 18,
+            "elapsed": 2656.1999999999825,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 6419,
+              "bytes": 2782103204,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 6415,
+              "projections": 144,
+              "scans": 144
+            }
+          },
+          {
+            "n": 19,
+            "elapsed": 2784.899999999994,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 6737,
+              "bytes": 2920968176,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 6733,
+              "projections": 152,
+              "scans": 152
+            }
+          },
+          {
+            "n": 20,
+            "elapsed": 2918.7999999999884,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 7068,
+              "bytes": 3066811153,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 7064,
+              "projections": 160,
+              "scans": 160
+            }
+          },
+          {
+            "n": 21,
+            "elapsed": 3049.600000000006,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 7400,
+              "bytes": 3209928481,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 7396,
+              "projections": 168,
+              "scans": 168
+            }
+          },
+          {
+            "n": 22,
+            "elapsed": 3173,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 7719,
+              "bytes": 3347639284,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 7715,
+              "projections": 176,
+              "scans": 176
+            }
+          },
+          {
+            "n": 23,
+            "elapsed": 3340.899999999994,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 8070,
+              "bytes": 3503220858,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 8066,
+              "projections": 184,
+              "scans": 184
+            }
+          }
+        ],
+        "first": 214,
+        "setup": 54.19999999998254,
+        "total": 3340.899999999994,
+        "stats": {
+          "memory": 2818048,
+          "slots": 4,
+          "reads": 8070,
+          "bytes": 3503220858,
+          "hits": 0,
+          "saved": 0,
+          "guesses": 0,
+          "useful": 0,
+          "wasted": 0,
+          "predictedBytes": 0,
+          "evictions": 8066,
+          "projections": 184,
+          "scans": 184
+        }
+      },
+      "group": {
+        "trace": [
+          {
+            "n": 4,
+            "elapsed": 610.6999999999825,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 1401,
+              "bytes": 595546247,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 1397,
+              "projections": 32,
+              "scans": 30
+            }
+          },
+          {
+            "n": 8,
+            "elapsed": 1126.1999999999825,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 2587,
+              "bytes": 1112273167,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 2583,
+              "projections": 64,
+              "scans": 57
+            }
+          },
+          {
+            "n": 12,
+            "elapsed": 1652.7999999999884,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 3747,
+              "bytes": 1617647213,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 3743,
+              "projections": 96,
+              "scans": 84
+            }
+          },
+          {
+            "n": 16,
+            "elapsed": 2146.1999999999825,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 4853,
+              "bytes": 2104320897,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 4849,
+              "projections": 128,
+              "scans": 110
+            }
+          },
+          {
+            "n": 20,
+            "elapsed": 2652.5,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 5998,
+              "bytes": 2601562423,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 5994,
+              "projections": 160,
+              "scans": 137
+            }
+          },
+          {
+            "n": 23,
+            "elapsed": 3031.7999999999884,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 6875,
+              "bytes": 2984835181,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 6871,
+              "projections": 184,
+              "scans": 158
+            }
+          }
+        ],
+        "first": 610.6999999999825,
+        "setup": 40,
+        "total": 3031.7999999999884,
+        "stats": {
+          "memory": 2818048,
+          "slots": 4,
+          "reads": 6875,
+          "bytes": 2984835181,
+          "hits": 0,
+          "saved": 0,
+          "guesses": 0,
+          "useful": 0,
+          "wasted": 0,
+          "predictedBytes": 0,
+          "evictions": 6871,
+          "projections": 184,
+          "scans": 158
+        }
+      },
+      "predict": {
+        "trace": [
+          {
+            "n": 4,
+            "elapsed": 613.1000000000058,
+            "forecast": 0,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 1402,
+              "bytes": 595948816,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 1,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 402569,
+              "evictions": 1398,
+              "projections": 32,
+              "scans": 30
+            }
+          },
+          {
+            "n": 8,
+            "elapsed": 1127,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 2588,
+              "bytes": 1112675736,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 1,
+              "useful": 0,
+              "wasted": 402569,
+              "predictedBytes": 402569,
+              "evictions": 2583,
+              "projections": 64,
+              "scans": 57
+            }
+          },
+          {
+            "n": 12,
+            "elapsed": 1634.9000000000233,
+            "forecast": 54,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 3748,
+              "bytes": 1617952159,
+              "hits": 1,
+              "saved": 518044,
+              "guesses": 2,
+              "useful": 0,
+              "wasted": 402569,
+              "predictedBytes": 822990,
+              "evictions": 3743,
+              "projections": 96,
+              "scans": 84
+            }
+          },
+          {
+            "n": 16,
+            "elapsed": 2127.8000000000175,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 4852,
+              "bytes": 2103687378,
+              "hits": 2,
+              "saved": 1036088,
+              "guesses": 2,
+              "useful": 1,
+              "wasted": 402569,
+              "predictedBytes": 822990,
+              "evictions": 4847,
+              "projections": 128,
+              "scans": 110
+            }
+          },
+          {
+            "n": 20,
+            "elapsed": 2616.4000000000233,
+            "forecast": 54,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 5997,
+              "bytes": 2600831281,
+              "hits": 3,
+              "saved": 1554132,
+              "guesses": 3,
+              "useful": 1,
+              "wasted": 402569,
+              "predictedBytes": 1243411,
+              "evictions": 5992,
+              "projections": 160,
+              "scans": 137
+            }
+          },
+          {
+            "n": 23,
+            "elapsed": 2998.7000000000116,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 6874,
+              "bytes": 2984104039,
+              "hits": 3,
+              "saved": 1554132,
+              "guesses": 3,
+              "useful": 1,
+              "wasted": 822990,
+              "predictedBytes": 1243411,
+              "evictions": 6868,
+              "projections": 184,
+              "scans": 158
+            }
+          }
+        ],
+        "first": 613.1000000000058,
+        "setup": 40.60000000000582,
+        "total": 2998.7000000000116,
+        "stats": {
+          "memory": 2818048,
+          "slots": 4,
+          "reads": 6874,
+          "bytes": 2984104039,
+          "hits": 3,
+          "saved": 1554132,
+          "guesses": 3,
+          "useful": 1,
+          "wasted": 822990,
+          "predictedBytes": 1243411,
+          "evictions": 6868,
+          "projections": 184,
+          "scans": 158
+        }
+      },
+      "queue": {
+        "trace": [
+          {
+            "n": 23,
+            "elapsed": 2480.2000000000116,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 4275,
+              "bytes": 1851131082,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 4271,
+              "projections": 184,
+              "scans": 98
+            }
+          }
+        ],
+        "first": 2480.2000000000116,
+        "setup": 50,
+        "total": 2480.2000000000116,
+        "stats": {
+          "memory": 2818048,
+          "slots": 4,
+          "reads": 4275,
+          "bytes": 1851131082,
+          "hits": 0,
+          "saved": 0,
+          "guesses": 0,
+          "useful": 0,
+          "wasted": 0,
+          "predictedBytes": 0,
+          "evictions": 4271,
+          "projections": 184,
+          "scans": 98
+        }
+      },
+      "eager": {
+        "trace": [
+          {
+            "n": 1,
+            "elapsed": 204.89999999999418,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 389,
+              "bytes": 164480513,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 385,
+              "projections": 8,
+              "scans": 8
+            }
+          },
+          {
+            "n": 23,
+            "elapsed": 2446,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 4477,
+              "bytes": 1937423349,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 4473,
+              "projections": 184,
+              "scans": 102
+            }
+          }
+        ],
+        "first": 204.89999999999418,
+        "setup": 43.70000000001164,
+        "total": 2446,
+        "stats": {
+          "memory": 2818048,
+          "slots": 4,
+          "reads": 4477,
+          "bytes": 1937423349,
+          "hits": 0,
+          "saved": 0,
+          "guesses": 0,
+          "useful": 0,
+          "wasted": 0,
+          "predictedBytes": 0,
+          "evictions": 4473,
+          "projections": 184,
+          "scans": 102
+        }
+      },
+      "guided": {
+        "trace": [
+          {
+            "n": 1,
+            "elapsed": 203.70000000001164,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 389,
+              "bytes": 164480513,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 385,
+              "projections": 8,
+              "scans": 8
+            }
+          },
+          {
+            "n": 23,
+            "elapsed": 2485.600000000006,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 4472,
+              "bytes": 1934791477,
+              "hits": 7,
+              "saved": 3444968,
+              "guesses": 9,
+              "useful": 7,
+              "wasted": 813096,
+              "predictedBytes": 3899490,
+              "evictions": 4466,
+              "projections": 184,
+              "scans": 102
+            }
+          }
+        ],
+        "first": 203.70000000001164,
+        "setup": 42.70000000001164,
+        "total": 2485.600000000006,
+        "stats": {
+          "memory": 2818048,
+          "slots": 4,
+          "reads": 4472,
+          "bytes": 1934791477,
+          "hits": 7,
+          "saved": 3444968,
+          "guesses": 9,
+          "useful": 7,
+          "wasted": 813096,
+          "predictedBytes": 3899490,
+          "evictions": 4466,
+          "projections": 184,
+          "scans": 102
+        }
+      }
+    },
+    {
+      "guided": {
+        "trace": [
+          {
+            "n": 1,
+            "elapsed": 200.79999999998836,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 389,
+              "bytes": 164480513,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 385,
+              "projections": 8,
+              "scans": 8
+            }
+          },
+          {
+            "n": 23,
+            "elapsed": 2449.7000000000116,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 4472,
+              "bytes": 1934791477,
+              "hits": 7,
+              "saved": 3444968,
+              "guesses": 9,
+              "useful": 7,
+              "wasted": 813096,
+              "predictedBytes": 3899490,
+              "evictions": 4466,
+              "projections": 184,
+              "scans": 102
+            }
+          }
+        ],
+        "first": 200.79999999998836,
+        "setup": 40.29999999998836,
+        "total": 2449.7000000000116,
+        "stats": {
+          "memory": 2818048,
+          "slots": 4,
+          "reads": 4472,
+          "bytes": 1934791477,
+          "hits": 7,
+          "saved": 3444968,
+          "guesses": 9,
+          "useful": 7,
+          "wasted": 813096,
+          "predictedBytes": 3899490,
+          "evictions": 4466,
+          "projections": 184,
+          "scans": 102
+        }
+      },
+      "eager": {
+        "trace": [
+          {
+            "n": 1,
+            "elapsed": 206.70000000001164,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 389,
+              "bytes": 164480513,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 385,
+              "projections": 8,
+              "scans": 8
+            }
+          },
+          {
+            "n": 23,
+            "elapsed": 2569.2000000000116,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 4477,
+              "bytes": 1937423349,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 4473,
+              "projections": 184,
+              "scans": 102
+            }
+          }
+        ],
+        "first": 206.70000000001164,
+        "setup": 42.5,
+        "total": 2569.2000000000116,
+        "stats": {
+          "memory": 2818048,
+          "slots": 4,
+          "reads": 4477,
+          "bytes": 1937423349,
+          "hits": 0,
+          "saved": 0,
+          "guesses": 0,
+          "useful": 0,
+          "wasted": 0,
+          "predictedBytes": 0,
+          "evictions": 4473,
+          "projections": 184,
+          "scans": 102
+        }
+      },
+      "queue": {
+        "trace": [
+          {
+            "n": 23,
+            "elapsed": 2418.899999999994,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 4275,
+              "bytes": 1851131082,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 4271,
+              "projections": 184,
+              "scans": 98
+            }
+          }
+        ],
+        "first": 2418.899999999994,
+        "setup": 44.89999999999418,
+        "total": 2418.899999999994,
+        "stats": {
+          "memory": 2818048,
+          "slots": 4,
+          "reads": 4275,
+          "bytes": 1851131082,
+          "hits": 0,
+          "saved": 0,
+          "guesses": 0,
+          "useful": 0,
+          "wasted": 0,
+          "predictedBytes": 0,
+          "evictions": 4271,
+          "projections": 184,
+          "scans": 98
+        }
+      },
+      "predict": {
+        "trace": [
+          {
+            "n": 4,
+            "elapsed": 622.6000000000058,
+            "forecast": 0,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 1402,
+              "bytes": 595948816,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 1,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 402569,
+              "evictions": 1398,
+              "projections": 32,
+              "scans": 30
+            }
+          },
+          {
+            "n": 8,
+            "elapsed": 1133.7000000000116,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 2588,
+              "bytes": 1112675736,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 1,
+              "useful": 0,
+              "wasted": 402569,
+              "predictedBytes": 402569,
+              "evictions": 2583,
+              "projections": 64,
+              "scans": 57
+            }
+          },
+          {
+            "n": 12,
+            "elapsed": 1633.8999999999942,
+            "forecast": 54,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 3748,
+              "bytes": 1617952159,
+              "hits": 1,
+              "saved": 518044,
+              "guesses": 2,
+              "useful": 0,
+              "wasted": 402569,
+              "predictedBytes": 822990,
+              "evictions": 3743,
+              "projections": 96,
+              "scans": 84
+            }
+          },
+          {
+            "n": 16,
+            "elapsed": 2129.399999999994,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 4852,
+              "bytes": 2103687378,
+              "hits": 2,
+              "saved": 1036088,
+              "guesses": 2,
+              "useful": 1,
+              "wasted": 402569,
+              "predictedBytes": 822990,
+              "evictions": 4847,
+              "projections": 128,
+              "scans": 110
+            }
+          },
+          {
+            "n": 20,
+            "elapsed": 2643,
+            "forecast": 54,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 5997,
+              "bytes": 2600831281,
+              "hits": 3,
+              "saved": 1554132,
+              "guesses": 3,
+              "useful": 1,
+              "wasted": 402569,
+              "predictedBytes": 1243411,
+              "evictions": 5992,
+              "projections": 160,
+              "scans": 137
+            }
+          },
+          {
+            "n": 23,
+            "elapsed": 3030.899999999994,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 6874,
+              "bytes": 2984104039,
+              "hits": 3,
+              "saved": 1554132,
+              "guesses": 3,
+              "useful": 1,
+              "wasted": 822990,
+              "predictedBytes": 1243411,
+              "evictions": 6868,
+              "projections": 184,
+              "scans": 158
+            }
+          }
+        ],
+        "first": 622.6000000000058,
+        "setup": 40.30000000001746,
+        "total": 3030.899999999994,
+        "stats": {
+          "memory": 2818048,
+          "slots": 4,
+          "reads": 6874,
+          "bytes": 2984104039,
+          "hits": 3,
+          "saved": 1554132,
+          "guesses": 3,
+          "useful": 1,
+          "wasted": 822990,
+          "predictedBytes": 1243411,
+          "evictions": 6868,
+          "projections": 184,
+          "scans": 158
+        }
+      },
+      "group": {
+        "trace": [
+          {
+            "n": 4,
+            "elapsed": 615.4000000000233,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 1401,
+              "bytes": 595546247,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 1397,
+              "projections": 32,
+              "scans": 30
+            }
+          },
+          {
+            "n": 8,
+            "elapsed": 1125.8000000000175,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 2587,
+              "bytes": 1112273167,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 2583,
+              "projections": 64,
+              "scans": 57
+            }
+          },
+          {
+            "n": 12,
+            "elapsed": 1620.7000000000116,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 3747,
+              "bytes": 1617647213,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 3743,
+              "projections": 96,
+              "scans": 84
+            }
+          },
+          {
+            "n": 16,
+            "elapsed": 2106.5,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 4853,
+              "bytes": 2104320897,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 4849,
+              "projections": 128,
+              "scans": 110
+            }
+          },
+          {
+            "n": 20,
+            "elapsed": 2590.600000000006,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 5998,
+              "bytes": 2601562423,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 5994,
+              "projections": 160,
+              "scans": 137
+            }
+          },
+          {
+            "n": 23,
+            "elapsed": 2973.2000000000116,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 6875,
+              "bytes": 2984835181,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 6871,
+              "projections": 184,
+              "scans": 158
+            }
+          }
+        ],
+        "first": 615.4000000000233,
+        "setup": 44.40000000002328,
+        "total": 2973.2000000000116,
+        "stats": {
+          "memory": 2818048,
+          "slots": 4,
+          "reads": 6875,
+          "bytes": 2984835181,
+          "hits": 0,
+          "saved": 0,
+          "guesses": 0,
+          "useful": 0,
+          "wasted": 0,
+          "predictedBytes": 0,
+          "evictions": 6871,
+          "projections": 184,
+          "scans": 158
+        }
+      },
+      "token": {
+        "trace": [
+          {
+            "n": 1,
+            "elapsed": 196.30000000001746,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 389,
+              "bytes": 164480513,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 385,
+              "projections": 8,
+              "scans": 8
+            }
+          },
+          {
+            "n": 2,
+            "elapsed": 335.6000000000058,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 744,
+              "bytes": 316664832,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 740,
+              "projections": 16,
+              "scans": 16
+            }
+          },
+          {
+            "n": 3,
+            "elapsed": 481.20000000001164,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 1121,
+              "bytes": 476378046,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 1117,
+              "projections": 24,
+              "scans": 24
+            }
+          },
+          {
+            "n": 4,
+            "elapsed": 632.8999999999942,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 1527,
+              "bytes": 643784490,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 1523,
+              "projections": 32,
+              "scans": 32
+            }
+          },
+          {
+            "n": 5,
+            "elapsed": 782.7000000000116,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 1926,
+              "bytes": 812313628,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 1922,
+              "projections": 40,
+              "scans": 40
+            }
+          },
+          {
+            "n": 6,
+            "elapsed": 936.8000000000175,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 2300,
+              "bytes": 978952187,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 2296,
+              "projections": 48,
+              "scans": 48
+            }
+          },
+          {
+            "n": 7,
+            "elapsed": 1064.8000000000175,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 2618,
+              "bytes": 1118378765,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 2614,
+              "projections": 56,
+              "scans": 56
+            }
+          },
+          {
+            "n": 8,
+            "elapsed": 1206.1000000000058,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 2965,
+              "bytes": 1272937177,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 2961,
+              "projections": 64,
+              "scans": 64
+            }
+          },
+          {
+            "n": 9,
+            "elapsed": 1337,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 3292,
+              "bytes": 1416637309,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 3288,
+              "projections": 72,
+              "scans": 72
+            }
+          },
+          {
+            "n": 10,
+            "elapsed": 1478.8999999999942,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 3645,
+              "bytes": 1570864116,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 3641,
+              "projections": 80,
+              "scans": 80
+            }
+          },
+          {
+            "n": 11,
+            "elapsed": 1621.3000000000175,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 4001,
+              "bytes": 1723520158,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 3997,
+              "projections": 88,
+              "scans": 88
+            }
+          },
+          {
+            "n": 12,
+            "elapsed": 1758.8999999999942,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 4340,
+              "bytes": 1873079409,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 4336,
+              "projections": 96,
+              "scans": 96
+            }
+          },
+          {
+            "n": 13,
+            "elapsed": 1894.2000000000116,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 4674,
+              "bytes": 2020234704,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 4670,
+              "projections": 104,
+              "scans": 104
+            }
+          },
+          {
+            "n": 14,
+            "elapsed": 2030.3999999999942,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 5007,
+              "bytes": 2167623511,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 5003,
+              "projections": 112,
+              "scans": 112
+            }
+          },
+          {
+            "n": 15,
+            "elapsed": 2177.100000000006,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 5367,
+              "bytes": 2325945772,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 5363,
+              "projections": 120,
+              "scans": 120
+            }
+          },
+          {
+            "n": 16,
+            "elapsed": 2314.899999999994,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 5710,
+              "bytes": 2476941656,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 5706,
+              "projections": 128,
+              "scans": 128
+            }
+          },
+          {
+            "n": 17,
+            "elapsed": 2452.2000000000116,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 6060,
+              "bytes": 2628065690,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 6056,
+              "projections": 136,
+              "scans": 136
+            }
+          },
+          {
+            "n": 18,
+            "elapsed": 2593,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 6419,
+              "bytes": 2782103204,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 6415,
+              "projections": 144,
+              "scans": 144
+            }
+          },
+          {
+            "n": 19,
+            "elapsed": 2721.8000000000175,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 6737,
+              "bytes": 2920968176,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 6733,
+              "projections": 152,
+              "scans": 152
+            }
+          },
+          {
+            "n": 20,
+            "elapsed": 2856.8000000000175,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 7068,
+              "bytes": 3066811153,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 7064,
+              "projections": 160,
+              "scans": 160
+            }
+          },
+          {
+            "n": 21,
+            "elapsed": 2988.7000000000116,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 7400,
+              "bytes": 3209928481,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 7396,
+              "projections": 168,
+              "scans": 168
+            }
+          },
+          {
+            "n": 22,
+            "elapsed": 3112.899999999994,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 7719,
+              "bytes": 3347639284,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 7715,
+              "projections": 176,
+              "scans": 176
+            }
+          },
+          {
+            "n": 23,
+            "elapsed": 3271.2000000000116,
+            "forecast": null,
+            "stats": {
+              "memory": 2818048,
+              "slots": 4,
+              "reads": 8070,
+              "bytes": 3503220858,
+              "hits": 0,
+              "saved": 0,
+              "guesses": 0,
+              "useful": 0,
+              "wasted": 0,
+              "predictedBytes": 0,
+              "evictions": 8066,
+              "projections": 184,
+              "scans": 184
+            }
+          }
+        ],
+        "first": 196.30000000001746,
+        "setup": 39.89999999999418,
+        "total": 3271.2000000000116,
+        "stats": {
+          "memory": 2818048,
+          "slots": 4,
+          "reads": 8070,
+          "bytes": 3503220858,
+          "hits": 0,
+          "saved": 0,
+          "guesses": 0,
+          "useful": 0,
+          "wasted": 0,
+          "predictedBytes": 0,
+          "evictions": 8066,
+          "projections": 184,
+          "scans": 184
+        }
+      }
+    }
+  ],
+  "numpy": "2.5.5",
+  "code": {
+    "docs/fleet-queue.mjs": "f9ce49630bfad04462333d81f17ce8717bbf5ee2eb46b668a38a54a7212257aa",
+    "docs/expert.mjs": "c8364fd9b17ade218c6dddbf3521111f65d770bcf04623fffa237ed96bd6b003",
+    "docs/expert-compact.mjs": "29a3d1bd7b0999e7fd4d2dcfe70161f6c512184d4be244dc5247d35531c78307",
+    "docs/window-core.mjs": "9170e9e5164acb3236896d2c9b461f668db7d352ffa1702fca085206a786df5d",
+    "docs/expert-fleet.wasm": "cc795e4bc5ecb7ad736257d5bf0ed4c932a1308a48e06c8ef216e59f9c82f0c6",
+    "docs/fleet-worker.mjs": "33422e84bdb6d763c3a5ad87d8094ce5387d3312946f07b2b698015045458fac",
+    "docs/fleet-pack.mjs": "675519107ed9876644f896d71484707f7e9e8859225e72bf5ba281e0f7b3077f",
+    "docs/fleet-core.mjs": "913eacbc9f0cf230493c0f41a49e6f98c3afe540befae9db580779b748ce9367",
+    "docs/fleet-run.mjs": "44c0430b188d32c2e4f9e80f6f7d061399a4cb26320591caf335aa611e5123af",
+    "integrations/live/lib.rs": "817ca090b0a1ee92480220d3e7a06c3eb3ff8eb897c455b8847b16e062516e25",
+    "integrations/live/window.rs": "baf1e1a75b7526fba3baf2fb601601bee050fa1234212198dee2ec440e65123c",
+    "integrations/live/fleet.rs": "25c670af3ac937be043e5d48b41f62ab724469362dab4ec33c32d8465c0cdf17",
+    "integrations/live/fleet.sh": "5313b60e98eb3733d68bbaa95fc44553398b51e0e42c8ddd3e4667c83ad5b146",
+    "research/fleet_trial.py": "208a7368c591e881c4bd7f77fd15e09b23798b5b993b2ac78f920ffbc0f72f1c",
+    "research/fleet_browser.mjs": "f77a9b9eace94ceddb2455bc0dc93934d97ee338856fb5613849591722852526"
+  },
+  "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+}

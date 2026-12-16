@@ -12,6 +12,14 @@
 | Keep a model open for several requests | [Run a local session](integrations/llama/README.md#keep-a-model-open-for-multiple-requests) or [use an existing Ollama Qwen3 4B Instruct file](integrations/llama/README.md#reuse-an-existing-ollama-qwen3-model). |
 | Audit a result | [Inspect recorded replies](https://rudycelekli.github.io/pagemoe/device.html), [replay an edit](https://rudycelekli.github.io/pagemoe/metered.html) or [repeat the comparison](integrations/llama/README.md#compare-on-your-own-computer). |
 
+### Can eight routed experts share a 3 MiB Wasm limit?
+
+[**Run multiple experts in Chrome →**](https://rudycelekli.github.io/pagemoe/fleet.html) · [Code, raw results and limits](research/fleet.md)
+
+One worker combines normalized outputs from eight real Amazon Ergo experts per prompt position. All experts share four weight slots and 2.69 MiB of Wasm linear memory. With prepared files, returning the first position separately and queuing the rest cut file reads by **39–45%** and total time by **20–24%** on two new prompts versus processing one position at a time. First delivery was slightly slower against that baseline. The learned prefetch extension had mixed results.
+
+Try three or eight experts with synthetic inputs. The demo downloads 107 or 285 MB on request. The recorded real-prompt studies cover the selected expert branch of the first routed layer. Preparation, browser overhead and local storage are extra. Full-model text generation remains open.
+
 ### How little memory can an Ergo expert use?
 
 [**Try the 3–24 MiB memory slider →**](https://rudycelekli.github.io/pagemoe/window.html) · [Results and limits](research/window.md)

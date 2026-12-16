@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eight experts, one memory limit · PageMoE by Gradia Labs</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css">
+<style>
+header,nav,footer,.line,.tools{flex-wrap:wrap}nav{gap:14px}
+.intro{margin:36px 0 24px}.intro h1{font-size:clamp(40px,5.55vw,76px)}.intro p{max-width:84ch}
+.tools{display:flex;align-items:center;gap:12px;margin:16px 0}
+label{flex-wrap:wrap}button,select{max-width:100%}
+#run{justify-content:center;min-height:48px}
+#status,.display small,.paper small{display:block}
+#status{min-height:48px;margin-top:12px;overflow-wrap:anywhere}
+#live p{font-size:15px;margin-top:14px}#live small{margin-top:10px}
+#progress{width:100%;height:6px;background:#395449;border-radius:5px;margin:18px 0;overflow:hidden}
+#progress div{height:100%;background:var(--mint);transition:width .18s ease;width:0}
+.display h2{margin:16px 0}
+.display p{color:#d8e6dd;font-size:15px;max-width:66ch}
+#slots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0}
+#slots span{background:#26483f;border:1px solid #41685a;border-radius:6px;display:grid;place-content:center;text-align:center;min-height:48px;font:13px var(--mono)}
+#slots span.used{background:#bcfd79;color:#0e352b;border-color:transparent}
+#slots span[data-guess]{background:#f6bd81;color:#0e352b}
+#slots.more{grid-template-columns:repeat(6,1fr)}
+#slots.more span{font-size:11px;min-height:34px}
+#slots em{font-style:normal;font-size:10px}
+#hot{color:var(--mint);font:13px/1.6 var(--mono)}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:17px 0}
+.metrics strong{font-size:clamp(22px,3vw,38px);line-height:1.3;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.detail{border-top:1px solid var(--line);margin-top:35px;padding-top:26px}
+.detail h2{font-size:clamp(26px,3vw,38px);line-height:1.2;margin:8px 0}
+.detail p{max-width:85ch}
+.scroll{overflow:auto;margin:14px 0}
+table{min-width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:9px;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
+tr.highlight{background:#e1f3d7}
+#lead{font-size:19px;font-weight:600;color:var(--ink)}
+#route{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+#route span{padding:9px 0;border-radius:6px;text-align:center;background:#e5e8de;font:14px var(--mono)}
+#route .shared{background:var(--green);color:white}
+#trace{background:white;border:1px solid var(--line);padding:18px;border-radius:15px;margin:22px 0}
+#trace p{font-size:15px}#tiles{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+#tiles button{border:1px solid var(--line);padding:6px 11px;border-radius:5px;font:13px var(--mono)}
+#tiles button[aria-pressed=true]{background:var(--green);color:white}
+#quote{font:21px/1.4 Georgia,serif}
+[hidden]{display:none!important}
+@media(max-width:480px){nav{gap:10px}#slots.more{grid-template-columns:repeat(5,1fr)}#route{gap:3px}#route span{font-size:11px}#trace{padding:12px}.metrics small{font-size:10px}.metrics{gap:8px}}
+</style>
+</head>
+<body>
+<header><a href="./" class="brand"><img src="mark.svg" width="34" height="34" alt="">PageMoE</a>
+<nav><a href="#study">Prompt results</a><a href="window.html">Memory test</a><a href="compact.html">Single expert</a></nav>
+<a class="repo" href="https://gradiahq.com">Gradia Labs</a></header>
+<main>
+<div class="intro"><div class="eyebrow">Gradia Labs / Amazon Ergo · Browser inference research</div>
+<h1>Eight experts. One memory limit.</h1>
+<p>When several inputs choose the same expert, the browser can read its weights once and use them for all four inputs. Watch it learn which blocks to keep and test whether its next guess pays off.</p></div>
+<div class="grid">
+<section class="paper">
+<div class="line"><h2>On this device</h2><button hidden id="stop">Stop</button></div>
+<div class="tools"><label>Bank<select id="count"><option value="3">3 experts · choose 2</option><option value="8">8 experts · use all 8</option></select></label>
+<label>Shared Wasm cap<select id="limit"><option>3 MiB</option><option>8 MiB</option><option>16 MiB</option></select></label>
+<label>Schedule<select id="schedule"><option value="group">Groups of four</option><option value="eager" selected>First position, then queue</option></select></label></div>
+<p id="terms"></p>
+<button id="run" disabled>Checking browser…</button>
+<small id="status" role="status"></small>
+<div id="live"></div>
+<small>Uses 16 synthetic inputs with prescribed routes and coefficients. Compares one position at a time with your chosen schedule, then adds learned retention and prefetch. The measured prompt study below uses real router decisions.</small>
+</section>
+<section class="display">
+<div class="line"><span class="badge">Shared weight slots</span><small id="step">Before execution</small></div>
+<div id="slots"></div>
+<small>Each slot holds up to 512 KiB. Green shows an occupied slot. Orange marks the predicted expert.</small>
+<div id="progress"><div></div></div>
+<div id="hot"></div>
+<div class="metrics">
+<div><small>One Wasm instance</small><strong id="memory">—</strong></div>
+<div><small>File reads</small><strong id="bytes">—</strong></div>
+<div><small>Expert scans</small><strong id="scans">—</strong></div>
+<div><small>Useful guesses</small><strong id="useful">—</strong></div>
+</div>
+<p>One worker computes the weighted sum of normalized expert outputs. The limit covers its linear memory during execution. Chrome, file caches, preparation and verification need additional memory.</p>
+</section></div>
+<section class="detail" id="study">
+<div class="eyebrow">Recorded in Chrome · First routed layer</div>
+<h2>How much does learning add?</h2>
+<div class="tools"><label>Public prompt<select id="choice"><option value="repeat">Repeated character</option><option value="seed">Letter from the future</option><option value="merge">Python merge</option><option value="train">Train story</option></select></label></div>
+<p id="quote"></p>
+<p id="lead"></p>
+<div class="scroll"><table><thead><tr><th>Method</th><th>First vector</th><th>All positions</th><th>File reads</th><th>Scans</th><th>Useful guesses</th></tr></thead><tbody id="table"></tbody></table></div>
+<p id="outcome"></p>
+<small>Medians across two orders. Includes worker startup and opening prepared files. Excludes download, packing, the prompt prefix and the rest of the model. Groups of four deliver the first four vectors together. The queue can return the first position separately.</small>
+<div id="trace">
+<h3>Explore the actual router choices</h3>
+<p>Each row is one position, including the start token. Green IDs appear more than once in this four-position view. Those positions can share a file scan.</p>
+<div id="tiles" role="group" aria-label="Prompt positions"></div>
+<div id="route"></div><p id="note"></p>
+</div>
+<p>These tests cover the selected expert branch. Running the whole model and generating text require additional work.</p>
+<p><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/fleet.md">Method, limitations and raw data →</a> · <a href="https://huggingface.co/Amazon-FMR/Ergo">Weights and license ↗</a></p>
+</section>
+</main><footer><a href="./">More experiments</a><a href="https://github.com/rudycelekli/pagemoe">GitHub ↗</a></footer>
+<script type="module" src="fleet.mjs"></script>
+</body></html>

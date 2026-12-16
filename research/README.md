@@ -4,6 +4,10 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## How can routed experts share one memory limit?
+
+[Shared bank and queue results](fleet.md) · [Run several experts in Chrome](https://rudycelekli.github.io/pagemoe/fleet.html) · [Initial comparison](fleet-plan.md) · [Queue follow-up](queue-plan.md)
+
 ## How little memory can an expert use?
 
 [Verified storage windows](window.md) · [Try 3 to 24 MiB](https://rudycelekli.github.io/pagemoe/window.html) · [Frozen comparison](window-plan.md)
