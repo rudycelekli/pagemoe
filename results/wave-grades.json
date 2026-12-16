@@ -1,0 +1,34 @@
+{
+  "run": "49929716261",
+  "source": "dd54f5b0698a96d21b67b41c6205a5c7d0565627",
+  "grades": [
+    {
+      "digest": "bb6174de9d25ce3ed547de647712435b26a02234145aa7e957d54b89937fddf4",
+      "id": 1,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/engineering-sciences/mechanical-engineering/baseline-free-localization"
+    },
+    {
+      "digest": "c14cd0b456f36c668607938a33a2a05b8d0a4ad081947f6a3e0b9133c4d4d0a8",
+      "id": 3,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/engineering-sciences/mechanical-engineering/baseline-free-localization"
+    },
+    {
+      "digest": "a15ae5f51648d6c160c80a9c5c9dfceafbf535eaa034f7169fda7ca35586a78e",
+      "id": 0,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/engineering-sciences/mechanical-engineering/virtual-baseline-localization"
+    },
+    {
+      "digest": "c14cd0b456f36c668607938a33a2a05b8d0a4ad081947f6a3e0b9133c4d4d0a8",
+      "id": 3,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/engineering-sciences/mechanical-engineering/virtual-baseline-localization"
+    }
+  ]
+}
