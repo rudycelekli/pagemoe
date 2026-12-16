@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Device calibration · PageMoE by Gradia Labs</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="lab.css">
+<style>
+header,nav,footer,.line{flex-wrap:wrap}nav{gap:15px}
+h1{font-size:clamp(42px,5.2vw,72px)}.intro p{max-width:77ch}
+.tools{display:flex;gap:8px;margin:18px 0;flex-wrap:wrap}
+.tools button{border:1px solid var(--line);padding:9px 12px;border-radius:8px;font-size:14px}
+.tools [aria-pressed=true]{background:var(--ink);color:white}
+#local{width:100%;margin:8px 0 14px}
+#run{justify-content:center}
+#status{margin-top:14px;overflow-wrap:anywhere;min-height:38px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0}
+.metrics strong{font-size:clamp(24px,2.6vw,36px);line-height:1.35;letter-spacing:-.04em;color:var(--mint)}
+#blocks{display:flex;gap:6px;margin:22px 0}
+#blocks span{flex:1;text-align:center;font:15px var(--mono);background:#26483f;color:white;border-radius:7px;padding:16px 0}
+#blocks .done{color:var(--ink);background:var(--mint)}
+#blocks .active{background:#ffbc85;color:var(--ink)}
+#result{font-weight:600;font-size:18px;margin:12px 0}
+#evidence{margin:48px 0 35px;padding-top:28px;border-top:1px solid var(--line)}
+#evidence h2{font-size:clamp(27px,4vw,42px);line-height:1.14;margin:10px 0}
+#evidence p{max-width:84ch}
+#bars{margin:24px 0}
+.row{display:grid;grid-template-columns:225px 1fr 92px 92px;gap:12px;align-items:center;font-size:14px;padding:10px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.row>span{text-align:right;font-family:var(--mono)}
+.row i{display:block;background:#8ca496;border-radius:3px;height:14px}
+.chosen i{background:var(--green)}.chosen{font-weight:700;color:var(--green)}
+code{display:block;overflow-wrap:anywhere;font:13px/1.7 var(--mono);margin:12px 0}
+details{margin:16px 0}summary{cursor:pointer;color:var(--green);font-weight:600}
+#forget{font-size:13px;padding:5px 0}
+#setup{margin:16px 0}
+@media(max-width:700px){.row{grid-template-columns:1fr 67px 57px;gap:6px;font-size:12px}.row div{grid-area:2 / 1 / 3 / 4}.row i{height:7px}#blocks{gap:3px}#blocks span{font-size:12px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><a href="./" class="brand"><img src="mark.svg" width="34" height="34" alt="">PageMoE</a>
+<nav><a href="#evidence">Real weights</a><a href="chain.html">Three blocks</a><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/adaptive-ergo.md">Methods ↗</a></nav>
+<a class="repo" href="https://gradiahq.com">Gradia Labs</a></header>
+<main>
+<div class="intro"><div class="eyebrow">Gradia Labs / Amazon Ergo · Device calibration</div>
+<h1>When does compression pay?</h1>
+<p>Let your CPU try both weight formats and both ways of sharing expert reads. Follow the controller’s choices through consecutive Ergo blocks, then reuse what it learned on this device.</p></div>
+<div class="grid">
+<section class="paper">
+<div class="line"><h2>On your device</h2><button id="stop" hidden>Stop</button></div>
+<div class="tools"><button id="demo" aria-pressed="true">Self-test</button><button id="real" aria-pressed="false">Local Ergo file</button></div>
+<p id="info"></p>
+<input type="file" id="local" hidden accept=".pmx" aria-label="Local prompt bank">
+<button id="run">Calibrate and compare</button>
+<small id="status" role="status"></small>
+<button id="forget" hidden>Forget timings</button>
+<details><summary>Run from a local checkout</summary>
+<code>node tools/chain.mjs --self-test four learn</code>
+<small>For real weights install Python dependencies and Node 22+. Allow 12 GiB of free disk for this five-block test and a multi-GB Hugging Face download.</small>
+<code>python -m pip install -e .<br>python -m research.chain_pack --adaptive --depth 5 --study math --fetch --run math.pmx</code>
+<small>Open the .pmx file above. For the eight-block compiler case choose --depth 8 --study compiler and allow 18 GiB free. Only open files you built or trust.</small></details>
+</section>
+<section class="display">
+<div class="line"><span class="badge" id="phase">Ready</span><small>3 MiB Wasm limit</small></div>
+<div id="blocks" aria-label="Layer progress"></div>
+<div class="metrics">
+<div><small>Dense weights</small><strong id="dense">—</strong></div><div><small>Expert reads</small><strong id="queue">—</strong></div>
+<div><small>Fixed queue</small><strong id="base">—</strong></div><div><small>Controller</small><strong id="auto">—</strong></div></div>
+<div id="result"></div><small id="detail"></small>
+</section>
+</div>
+<section id="evidence">
+<div class="eyebrow">Hosted CPU measurements / Real Ergo weights</div>
+<h2>Eight blocks, checked at every step</h2>
+<p>Each block computes the input to the next. The two global attention blocks are 3 and 7. Every run matched every intermediate output bit for its input. Compare the elapsed time and logical file reads below.</p>
+<div class="tools"><label>Prefix <select id="prompt"><option value="compiler">Compiler · 8 blocks</option><option value="math">Math · 5 blocks</option><option value="spanish">Spanish · 5 blocks</option><option value="story">Profile transfer · 5 blocks</option></select></label>
+<label>Runtime <select id="host"><option value="chrome">Chrome</option><option value="node">Node</option></select></label></div>
+<div id="bars"></div><p id="finding"></p><small id="setup"></small>
+<p>All timings cover four input positions from prepared files. The kernel uses 2.69 MiB of Wasm memory. JavaScript, file buffers, preparation and process overhead are extra. The test stops before text generation.</p>
+<p><a href="https://github.com/rudycelekli/pagemoe/blob/main/research/adaptive-ergo.md">Methods, failure cases and raw trials →</a></p>
+</section>
+</main><footer><a href="./">PageMoE · Gradia Labs</a><a href="https://github.com/rudycelekli/pagemoe">GitHub ↗</a></footer>
+<script type="module" src="adaptive-ui.mjs"></script>
+</body></html>

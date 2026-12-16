@@ -37,3 +37,23 @@ const scale=new Float32Array(128).fill(1);
 assert.equal(attend(qkv,scale,scale,true)[1][0],.5);
 assert.ok(attend(qkv,scale,scale,false)[1][0]>.9);
 console.log('Adaptive controller, global attention and four-position kernel passed');
+
+const {saveTimings,loadTimings}=await import('../docs/device-timing.mjs');
+const saved=saveTimings({queue:{pairs:[[1,1],[1,2],[1,3]]},dense:{pairs:[[8,2],[3,1],[5,2]]}},4,'test');
+assert.equal(loadTimings(saved,4,'test').queue.save,false);
+assert.equal(loadTimings(saved,4,'test').dense.save,true);
+assert.throws(()=>loadTimings(saved,3,'test'));
+assert.throws(()=>loadTimings(saved,4,'other'));
+assert.throws(()=>loadTimings({...saved,dense:[[2,1]]},4,'test'));
+const {openBank}=await import('../docs/chain.mjs');
+const {sha}=await import('../docs/window-core.mjs');
+async function make(groups){
+  const b=new Uint8Array([10,11]),table=Array.from({length:15},(_,i)=>i);
+  const data=new TextEncoder().encode(JSON.stringify({ids:[1],revision:'6c3135eb42c8ef2ae46eb693e1a503f57432ff26',
+    palettes:{1:table,2:table},files:{a:[[0,1,await sha(b.slice(0,1)),0],[1,1,await sha(b.slice(1)),0]]},groups}));
+  return new Blob([b,data,Buffer.from(await sha(data),'hex'),new Uint32Array([data.length]),'PMCHAIN1']);
+}
+const groupHash=await sha(new Uint8Array([10,11]));
+assert.equal((await openBank(await make({0:[2,2,groupHash]}))).runs.size,1);
+for(const groups of [{0:[2,3,groupHash]},{0:[3,2,groupHash]},{0:[2,2,groupHash],1:[2,2,groupHash]}])
+  await assert.rejects(openBank(await make(groups)));

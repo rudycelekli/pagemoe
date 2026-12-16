@@ -1,0 +1,30 @@
+name: Ergo adaptive file check
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  portable:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e . playwright
+      - name: Check user commands and standalone process footprint
+        run: |
+          google-chrome --version && node -v && lscpu
+          /usr/bin/time -v python -u -m research.chain_pack --fetch --run --adaptive --depth 5 --study math "$RUNNER_TEMP/math.pmx"
+          /usr/bin/time -v node tools/chain.mjs "$RUNNER_TEMP/math.pmx" learn --save-profile "$RUNNER_TEMP/profile.json"
+          /usr/bin/time -v node tools/chain.mjs "$RUNNER_TEMP/math.pmx" reuse --profile "$RUNNER_TEMP/profile.json"
+          python tools/check_adaptive.py --bank "$RUNNER_TEMP/math.pmx"

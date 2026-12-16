@@ -33,6 +33,7 @@ jobs:
       - run: node tests/check_expert.mjs
       - run: node tests/check_fleet.mjs && node --check docs/fleet.mjs && node --check docs/fleet-worker.mjs && node --check docs/fleet-prepare.mjs
       - run: node tests/check_chain.mjs && node tests/check_unpack.mjs
+      - run: node tests/check_adaptive.mjs && node --check docs/adaptive-ui.mjs && node --check docs/adaptive-worker.mjs
       - if: matrix.python == '3.12'
         run: node tools/chain.mjs --self-test
       - run: node tests/check_window.mjs && node --check docs/window.mjs && node --check docs/window-prepare.mjs && node --check docs/window-worker.mjs

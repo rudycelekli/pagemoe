@@ -226,8 +226,10 @@ def prepare(path, ids, controls=False, *, depth=3, dual=False, grouped=False):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('path', type=Path)
-    prompts = {**PROMPTS, 'python': CASES['python']}
-    p.add_argument('--study', choices=['repeat', 'seed', 'python', 'train'], default='repeat')
+    prompts = {**PROMPTS, **CASES}
+    p.add_argument('--study', choices=sorted(prompts), default='repeat')
+    p.add_argument('--depth', type=int, choices=range(3, 9), default=3)
+    p.add_argument('--adaptive', action='store_true', help='four positions, both dense layouts and grouped reads')
     p.add_argument('--fetch', action='store_true', required=True)
     p.add_argument('--run', action='store_true', help='run both schedules in Node and check every route')
     args = p.parse_args()
@@ -235,28 +237,34 @@ def main():
         p.error('Choose a new .pmx path in an existing directory')
     if args.run and not shutil.which('node'):
         p.error('Install Node 22+ to use --run')
-    if shutil.disk_usage(args.path.parent).free < 6 << 30:
-        p.error('Allow 6 GiB free for the bank and disk reserve')
+    need = (8 if args.adaptive else 6) + 2*(args.depth-3)
+    if shutil.disk_usage(args.path.parent).free < need << 30:
+        p.error(f'Allow {need} GiB free for the bank and disk reserve')
     # Publish only a completely written file. Linking refuses an existing
     # destination even if it appeared while downloading the checkpoint.
     with tempfile.TemporaryDirectory(dir=args.path.parent) as tmp:
         stage = Path(tmp)/'bundle.pmx'
-        _, routes, stats = prepare(stage, prompts[args.study][:5])
+        ids = prompts[args.study][:4 if args.adaptive else 5]
+        _, routes, stats = prepare(stage, ids, depth=args.depth, dual=args.adaptive, grouped=args.adaptive)
         os.link(stage, args.path)
     print(json.dumps(stats, indent=2))
     if args.run:
         runner = Path(__file__).resolve().parents[1]/'tools'/'chain.mjs'
-        output = subprocess.check_output(['node', str(runner), str(args.path.resolve()),
-                                          'simdSerial', 'simd'], text=True)
+        methods = ['four', 'learn'] if args.adaptive else ['simdSerial', 'simd']
+        output = subprocess.check_output(['node', str(runner), str(args.path.resolve()), *methods], text=True)
         trials = [json.loads(line) for line in output.splitlines()]
-        if [r['method'] for r in trials] != ['simdSerial', 'simd']:
+        if [r['method'] for r in trials] != methods:
             raise ValueError('Missing comparison')
         for row in trials:
             if [c['routes'] for c in row['checkpoints']] != [[], *routes]:
                 raise ValueError('Route mismatch against NumPy')
             print(f"{row['method']}  {row['ms']/1000:.2f} s  {row['stats']['bytes']/1e9:.2f} GB read"
                   f"  {row['stats']['wasm']/(1<<20):.2f} MiB Wasm")
-        print('All routes match NumPy. Both schedules returned identical bits at all three blocks.')
+            if 'policy' in row:
+                decision = row['policy']
+                print('Dense', 'packed' if decision['packed'] else 'plain', 'queue', decision['queue'],
+                      'calibration ms', round(decision['ms'], 2))
+        print(f'All routes match NumPy. Both schedules returned identical bits at all {args.depth} blocks.')
 
 
 if __name__ == '__main__':

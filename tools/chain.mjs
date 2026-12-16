@@ -19,7 +19,7 @@ try{
       if(bytesRead!==buf.length)throw Error('Short bank read');
       return buf.buffer;
     }};}
-  }):await fixture();
+  }):process.argv.slice(3).some(m=>variants.includes(m))?await fixture(5,4,true):await fixture();
   const args=process.argv.slice(3);
   function flag(name){
     const i=args.indexOf(name);
@@ -28,9 +28,10 @@ try{
     return args.splice(i,2)[1];
   }
   const save=flag('--save-profile'),load=flag('--profile');
-  const engine=['node',process.version,process.platform,process.arch].join('-');
+  const engine=[handle?'node':'synthetic',process.version,process.platform,process.arch].join('-');
   const profile=load?loadTimings(JSON.parse(await readFile(load,'utf8')),bank.ids.length,engine):null;
   const methods=args;
+  if(!methods.every(m=>['simd','simdSerial','rawSerial','rawQueue','compact','palette','packedSerial','packed',...variants].includes(m)))throw Error('Unknown method');
   if(save&&!methods.includes('learn'))throw Error('Use learn to save a profile');
   if(load&&!methods.includes('reuse'))throw Error('Use reuse with a profile');
   if(methods.includes('reuse')&&!load)throw Error('Use --profile with reuse');

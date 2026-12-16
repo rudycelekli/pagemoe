@@ -5,6 +5,7 @@ self.onmessage=async ({data:file})=>{
   try{
     const module=await WebAssembly.compileStreaming(fetch('./chain-fast.wasm'));
     const bank=file?await openBank(file):await fixture();
+    if(bank.depth!==3)throw Error("This lab runs three blocks. Choose the device calibration lab for deeper adaptive files.");
     const results=[];
     for(const method of ['packedSerial','packed']){
       const result=await execute(module,bank,method,step=>postMessage({method,step}));
