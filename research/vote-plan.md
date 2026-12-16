@@ -9,3 +9,12 @@ Read only input embeddings for the mathematical experiment. For each word use a 
 Fit nonnegative score weights on calibration rows with separate coefficients for words present versus absent from the supervised fit split. Fold these contributions into a single four-score row per word. Use global signed int8 rounding. Also test shared weights, equal weights, each original and calibrated source separately, and refitted leave-one-out controls. Report all arms. An exact score tie abstains and counts as incorrect.
 
 Success requires a serialized bank below 512 KiB, exact standalone Python and JS decisions on all test cases, at least 99% decision agreement with the floating mixture, and more correct classifications than every raw and calibrated single source including the word baseline. Compare the two-group gate separately against shared weighting. Disclose paired disagreements and simultaneous uncertainty before claiming a general benefit. No source weights, trained bank or dataset text in the public record. Build and warm inference measured separately. The hosted study uses Ergo, Kimi K2, Qwen3 0.6B, DeepSeek R1 Distill Qwen 1.5B and SmolLM2 135M. A separate Mac study uses cached small models on the same examples, without tuning between panels.
+
+## Extra held-out check after the first results
+
+Keep the existing Mac bank unchanged. Use the next 256 per class from the
+same seeded, deduplicated test remainder. Compare word TF-IDF and character
+3–5 gram TF-IDF linear SVMs, C=1, trained on all 3,072 labeled fit and calibration
+items, using the same normalized input text. Also report their scores on the
+original 2,048 for context. No grid search. Publish the new 1,024 decisions
+and a paired comparison with each baseline, counting ties as wrong.

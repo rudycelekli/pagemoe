@@ -27,7 +27,7 @@ VOCAB = 32768
 SOURCES = ("ergo", "kimi", "qwen3", "deepseek", "smol")
 
 
-def corpus(root):
+def corpus(root, *, reserve=0):
     import pyarrow.parquet as pq
 
     counts = Counter()
@@ -59,7 +59,7 @@ def corpus(root):
             records.append((text, label))
         rng = np.random.default_rng(724 if part == "train" else 725)
         rng.shuffle(records)
-        for n in [FIT, CAL] if part == "train" else [TEST]:
+        for n in [FIT, CAL] if part == "train" else ([TEST, reserve] if reserve else [TEST]):
             cap = [n // 4] * 4
             rest = []
             for text, label in records:
