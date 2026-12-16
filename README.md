@@ -12,6 +12,12 @@
 | Keep a model open for several requests | [Run a local session](integrations/llama/README.md#keep-a-model-open-for-multiple-requests) or [use an existing Ollama Qwen3 4B Instruct file](integrations/llama/README.md#reuse-an-existing-ollama-qwen3-model). |
 | Audit a result | [Inspect recorded replies](https://rudycelekli.github.io/pagemoe/device.html), [replay an edit](https://rudycelekli.github.io/pagemoe/metered.html) or [repeat the comparison](integrations/llama/README.md#compare-on-your-own-computer). |
 
+### Can we cut a model in half and still use it?
+
+[**Try the compression lab →**](https://rudycelekli.github.io/pagemoe/codec.html) · [Method, results and failures](research/codec.md)
+
+Run SmolLM2-135M in your browser, save the packed weights and compare replies. A 147 MB first download converts locally. At 71.5 MB our 4-bit Switch format matched 39 of 58 reference predictions and 3 of 8 free responses. The smallest format failed badly. On 24 Amazon Ergo weight samples, Switch reduced reconstruction error at the same size as a two-scale control. Full Ergo inference remains unverified.
+
 ### How much of an Amazon Ergo layer can we avoid reading?
 
 [**Compare real Ergo weight reads →**](https://rudycelekli.github.io/pagemoe/common.html) · [Method and reproduction](research/ergo-common.md)

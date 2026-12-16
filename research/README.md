@@ -4,6 +4,10 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## Can smaller weights preserve the answer?
+
+[Scale switches](codec.md) · [Frozen tile test](codec-plan.md) · [Run the browser experiment](https://rudycelekli.github.io/pagemoe/codec.html)
+
 ## What else does Ergo read besides routed experts?
 
 [Common weights](ergo-common.md) · [Interactive comparison](https://rudycelekli.github.io/pagemoe/common.html) · [Initial plan](ergo-residency-plan.md) · [Transfer test](ergo-attention-plan.md) · [Follow-up](ergo-followup-plan.md)

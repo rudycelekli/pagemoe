@@ -22,3 +22,6 @@ tokenizer.json
 .cache-llama-pair/
 *.gguf
 .pagemoe-*.json
+
+# Local compressed weight archives
+*.pmq

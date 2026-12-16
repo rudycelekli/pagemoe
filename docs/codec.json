@@ -1,0 +1,136 @@
+{
+  "browser": {
+    "8-0": {
+      "bytes": 142955136,
+      "matched": 58,
+      "count": 58,
+      "nll": 0.7383035776413486,
+      "first": 1626.5,
+      "rate": 7.828469904153334
+    },
+    "2-1": {
+      "bytes": 37892736,
+      "matched": 1,
+      "count": 58,
+      "nll": 13.183972307166346,
+      "first": 1419,
+      "rate": 9.027535818021178
+    },
+    "2-0": {
+      "bytes": 37892736,
+      "matched": 0,
+      "count": 58,
+      "nll": 14.053592179122743,
+      "first": 1392.1000000238419,
+      "rate": 9.15744504069393
+    },
+    "3-0": {
+      "bytes": 54702720,
+      "matched": 9,
+      "count": 58,
+      "nll": 6.545025232882311,
+      "first": 1419,
+      "rate": 9.01442307686926
+    },
+    "3-1": {
+      "bytes": 54702720,
+      "matched": 12,
+      "count": 58,
+      "nll": 5.784953570911784,
+      "first": 1429.9000000357628,
+      "rate": 8.92637355364868
+    },
+    "4-1": {
+      "bytes": 71512704,
+      "matched": 39,
+      "count": 58,
+      "nll": 1.3407396157093683,
+      "first": 1395.300000011921,
+      "rate": 9.17244200297376
+    },
+    "4-0": {
+      "bytes": 71512704,
+      "matched": 36,
+      "count": 58,
+      "nll": 1.4724274894221179,
+      "first": 1393,
+      "rate": 9.186017439134918
+    }
+  },
+  "tiles": [
+    {
+      "bits": 2,
+      "wins": 24,
+      "reduction": 0.15647901208296638,
+      "projected": 20273069056
+    },
+    {
+      "bits": 3,
+      "wins": 24,
+      "reduction": 0.18768744902709,
+      "projected": 26765851648
+    },
+    {
+      "bits": 4,
+      "wins": 24,
+      "reduction": 0.20671881138792264,
+      "projected": 33258634240
+    }
+  ],
+  "free": {
+    "prompts": [
+      "What is the capital of Italy?",
+      "Which planet is known as the Red Planet?",
+      "What is the chemical symbol for gold?",
+      "Which language is primarily spoken in Brazil?",
+      "What is the opposite of cold?",
+      "What is the largest ocean on Earth?",
+      "How many sides does a triangle have?",
+      "What is the name of our galaxy?"
+    ],
+    "formats": {
+      "8-0": {
+        "matches": 8,
+        "mentions": 6,
+        "answers": [
+          "The capital of Italy is Rome.",
+          "The Red Planet is a planet in the outer reaches of our solar system, known as Mars. It is the second-",
+          "The chemical symbol for gold is Au.",
+          "Brazil is predominantly spoken in the states of Bahia, Pernambuco, and Sergipe, with a",
+          "The opposite of cold is warm.",
+          "The largest ocean on Earth is the Pacific Ocean, which is approximately 341,000 kilometers (2",
+          "A triangle has three sides.",
+          "Our galaxy is called the Milky Way. It's a barred spiral galaxy, which means it has a central bulge and a"
+        ]
+      },
+      "4-0": {
+        "matches": 1,
+        "mentions": 4,
+        "answers": [
+          "The capital of Italy is Rome.",
+          "The planet Xylophus, which is a planet-sized exoplanet, is known as Xylophus.",
+          "The chemical symbol for gold is Au. It is a metal element with the atomic number 79 and the symbol Au",
+          "Brazil is primarily spoken in Brazil, but some other countries have their own languages or dialects. The official languages of Brazil are",
+          "The opposite of cold is heat.",
+          "The largest ocean on Earth is the Pacific Ocean, which is approximately 340,000 square kilometers in",
+          "The answer to this question is 5.555555555555555",
+          "Our galaxy is called Milky Way."
+        ]
+      },
+      "4-1": {
+        "matches": 3,
+        "mentions": 5,
+        "answers": [
+          "The capital of Italy is Rome.",
+          "The Red Planet is a fictional planet in the Star Trek universe.",
+          "The chemical symbol for gold is Au.",
+          "Brazilian Portuguese is the primary language spoken in Brazil. The Portuguese language is a Latin-based language spoken in Portugal.",
+          "The opposite of cold is warm.",
+          "The largest ocean on Earth is the Pacific Ocean.",
+          "A question that has been debated by many people. The answer to this question is a matter of debate among many people.",
+          "Our galaxy is called the Milky Way."
+        ]
+      }
+    }
+  }
+}
