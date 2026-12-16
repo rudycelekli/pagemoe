@@ -4,6 +4,10 @@
 
 We study sparse language models when RAM, flash bandwidth or network capacity is scarce. The goal is useful responses on modest devices, with independently checked answers.
 
+## When do grouped reads and calibration help?
+
+[Five- and eight-block experiments](adaptive-ergo.md) · [Try the controller](https://rudycelekli.github.io/pagemoe/adaptive.html) · [Pilot](adaptive-plan.md) · [Profile transfer](transfer-plan.md)
+
 ## Can one workspace run three consecutive Ergo blocks?
 
 [Browser and local comparison](chain.md) · [Run the experiment](https://rudycelekli.github.io/pagemoe/chain.html) · [Pilot](chain-plan.md) · [SIMD follow-up](chain-followup.md)

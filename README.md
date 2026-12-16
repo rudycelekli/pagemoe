@@ -12,6 +12,16 @@
 | Keep a model open for several requests | [Run a local session](integrations/llama/README.md#keep-a-model-open-for-multiple-requests) or [use an existing Ollama Qwen3 4B Instruct file](integrations/llama/README.md#reuse-an-existing-ollama-qwen3-model). |
 | Audit a result | [Inspect recorded replies](https://rudycelekli.github.io/pagemoe/device.html), [replay an edit](https://rudycelekli.github.io/pagemoe/metered.html) or [repeat the comparison](integrations/llama/README.md#compare-on-your-own-computer). |
 
+### Can a laptop learn when to compress and queue?
+
+[**Try the calibration lab →**](https://rudycelekli.github.io/pagemoe/adaptive.html) · [Study, failed hypotheses and raw trials](research/adaptive-ergo.md)
+
+Chrome and Node ran **eight consecutive Amazon Ergo blocks** on a four-position compiler prefix. Both computed the routes and matched every intermediate output bit across methods. One Wasm allocation used 2.69 MiB. The dual-layout file occupied 15.32 GB on disk. JavaScript, preparation and process memory are extra.
+
+In a separate five-block story test, verifying neighboring tiles together cut file calls from 22,279 to 7,070 at the same payload. Elapsed time fell **24.1% in Chrome and 10.8% in Node**. Timing profiles transferred between inputs, but the controller chose the same schedule as the best fixed policy. The speed gain came from grouped reads. These short prefill tests ran on hosted CPUs. Full generation and weak-laptop validation remain open.
+
+From a checkout with Node 22+, try `node tools/chain.mjs --self-test four learn` with synthetic data. For real weights after installation, allow 12 GiB free and run `python -m research.chain_pack --adaptive --depth 5 --study math --fetch --run math.pmx`. Open the same file in the lab. The [instructions](research/adaptive-ergo.md#reproduce-from-the-repository-root) cover reusable profiles and eight blocks.
+
 ### Can a browser and a local CPU run three consecutive Ergo blocks?
 
 [**Try the three-block test →**](https://rudycelekli.github.io/pagemoe/chain.html) · [Methods, controls and raw data](research/chain.md)
