@@ -172,3 +172,64 @@ done:
     PyBuffer_Release(&ids); PyBuffer_Release(&groups);
     return out;
 }
+
+// A miss reads the original rows in place, with the mapped kernel's
+// per-channel scaling and addition order. No transpose or sum reassociation.
+static PyObject *ordered_down(PyObject *self, PyObject *args) {
+    Py_buffer v,p,s;
+    Py_ssize_t channels;
+    if (!PyArg_ParseTuple(args,"y*y*y*n",&v,&p,&s,&channels)) return NULL;
+    PyObject *out=NULL;
+    Py_ssize_t *active=NULL;
+    if (!aligned4(v) || !v.len || channels<=0 || channels%32 ||
+        v.len/4%channels || !p.len || p.len%(channels/2) || p.len/16!=s.len ||
+        channels>PY_SSIZE_T_MAX/(Py_ssize_t)sizeof(*active)) {
+        PyErr_SetString(PyExc_ValueError,"invalid ordered MXFP4 input");
+        goto done;
+    }
+    const Py_ssize_t width=p.len/(channels/2), batch=v.len/4/channels;
+    if (width>PY_SSIZE_T_MAX/4/batch || memchr(s.buf,255,s.len)) {
+        PyErr_SetString(PyExc_ValueError,"invalid size or scale");
+        goto done;
+    }
+    active=PyMem_Malloc(channels*sizeof(*active));
+    if (!active) {PyErr_NoMemory(); goto done;}
+    out=PyBytes_FromStringAndSize(NULL,width*batch*4);
+    if (!out) goto done;
+    float *dst=(float*)PyBytes_AS_STRING(out);
+    float table[256][16];
+    for (int i=0;i<255;i++) {
+        float power=ldexpf(1.f,i-127);
+        for (int j=0;j<16;j++) table[i][j]=power*lut[j];
+    }
+    int invalid=0;
+    Py_BEGIN_ALLOW_THREADS
+    for (Py_ssize_t b=0;b<batch;b++) {
+        const float *x=(const float*)v.buf+b*channels;
+        Py_ssize_t n=0;
+        for (Py_ssize_t j=0;j<channels;j++) {
+            if (!isfinite(x[j])) invalid=1;
+            if (x[j]!=0) active[n++]=j;
+        }
+        for (Py_ssize_t i=0;i<width;i++) {
+            const uint8_t *row=(const uint8_t*)p.buf+i*(channels/2);
+            const uint8_t *exp=(const uint8_t*)s.buf+i*(channels/32);
+            float y=0;
+            for (Py_ssize_t k=0;k<n;k++) {
+                const Py_ssize_t j=active[k];
+                const unsigned int code=(row[j/2]>>((j&1)*4))&15;
+                y+=x[j]*table[exp[j/32]][code];
+            }
+            dst[b*width+i]=y;
+        }
+    }
+    Py_END_ALLOW_THREADS
+    if (invalid) {
+        Py_CLEAR(out);
+        PyErr_SetString(PyExc_ValueError,"invalid activation");
+    }
+done:
+    PyMem_Free(active);
+    PyBuffer_Release(&v); PyBuffer_Release(&p); PyBuffer_Release(&s);
+    return out;
+}

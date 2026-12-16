@@ -22,9 +22,16 @@ class DemandPages:
         self.cached = None
 
     def cost(self, ids):
-        return self.width*(len(ids)//2+len(np.unique(ids//32))) + (len(ids)%2)*(self.width//2)
+        return len(ids)*(self.width//2) + self.width*len(np.unique(ids//32))
 
-    def apply(self, x):
+    def ordered(self, x):
+        from . import _cpu
+        if x.ndim != 2 or not len(x) or x.shape[1] != self.channels:
+            raise ValueError("invalid activation shape")
+        raw = _cpu.ordered_down(np.ascontiguousarray(x, "f"), *self.weights, self.channels)
+        return np.frombuffer(raw, "f").reshape(len(x), self.width)
+
+    def apply(self, x, *, adaptive=False):
         from . import _cpu
         if x.ndim != 2 or not len(x) or x.shape[1] != self.channels:
             raise ValueError("invalid activation shape")
@@ -38,8 +45,14 @@ class DemandPages:
             y = np.zeros((len(x), self.width), 'f')
         else:
             ids = np.union1d(self.ids, active)
+            if len(ids) > len(self.ids) and adaptive:
+                previous = getattr(self, "_previous", None)
+                self._previous = active
+                if not np.array_equal(previous, active) or self.cost(active)>self.budget:
+                    return self.ordered(x), dict(active=len(active), formed=0, bypass=True,
+                        retained=sum(map(len,self.cached[:2])) if self.cached else 0)
             if len(ids) > len(self.ids):
-                if self.cost(ids) > self.budget:
+                if adaptive or self.cost(ids) > self.budget:
                     ids = active
                 groups, order = np.unique(ids//32, return_inverse=True)
                 data = _cpu.transpose_live(*self.weights, ids, groups, self.width)

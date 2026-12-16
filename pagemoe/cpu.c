@@ -254,6 +254,7 @@ static PyMethodDef methods[]={
     {"pack_bf16",pack_bf16,METH_VARARGS,"Pack an exact BF16 cache block."},
     {"expand_bf16",expand_bf16,METH_VARARGS,"Expand a BF16 cache block into FP32."},
     {"direct",direct,METH_VARARGS,"MXFP4 projection from original rows."},
+    {"ordered_down",ordered_down,METH_VARARGS,"Project original rows in mapped reduction order."},
     {"transpose_live",transpose_live,METH_VARARGS,"Transpose requested MXFP4 rows only."},
     {"transpose_pages",transpose_pages,METH_VARARGS,"Transpose MXFP4 pairs without unpacking."},
     {"union_down",union_down,METH_VARARGS,"Live channel union on mapped pages."},

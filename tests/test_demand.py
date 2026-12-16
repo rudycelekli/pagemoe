@@ -31,6 +31,24 @@ class TestDemand(unittest.TestCase):
                     if len(active)==2 and cap==512*width:
                         self.assertEqual(stats['formed'], 0)
 
+    def test_admission_and_misses(self):
+        rng = np.random.default_rng(156)
+        p = rng.integers(0,256,(514,128),dtype='u1')
+        s = rng.integers(98,144,(514,8),dtype='u1')
+        pages = Pages(io.BytesIO(),p,s)
+        cache = DemandPages(p,s,8192)
+        for ids, path in [([3,9], 'bypass'), ([3,9], 'build'), ([9], 'hit'),
+                          ([1], 'bypass'), ([2], 'bypass'), ([2], 'build'),
+                          (range(256),'bypass'), (range(256),'bypass')]:
+            x = np.zeros((3,256),'f')
+            x[0,ids] = rng.normal(size=len(ids))
+            x[1,ids[::2]] = 1
+            y, stats = cache.apply(x,adaptive=True)
+            self.assertEqual(y.tobytes(), pages.apply(x,native=True)[0].tobytes())
+            self.assertEqual(path,'bypass' if stats.get('bypass') else 'build' if stats['formed'] else 'hit')
+        with self.assertRaises(ValueError):
+            _cpu.ordered_down(x,p,s,0)
+
     def test_invalid_select(self):
         ids = lambda v: np.array(v, 'u4')
         for i,g in [([32],[0]), ([4],[1]), ([1,1],[0]), ([6,4],[0]), ([],[0])]:

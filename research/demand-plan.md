@@ -18,3 +18,15 @@ in-memory checkpoint arrays. Exclude up projection and collecting traces.
 Demand must match mapped bits on every call and direct relative squared
 error below 1e-7. Compare summed time to both direct and tiled mapped in
 each regime. Report losses. This is an engineering follow-up on known data.
+
+## Admission follow-up
+
+The repeated batch won with assembly included but changing inputs lost.
+Add an original-layout ordered kernel that matches the transposed summation
+bitwise. On a cache miss, materialize only when the two most recent missed
+sets of active channels are identical and fit the budget. On other misses
+compute directly with that ordered kernel. Reuse cached subsets with
+new activation values. Keep the earlier two traces and rotate five arms.
+Require the adaptive arm to match ordered, tiled and demand outputs bitwise.
+Compare sums including setup to every alternative, separately for repeat
+and changing traffic. No timing feedback or claim of generalization.

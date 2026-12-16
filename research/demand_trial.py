@@ -26,13 +26,16 @@ def compare(inputs, d, sd, rotate):
     start = perf_counter()
     live = DemandPages(d, sd, BUDGET)
     construct = (perf_counter()-start)*1000
+    start = perf_counter()
+    policy = DemandPages(d, sd, BUDGET)
+    admission = (perf_counter()-start)*1000
     with tempfile.TemporaryFile(buffering=0) as f:
         start = perf_counter()
         pages = Pages(f, d, sd, tiled=True)
         tile = (perf_counter()-start)*1000
         for i, x in enumerate(inputs):
-            methods = ['direct','mapped','demand']
-            off = (i+rotate)%3
+            methods = ['direct','mapped','demand','ordered','adaptive']
+            off = (i+rotate)%len(methods)
             row = {}
             for m in methods[off:]+methods[:off]:
                 start = perf_counter()
@@ -40,17 +43,21 @@ def compare(inputs, d, sd, rotate):
                     a = direct(x, d, sd, parallel=False)
                 elif m == 'mapped':
                     b, cost = pages.apply_mapped(x)
+                elif m == 'ordered':
+                    raw = live.ordered(x)
+                elif m == 'adaptive':
+                    adapt, decision = policy.apply(x, adaptive=True)
                 else:
                     c, stats = live.apply(x)
                 row[m] = (perf_counter()-start)*1000
-            if not np.isfinite(c).all() or b.tobytes()!=c.tobytes():
+            if not np.isfinite(c).all() or not b.tobytes()==c.tobytes()==raw.tobytes()==adapt.tobytes():
                 raise ValueError('Different output')
             error = np.sum((a.astype('d')-c)**2)/max(1e-30,np.sum(c.astype('d')**2))
             if not error < 1e-7 or stats['retained'] > BUDGET:
                 raise ValueError('Direct or capacity check failed')
-            rows.append(dict(row, **stats, bytes=cost['bytes'], error=error,
+            rows.append(dict(row, **stats, decision=decision, bytes=cost['bytes'], error=error,
                              hash=sha256(c.tobytes()).hexdigest()))
-    return dict(construct=construct, tile=tile, rows=rows)
+    return dict(construct=construct, admission=admission, tile=tile, rows=rows)
 
 
 def run():
