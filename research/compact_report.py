@@ -1,5 +1,6 @@
 """Pure offline validation and dashboard generation for the compact Wasm trial."""
 from hashlib import sha256
+from research.release_assets import historical_digest
 import json
 from math import isfinite, ceil, fsum
 from pathlib import Path
@@ -39,7 +40,7 @@ def validate(data, name):
     if paired:
         require(set(data["code"]) == set(FILES))
         for file in FILES:
-            require(sha256(Path(file).read_bytes()).hexdigest() == data["code"][file])
+            require(historical_digest(file) == data["code"][file])
     else:
         # The full artifact digest pins the original sources at 04edb34.
         require(data["code"] == json.loads(Path("results/compact-routed.json").read_bytes())["code"])

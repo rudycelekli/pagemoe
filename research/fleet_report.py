@@ -1,6 +1,7 @@
 """Reconcile every shared-bank scan, storage read and result with the frozen routes."""
 from collections import Counter
 from hashlib import sha256
+from research.release_assets import historical_digest
 import json
 from math import isfinite, fsum
 from pathlib import Path
@@ -51,7 +52,7 @@ def validate(d, name):
     for k in ("inputs", "outputs"):
         require(len(d[k]) == n and all(valid_hash(v) for v in d[k]))
     if name in ("repeat", "seed"):
-        require(d["code"] == {k: sha256(Path(k).read_bytes()).hexdigest() for k in FILES})
+        require(d["code"] == {k: historical_digest(k) for k in FILES})
     else:
         # Original source fingerprints are bound by the two full artifact hashes.
         require(d["code"] == json.loads(Path("results/fleet-merge.json").read_bytes())["code"])

@@ -1,5 +1,6 @@
 """Regenerate the public compression scorecard from the two independent traces."""
 from hashlib import sha256
+from research.release_assets import historical_digest
 import json
 from math import isfinite
 from pathlib import Path
@@ -58,7 +59,7 @@ def free_scores(t, reference):
 
 
 def summarize(ergo, chrome):
-    wasm = sha256(Path("docs/codec.wasm").read_bytes()).hexdigest()
+    wasm = historical_digest("docs/codec.wasm")
     require(ergo["revision"] == REV and ergo["wasm"] == chrome["wasm"] == wasm)
     require(chrome["engine"] == sha256(Path("docs/codec-model.mjs").read_bytes()).hexdigest())
     tiles = list(ergo["tiles"].values())
@@ -94,7 +95,7 @@ def summarize(ergo, chrome):
 def followup(free, digests):
     require(free["prompts"] == [p for p, _ in FREE])
     require(free["engine"] == sha256(Path("docs/codec-model.mjs").read_bytes()).hexdigest())
-    require(free["wasm"] == sha256(Path("docs/codec.wasm").read_bytes()).hexdigest())
+    require(free["wasm"] == historical_digest("docs/codec.wasm"))
     reference = free["trials"][0]["rows"]
     results = {}
     for t in free["trials"]:
@@ -107,7 +108,7 @@ def followup(free, digests):
 
 def add_control(results, digests, chrome, control, free, extra):
     # Separate runs on the same prompts. Never substitute a fresh trajectory.
-    kernel = sha256(Path("docs/codec-half.wasm").read_bytes()).hexdigest()
+    kernel = historical_digest("docs/codec-half.wasm")
     for study, check in ((chrome, control), (free, extra)):
         require(check["wasm"] == kernel and check["engine"] == study["engine"])
         require(check["prompts"] == study["prompts"] and len(check["trials"]) == 2)

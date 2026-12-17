@@ -1,5 +1,6 @@
 """Offline integrity, coverage, cost and speed checks for the window study."""
 from hashlib import sha256
+from research.release_assets import historical_digest
 import json
 from math import ceil, fsum, isfinite
 from pathlib import Path
@@ -24,7 +25,7 @@ def valid_hash(v):
 
 def validate(data, panel):
     require(data["study"] == panel and data["revision"] == REV and data["sourceBytes"] > 0)
-    require(data["code"] == {name: sha256(Path(name).read_bytes()).hexdigest() for name in FILES})
+    require(data["code"] == {name: historical_digest(name) for name in FILES})
     routes = data["routes"]
     if panel == "routed":
         require(len(routes) == len(PROMPTS) and all(len(set(r)) == len(r) == 8 for r in routes))

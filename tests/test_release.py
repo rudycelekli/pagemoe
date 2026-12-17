@@ -30,3 +30,16 @@ class ReleaseChecks(unittest.TestCase):
         self.assertTrue(validate("docs/a.py", b"ok", "120000"))
         self.assertIsNone(validate("docs/a.wasm", b"\0asm\1\0\0\0", "100755"))
         self.assertIsNone(validate("research/ok.py", b"print(123)", "100644"))
+
+
+class HistoricalPins(unittest.TestCase):
+    def test_pins(self):
+        from unittest.mock import patch
+        from research.release_assets import historical_digest, PINS
+
+        for path, (old, new) in PINS.items():
+            self.assertNotEqual(old, new)
+            self.assertEqual(historical_digest(path), old)
+            with patch("pathlib.Path.read_bytes", return_value=b"changed"):
+                with self.assertRaises(ValueError):
+                    historical_digest(path)
