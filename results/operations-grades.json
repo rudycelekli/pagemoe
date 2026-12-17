@@ -1,0 +1,41 @@
+{
+  "grades": [
+    {
+      "digest": "b0e9de99d5badea523093767f274c3b0ba3f00592a06686b0d61a5bd18a03511",
+      "id": 0,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/mathematical-sciences/operations-research/certified-sparse-regression"
+    },
+    {
+      "digest": "6a47667b7fa1041bfa598a35674d0960d40dfcdbfc5992461837a35d0b217073",
+      "id": 1,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/mathematical-sciences/operations-research/certified-sparse-regression"
+    },
+    {
+      "digest": "9356a1823d124be4e5fd83069c674e46447e0f580c8a74315c6de1b2ac8ec05f",
+      "id": 2,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/mathematical-sciences/operations-research/certified-sparse-regression"
+    },
+    {
+      "digest": "77e50618a26251aeaf9ec82fc1102191df1672c56b3e827ea2b016e92b7c8fc0",
+      "id": 0,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/mathematical-sciences/operations-research/noisy-blackbox-optimization"
+    },
+    {
+      "digest": "39470c6cbe7eaa5e3391ed5137e3375470460da0caa7ba93e8936ef06869cb82",
+      "id": 1,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/mathematical-sciences/operations-research/noisy-blackbox-optimization"
+    }
+  ],
+  "run": "49935263507",
+  "source": "5071b1bb42d7e325dacb89e44cbac41937473c4b"
+}
