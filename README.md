@@ -4,6 +4,8 @@
 
 [**Try the browser demo →**](https://rudycelekli.github.io/pagemoe/) · [**14B and 32B results →**](https://rudycelekli.github.io/pagemoe/device.html?size=32B-Q2&task=rename) · [**CPU setup →**](integrations/llama/README.md) · [Research](research/README.md) · [Gradia Labs](https://gradiahq.com)
 
+[**Project scope and release checks**](PROJECT_SCOPE.md) · What is open, which experiments remain reproducible and where to find historical grades.
+
 | What you want to do | Start here |
 | --- | --- |
 | See a model running without installation | [TinyStories in your browser](https://rudycelekli.github.io/pagemoe/). The first run downloads 131 MB. |

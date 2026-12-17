@@ -17,6 +17,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - run: python tools/check_release.py --ref HEAD
       - run: python -m pip install -e '.[text]'
         env:
           PAGEMOE_OPENMP: ${{ matrix.python == '3.12' && '1' || '0' }}

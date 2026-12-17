@@ -26,3 +26,19 @@ tokenizer.json
 # Local compressed weight archives
 *.pmq
 *.pmx
+
+# Local experiments and derived artifacts
+private/
+private-lab/
+captures/
+weights/
+checkpoints/
+*.glcf
+*.pmv
+*.pt
+*.pth
+*.pkl
+*.pem
+*.key
+*.zip
+*.parquet
