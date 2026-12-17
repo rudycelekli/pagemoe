@@ -1,0 +1,48 @@
+{
+  "grades": [
+    {
+      "digest": "9b9d0174f4ba08ff4f7e14ae374204edebab7ea6b63416412054537e5919fa96",
+      "id": 0,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/mathematical-sciences/statistics/small-area-equivalence"
+    },
+    {
+      "digest": "f20cdad9666a0da57c00a2ab63400848051c8163676a3e1ba8824d34e38491ac",
+      "id": 1,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/mathematical-sciences/statistics/small-area-equivalence"
+    },
+    {
+      "digest": "09d89d7e7a8f9fd9b97e30d49702ec112fd03a57d82d8796cc488b44f6b397ff",
+      "id": 2,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/mathematical-sciences/statistics/small-area-equivalence"
+    },
+    {
+      "digest": "249b1ddf06c4c0cbe0dcc335b6198bc74e887416bd9facdc6685654f11d47b9d",
+      "id": 0,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 1.0,
+      "task": "tasks/earth-sciences/atmospheric-sciences/sparse-network-assimilation"
+    },
+    {
+      "digest": "9ffc5c0050469fddc7845ebbcff02b68620c7e5d59216237f718faa0f033c809",
+      "id": 1,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 1.0,
+      "task": "tasks/earth-sciences/atmospheric-sciences/sparse-network-assimilation"
+    },
+    {
+      "digest": "80cb95216e82dd047330380dfcd557f015f61a1e4f625983648991c8aaec6919",
+      "id": 2,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/earth-sciences/atmospheric-sciences/sparse-network-assimilation"
+    }
+  ],
+  "run": "49958305645",
+  "source": "0189eeb1c9bb1b03a583254d539fb23cc55759ea"
+}
