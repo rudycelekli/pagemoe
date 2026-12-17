@@ -1,0 +1,48 @@
+{
+  "grades": [
+    {
+      "digest": "b37e19e8727c0ed901a0802865e88ee45e284b229b71831bcb948f195fd11626",
+      "id": 0,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 1.0,
+      "task": "tasks/engineering-sciences/electrical-engineering/microarch-modeling"
+    },
+    {
+      "digest": "3de5bb2f5004e4d308757721b3556d49d8081d253de85910fe046d1210b6266d",
+      "id": 1,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 1.0,
+      "task": "tasks/engineering-sciences/electrical-engineering/microarch-modeling"
+    },
+    {
+      "digest": "1fd5c933ffb34a7887072fec79f69d6e18d075c82de0350d9356213fe67fa96e",
+      "id": 2,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 1.0,
+      "task": "tasks/engineering-sciences/electrical-engineering/microarch-modeling"
+    },
+    {
+      "digest": "bef86a224d29b3aa244289cf21aa09f6f771f55a196ab1f04f412f2371f98c92",
+      "id": 0,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 1.0,
+      "task": "tasks/engineering-sciences/electrical-engineering/navigation-sensor-calibration"
+    },
+    {
+      "digest": "267f46b5bfdb62666721e9928cdd6a8c0787ab6c14608c27c458cd6c9276c358",
+      "id": 1,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 1.0,
+      "task": "tasks/engineering-sciences/electrical-engineering/navigation-sensor-calibration"
+    },
+    {
+      "digest": "c512836052ec7ca759c6c6b761f1b4630d97fabf9c7dc1636ae0e56809376bdf",
+      "id": 2,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 1.0,
+      "task": "tasks/engineering-sciences/electrical-engineering/navigation-sensor-calibration"
+    }
+  ],
+  "run": "49955533046",
+  "source": "cd344a6058495dddfdb4fe6f7401cb33c58cbf2f"
+}
