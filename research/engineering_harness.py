@@ -9,13 +9,18 @@ import sys
 from research.science_trial import REV
 
 METHODS = {
-    "microarch-modeling": ("electrical-engineering", "ipc_methods.py"),
-    "navigation-sensor-calibration": ("electrical-engineering", "navigation_methods.py"),
+    "microarch-modeling": ("engineering-sciences/electrical-engineering", "ipc_methods.py"),
+    "navigation-sensor-calibration": (
+        "engineering-sciences/electrical-engineering",
+        "navigation_methods.py",
+    ),
+    "small-area-equivalence": ("mathematical-sciences/statistics", "survey_methods.py"),
+    "sparse-network-assimilation": ("earth-sciences/atmospheric-sciences", "assimilation_methods.py"),
 }
 
 
 def task_path(task):
-    return "tasks/engineering-sciences/" + METHODS[task][0] + "/" + task
+    return "tasks/" + METHODS[task][0] + "/" + task
 
 
 def program(task, index):

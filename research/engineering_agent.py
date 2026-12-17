@@ -16,7 +16,7 @@ class EngineeringAgent(BaseAgent):
         return "engineering-method"
 
     def version(self):
-        return "1"
+        return "2"
 
     async def setup(self, environment):
         pass
@@ -25,8 +25,12 @@ class EngineeringAgent(BaseAgent):
         index = int(os.environ["METHOD"])
         task = os.environ["TASK_NAME"]
         payload = program(task, index)
-        ipc = task == "microarch-modeling"
-        remote = "/root/solver.py" if ipc else "/root/results/solver.py"
+        remote, output = {
+            "microarch-modeling": ("/root/solver.py", "/root/model.onnx"),
+            "navigation-sensor-calibration": ("/root/results/solver.py", None),
+            "small-area-equivalence": ("/app/small_area_submission/solve.py", None),
+            "sparse-network-assimilation": ("/app/solver.py", "/app/result.npz"),
+        }[task]
         with TemporaryDirectory() as folder:
             path = Path(folder) / "solver.py"
             path.write_bytes(payload)
@@ -35,11 +39,14 @@ class EngineeringAgent(BaseAgent):
         check = await environment.exec(command="sha256sum " + remote, timeout_sec=30)
         if check.return_code or check.stdout.split()[0] != digest:
             raise ValueError("submission digest mismatch")
-        if ipc:
-            result = await environment.exec(command="python3 /root/solver.py", timeout_sec=1200)
+        if output:
+            command = "python3 " + remote
+            if task == "sparse-network-assimilation":
+                command = "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 " + command
+            result = await environment.exec(command=command, timeout_sec=1200)
             if result.return_code:
-                raise RuntimeError("IPC model generation failed")
-            check = await environment.exec(command="test -s /root/model.onnx", timeout_sec=30)
+                raise RuntimeError("numerical method failed")
+            check = await environment.exec(command="test -s " + output, timeout_sec=30)
             if check.return_code:
-                raise RuntimeError("missing IPC artifact")
+                raise RuntimeError("missing numerical artifact")
         context.metadata = dict(id=index, task=task, digest=digest)
