@@ -1,0 +1,69 @@
+{
+  "grades": [
+    {
+      "digest": "4c936b1fdb03734ec717ffa5cc9477d512b174513b3cff6a56b04b5de6b30d36",
+      "id": 1,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/physical-sciences/astronomy/tess-transit-vetting"
+    },
+    {
+      "digest": "8b1f9deb1ae1af5224aceccad230d1cceab4cdd657b25edf441a9319a36ffeaf",
+      "id": 2,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/physical-sciences/astronomy/tess-transit-vetting"
+    },
+    {
+      "digest": "2d7b88dcf9cca33996542c42f09b5d5ba4acd3c99769534dcd4985c7b379835e",
+      "id": 4,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/physical-sciences/astronomy/tess-transit-vetting"
+    },
+    {
+      "digest": "17a274e139ec931b2b894fcbb03995102dceff54338ef60f77fe016c3e5729ef",
+      "id": 6,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/physical-sciences/astronomy/tess-transit-vetting"
+    },
+    {
+      "digest": "35b5e9d0f2e63df224b23840bf6ceae32a5b27d03e028cdba64e01284c9aa61a",
+      "id": 7,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/physical-sciences/astronomy/tess-transit-vetting"
+    },
+    {
+      "digest": "fed71393c55a8ce1c4ab96d234c468cb53294648c96bc5643e77639bc8944eed",
+      "id": 0,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/physical-sciences/astronomy/variable-star-vetting"
+    },
+    {
+      "digest": "d6e2d37182c3411e8a92b45e1e65606999a48d978bf5ce87e049d789bcf03bb2",
+      "id": 1,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/physical-sciences/astronomy/variable-star-vetting"
+    },
+    {
+      "digest": "1920927169a522eb3370d921bae7b20867dd00004846a5ce77769e5bbb0ec5f8",
+      "id": 2,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/physical-sciences/astronomy/variable-star-vetting"
+    },
+    {
+      "digest": "d601458fef0927e50223441e0a04fc1d2dba92d45726b4c462a836748063a544",
+      "id": 6,
+      "revision": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "reward": 0.0,
+      "task": "tasks/physical-sciences/astronomy/variable-star-vetting"
+    }
+  ],
+  "run": "49943460941",
+  "source": "946a9b9e0d6872483b9076ae586ad199a02d3d6f"
+}
